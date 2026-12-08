@@ -1,0 +1,12 @@
+{
+  "name": "banana-slama-server",
+  "version": "1.0.0",
+  "description": "Online rooms for Banana Slama: serves the game page and passes messages between players",
+  "main": "server.js",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "sync": "cp ../index.html public/index.html"
+  }
+}
