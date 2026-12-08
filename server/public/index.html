@@ -943,7 +943,7 @@ const NOEV={name:'',grav:1,wind:[0,0],bouncy:0,rain:0,kb:1};
 let pickMode='1v1',mode='1v1',mapId='ships',practice=false,dummies=false,kos=0,view='fp',players=[],projs=[],zones=[],peels=[],state='menu',prevState='play',pausedFrom='play',round=0,scores=[],nTeams=2,roundT=0,freezeT=0,endT=0,roundWin=-1,draft=null,EV=NOEV,rainT=0;
 let slow=0,shake=0,time=0,mouseDown=false,atkPress=false,eReq=false,mvReq=false,bonkReq=false,jumpReq=false,yaw=0,pitch=-0.08,hurtA=0,hitA=0,wasFull=false,sens=1,pauseAt=0,freeing=false;
 const keys={};
-const NET={role:null,ws:null,name:'',myId:0,code:'',seats:[],mode:'1v1',map:'ships',inMatch:false,paused:false,silent:false,rec:false,ev:[],snapT:0,inT:0,pr:{},pseq:0,dseq:0,gp:new Map()};
+const NET={role:null,ws:null,name:'',myId:0,code:'',seats:[],mode:'1v1',map:'ships',inMatch:false,paused:false,silent:false,rec:false,ev:[],snapT:0,inT:0,sq:0,hist:[],pred:false,lastIn:null,corr:[0,0,0],clock:0,pr:{},pseq:0,dseq:0,gp:new Map()};
 let botLvl=1,game='brawl',brawlMap='ships',endMsg='',pickups=[],itemReq=false,dropReq=false,rDown=false,wheelAcc=0,mh={};
 const MAPS={jungle:buildJungle(),ships:buildShips(),repair:buildShips(true),tree:buildTree()};
 function setMap(id){mapId=id;for(const k in MAPS)MAPS[k].root.visible=k===id;MAP=MAPS[id];PL=MAP.PL;BR=MAP.BR;OBS=MAP.OBS;MAP.reset();computeNav();
@@ -1587,7 +1587,7 @@ function update(dt){
     banner(roundWin<0?'Draw!':mine?'Round won!':teamName(roundWin)+(teamName(roundWin).includes(' & ')?' take it':' takes it'));sfx(mine?'win':'lose');if(NET.role==='host')netCtl({t:'re',w:roundWin})}}}
  if(state==='roundEnd'){endT-=dt;if(endT<=0)finishRound()}
  for(const p of players)updPlayer(p,dt);
- atkPress=false;eReq=false;mvReq=false;bonkReq=false;jumpReq=false;itemReq=false;dropReq=false;netClearIn();
+ atkPress=false;eReq=false;mvReq=false;bonkReq=false;jumpReq=false;itemReq=false;dropReq=false;netClearIn(dt);
  for(let i=players.length-1;i>=0;i--)if(players[i].popped){scene.remove(players[i].root);players[i].tag.remove();players.splice(i,1)}
  updPoison(dt);updProjs(dt);{const r=NET.rec;NET.rec=false;updZones(dt);NET.rec=r}updWalls(dt);updFalling(dt);if(pickups.length)updPickups(dt);
  for(let i=peels.length-1;i>=0;i--){const pl=peels[i];pl.t-=dt;if(pl.t<=0||!onPlat(pl.x,pl.z)){scene.remove(pl.m);peels.splice(i,1)}else{const f=floorY(pl.x,pl.z,pl.y+0.5);if(f>-1e8){pl.y=f;pl.m.position.y=f}}}}
@@ -1805,7 +1805,7 @@ function localIn(){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowD
  return{f,r,yaw,aim:[aim.x,aim.y,aim.z],md:mouseDown,mvh:!!(keys.ShiftLeft||keys.ShiftRight),jh:!!keys.Space,ih:rDown||!!keys.KeyE||!!keys.KeyF,atk:atkPress,e:eReq,mv:mvReq,bonk:bonkReq,jump:jumpReq,item:itemReq,drop:dropReq}}
 const PRESS=['atk','e','mv','bonk','jump','item','drop'];
 const blankIn=()=>({f:0,r:0,yaw:0,aim:[0,1,0],md:false,mvh:false,jh:false,ih:false,atk:false,e:false,mv:false,bonk:false,jump:false,item:false,drop:false});
-function netClearIn(){for(const p of players)if(p.remote&&p.netIn)for(const k of PRESS)p.netIn[k]=false}
+function netClearIn(dt){for(const p of players)if(p.remote&&p.netIn){if(p.netAck!==(p.netSq||0)){p.netAck=p.netSq||0;p.netAge=0}else p.netAge=(p.netAge||0)+(dt||0);for(const k of PRESS)p.netIn[k]=false}}
 function cleanCos(c){const o={};if(c&&typeof c==='object')for(const k of Object.keys(COS)){const v=c[k];if(typeof v==='string'&&(v==='map'||COS[k].items.some(i=>i[0]===v)))o[k]=v}return o}
 
 /* recording what the host's game does, so guests can play the same effects */
@@ -1825,20 +1825,23 @@ function netPlay(e){const f=NETCALL[e[0]];if(!f)return;const A=e.slice(1).map(a=
 /* snapshots: players and shots, 20 times a second */
 const PF=['x','y','z','fx','fz','vx','vz','vy','kx','kz','pct','charge','throwA','ammo','reloadT','bonkCd','bonkT','mcd','ecd','fuel','rushC','invisT','frozenT','ninjaT','spawnT','flash','squash','balloons','hitN','poisonN'];
 const FL=['alive','ghost','charging','jetOn','gnd','cloak','popped','plank'],FLT=['rollT','cannonT','slipT','balloonT','dashT'],JF=['hook','vball','iron','bee','boom','frost','ghost','homing','boomer','grav','dropped','poop'];
-function pSnap(p){const a=[p.id];for(const k of PF)a.push(r2(+p[k]||0));let b=0;FL.forEach((k,i)=>{if(p[k])b|=1<<i});FLT.forEach((k,i)=>{if(p[k]>0)b|=1<<(i+8)});a.push(b);return a}
+function pSnap(p){const a=[p.id];for(const k of PF)a.push(r2(+p[k]||0));let b=0;FL.forEach((k,i)=>{if(p[k])b|=1<<i});FLT.forEach((k,i)=>{if(p[k]>0)b|=1<<(i+8)});a.push(b,p.netAck||0,Math.round((p.netAge||0)*1000));return a}
 function jSnap(j){let k=0;JF.forEach((f,i)=>{if(j[f])k|=1<<i});return[j.nid,r2(j.x),r2(j.y),r2(j.z),r2(j.vx||0),r2(j.vy||0),r2(j.vz||0),k,j.size,j.team]}
 function netSend(o){const w=NET.ws;if(w&&w.readyState===1)w.send(JSON.stringify(o))}
 function netCtl(o){if(NET.role!=='host')return;if(o.t==='rs'||o.t==='start')NET.ev=[];netSend(o)}
 function netTick(dt){
- if(NET.role==='host'){if(!NET.inMatch)return;NET.snapT-=dt;if(NET.snapT>0)return;NET.snapT=0.05;
-  netSend({t:'s',st:state,rt:r2(roundT),P:players.map(pSnap),J:projs.map(jSnap),e:NET.ev});NET.ev=[];return}
+ if(NET.role==='host'){if(!NET.inMatch)return;NET.snapT-=dt;if(NET.snapT>0)return;NET.snapT=1/30;
+  netSend({t:'s',st:state,rt:r2(roundT),mt:MAP.t!==undefined?Math.round(MAP.t*1000)/1000:undefined,ma:MAP.amp,P:players.map(pSnap),J:projs.map(jSnap),e:NET.ev});NET.ev=[];return}
  if(NET.role!=='guest'||!NET.inMatch)return;
  const act=inGame()&&!NET.paused,I=act?localIn():blankIn(),me=human();
  for(const k of PRESS)if(I[k])NET.pr[k]=true;
  if(act&&me&&me.alive&&!me.ghost){if(I.jump)sfx('jump');if(I.atk&&me.ammo<=0)sfx('empty')}
  atkPress=eReq=mvReq=bonkReq=jumpReq=itemReq=dropReq=false;
- NET.inT-=dt;if(NET.inT>0)return;NET.inT=1/30;
- netSend(Object.assign({t:'in',f:I.f,r:I.r,yaw:r2(I.yaw),aim:I.aim.map(r2),md:I.md,mvh:I.mvh,jh:I.jh,ih:I.ih},NET.pr));NET.pr={}}
+ NET.inT-=dt;const L=NET.lastIn,chg=!L||Object.keys(NET.pr).length>0||L.f!==I.f||L.r!==I.r||L.md!==I.md||L.mvh!==I.mvh||L.jh!==I.jh||L.ih!==I.ih||Math.abs(L.yaw-I.yaw)>0.05;
+ const snd=!(NET.inT>0&&!chg);if(snd){NET.inT=1/30;NET.lastIn=I;++NET.sq}NET.clock+=dt;
+ if(NET.pred&&me){NET.hist.push({sq:NET.sq,t:NET.clock,x:me.x,y:me.y,z:me.z,vy:me.vy,kx:me.kx,kz:me.kz});if(NET.hist.length>240)NET.hist.shift()}
+ if(!snd)return;const sq=NET.sq;
+ netSend(Object.assign({t:'in',sq,f:I.f,r:I.r,yaw:r2(I.yaw),aim:I.aim.map(r2),md:I.md,mvh:I.mvh,jh:I.jh,ih:I.ih},NET.pr));NET.pr={}}
 
 /* host side */
 function netRoster(m,pos){const slots=m==='1v1'?[0,1]:m==='2v2'?[0,0,1,1]:[0,1,2,3],order=m==='2v2'?[0,2,1,3]:[0,1,2,3];
@@ -1858,7 +1861,7 @@ function netOnHost(m){
  if(m.t==='hello'){s.cos=cleanCos(m.cos);return}
  const p=players.find(q=>q.remote&&q.netId===m.from);
  if(m.t==='in'&&p){const I=p.netIn||(p.netIn=blankIn());I.f=clamp(+m.f||0,-1,1);I.r=clamp(+m.r||0,-1,1);I.yaw=Number.isFinite(+m.yaw)?+m.yaw:I.yaw;
-  if(Array.isArray(m.aim)&&m.aim.length===3&&m.aim.every(v=>Number.isFinite(v)&&Math.abs(v)<1e4))I.aim=m.aim;I.md=!!m.md;I.mvh=!!m.mvh;I.jh=!!m.jh;I.ih=!!m.ih;for(const k of PRESS)if(m[k])I[k]=true;return}
+  if(Array.isArray(m.aim)&&m.aim.length===3&&m.aim.every(v=>Number.isFinite(v)&&Math.abs(v)<1e4))I.aim=m.aim;I.md=!!m.md;I.mvh=!!m.mvh;I.jh=!!m.jh;I.ih=!!m.ih;for(const k of PRESS)if(m[k])I[k]=true;if((m.sq|0)>(p.netSq||0))p.netSq=m.sq|0;return}
  if(m.t==='pick'&&p&&draft){const r=draft.rows.find(r=>r.p===p),i=m.i|0;if(!r||r.choice>=0||!r.offers[i])return;r.choice=i;take(p,r.offers[i]);sfx('tick');netPick(r);renderDraft()}}
 function netLobby(){if(NET.role!=='host')return;const names=[NET.name+' (host)',...NET.seats.map(s=>s.name)],slots=NET.mode==='1v1'?2:4;
  netSend({t:'lobby',P:names,mode:NET.mode,map:NET.map});if(NET.inMatch)return;
@@ -1887,6 +1890,7 @@ function netGuestStart(m){NET.inMatch=true;game='brawl';mode=m.mode;practice=fal
 function netGuestRound(m){if(!NET.inMatch)return;round=m.round;scores=m.sc;$('#draft').hidden=true;$('#over').hidden=true;draft=null;clearWorld();netClearProj();MAP.reset();computeNav();roundT=0;EV=Object.assign({},NOEV,m.ev);
  for(const [id,cards,trick,move,x,z,fx,fz] of m.B){const p=players.find(q=>q.id===id);if(!p)continue;p.cards=(cards||[]).filter(c=>CARDS[c]);p.trick=TRICKS[trick]?trick:null;p.move=MOVES[move]?move:'dash';
   resetPlayer(p,x,z);p.fx=fx;p.fz=fz;p.net=null;p.netInit=false}
+ NET.hist=[];NET.pred=false;
  const me=human();if(me){yaw=faceYaw(me.x,me.z);pitch=-0.08}state='countdown';
  banner('Round '+round,EV.name?'Surprise: '+EV.name+'!':round===1?'First to '+WIN+' wins':scoreLine());renderScore();renderBuild();if(round>1)lockMouse()}
 function netGuestDraft(m){if(!NET.inMatch)return;state='draft';freeMouse();
@@ -1897,6 +1901,8 @@ function netSnap(m){if(!NET.inMatch)return;
  if(Array.isArray(m.e))for(const e of m.e){try{netPlay(e)}catch(err){}}
  const live=['countdown','play','roundEnd'];if(m.st!==state&&live.includes(m.st)&&live.includes(state)){if(state==='countdown'&&m.st==='play')banner('Go bananas!');state=m.st}
  if(live.includes(state))roundT=m.rt;
+ // Rock the ships in step with the host, so decks tilt the same on every screen.
+ if(Number.isFinite(m.mt)&&MAP.t!==undefined){const d=m.mt-MAP.t;MAP.t+=Math.abs(d)>0.5?d:d*0.15}if(Number.isFinite(m.ma)&&MAP.amp!==undefined)MAP.amp=m.ma;
  const me=human(),seen=new Set();
  for(const a of m.P){seen.add(a[0]);const p=players.find(q=>q.id===a[0]);if(p)netApply(p,a,p===me)}
  for(let i=players.length-1;i>=0;i--){const p=players[i];if(p.id>=100&&!seen.has(p.id)){scene.remove(p.root);p.tag.remove();players.splice(i,1)}}
@@ -1904,13 +1910,45 @@ function netSnap(m){if(!NET.inMatch)return;
   if(!g){g={nid:a[0],size:a[8],team:a[9],x:a[1],y:a[2],z:a[3]};JF.forEach((f,i)=>{g[f]=a[7]&(1<<i)?1:0});g.mesh=projMesh(g);g.mesh.position.set(g.x,g.y,g.z);scene.add(g.mesh);NET.gp.set(a[0],g)}
   g.tx=a[1];g.ty=a[2];g.tz=a[3];g.vx=a[4];g.vy=a[5];g.vz=a[6]}
  for(const [id,g] of NET.gp)if(!js.has(id)){removeProj(g);NET.gp.delete(id)}}
-function netApply(p,a,mine){const n=p.net||(p.net={}),was={alive:p.alive,ghost:p.ghost,pct:p.pct,hitN:p.hitN||0};let i=1;
- for(const k of PF){const v=a[i++];if(k==='x'||k==='y'||k==='z')n[k]=v;else p[k]=v}
+const PREDK=new Set(['vx','vz','vy','kx','kz','fx','fz']);
+function netApply(p,a,mine){const n=p.net||(p.net={}),was={alive:p.alive,ghost:p.ghost,pct:p.pct,hitN:p.hitN||0},pred=mine&&NET.pred,S={};let i=1;
+ for(const k of PF){const v=a[i++];if(k==='x'||k==='y'||k==='z')n[k]=v;else if(pred&&PREDK.has(k))S[k]=v;else p[k]=v}
+ if(pred)netFix(p,n,S,a[i+1],(a[i+2]||0)/1000);
  const b=a[i];FL.forEach((k,j)=>{p[k]=!!(b&(1<<j))});FLT.forEach((k,j)=>{p[k]=b&(1<<(j+8))?1:0});
  if(was.alive&&!p.alive&&!p.ghost){p.spinX=rand(4,8)*(Math.random()<0.5?-1:1);p.spinZ=rand(-3,3);if(p.J)for(const o of p.J.limbs)o.userData.w=[rand(-12,12),rand(-12,12)]}
  if(!was.alive&&p.alive){p.root.visible=true;p.rig.rotation.set(0,0,0);p.rig.position.set(0,0,0);resetRig(p);if(p.gm)p.gm.visible=false;p.netInit=false}
  if(!was.ghost&&p.ghost){NET.silent=true;try{makeGhost(p)}finally{NET.silent=false}p.netInit=false}
  if(mine){if(p.pct>was.pct+0.5)hurtA=Math.min(1,0.4+(p.pct-was.pct)/25);if(p.hitN>was.hitN){hitA=1;sfx('hitmark')}}}
+// The host's snapshot says where my monkey was when it had used my control number `ack`.
+// Compare with where I had it then, and fold the difference in: pushes I didn't see coming
+// (hits, launches) at once, small position drift a bit at a time so it never pops.
+function netFix(p,n,S,ack,age){const H=NET.hist;let s0=-1;for(let j=0;j<H.length;j++)if(H[j].sq===ack){s0=j;break}if(s0<0)return;
+ const tt=H[s0].t+age;let j=s0;while(j+1<H.length&&H[j+1].t<=tt)j++;H.splice(0,j);const h=H[0];if(!h)return;
+ const dvy=S.vy-h.vy,dkx=S.kx-h.kx,dkz=S.kz-h.kz;
+ if(Math.abs(dvy)>2.5){p.vy+=dvy;for(const e of H)e.vy+=dvy}
+ if(Math.hypot(dkx,dkz)>1.5){p.kx+=dkx;p.kz+=dkz;for(const e of H){e.kx+=dkx;e.kz+=dkz}}
+ const ex=n.x-h.x,ey=n.y-h.y,ez=n.z-h.z;if(Math.hypot(ex,ez)>4||Math.abs(ey)>4){p.x=n.x;p.y=n.y;p.z=n.z;p.vx=S.vx;p.vz=S.vz;p.vy=S.vy;p.kx=S.kx;p.kz=S.kz;H.length=0;NET.corr=[0,0,0];return}
+ const c=Math.hypot(ex,ez)>1.2?0.6:0.35,C=NET.corr;C[0]+=ex*c;C[1]+=ey*c;C[2]+=ez*c;for(const e of H){e.x+=ex*c;e.y+=ey*c;e.z+=ez*c}}
+// My own monkey on a guest: walk, jump and fall right away from my own keys, like the host would.
+function netPredict(p,dt){const I=inGame()&&!NET.paused?localIn():blankIn();
+ const g0=groundH(p.x,p.z,p.y+0.35),gr=p.y<=g0+0.08&&p.vy<=0.01;if(gr)p.pjl=p.s.jumps-1;
+ const can=state==='play'&&p.slipT<=0&&p.frozenT<=0;let mx=0,mz=0;
+ if(can){const sy=Math.sin(I.yaw),cy=Math.cos(I.yaw);mx=-sy*I.f+cy*I.r;mz=-cy*I.f-sy*I.r;p.fx=-sy;p.fz=-cy;
+  if(I.jump){if(gr){p.vy=p.s.jump;p.y+=0.02}else if(p.pjl>0){p.pjl--;p.vy=p.s.jump*0.92;puff(p.x,p.y,p.z,0xffffff,6,2,0.2,0.3,0)}}}
+ const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}
+ const gl=!gr&&p.s.glide&&I.jh;if(gl&&p.vy<-2.2)p.vy=-2.2;
+ const spd=p.s.move*(gr?1:gl?0.95:0.78)*(I.md&&p.ammo>0?0.6:1)*(p.rushC>0?0.3:1)*(p.plank?0.82:1),acc=gr?14:(gl?7:5);
+ p.vx+=(mx*spd-p.vx)*Math.min(1,dt*acc);p.vz+=(mz*spd-p.vz)*Math.min(1,dt*acc);
+ if(gr&&!p.s.sticky&&p.frozenT<=0){const P=PL[platOf(p.x,p.z)];if(P&&P.dyn){p.kx+=-P.sp*GR*0.8*dt;p.kz+=P.sr*GR*0.8*dt}}
+ if(EV.wind[0]||EV.wind[1]){const w=gr?(p.s.sticky?0.3:0.8):1.4;p.kx+=EV.wind[0]*w*dt;p.kz+=EV.wind[1]*w*dt}
+ const C=NET.corr,px=p.x,pz=p.z;p.x+=(p.vx+p.kx)*dt+C[0];p.z+=(p.vz+p.kz)*dt+C[2];const kd=Math.exp(-dt*(gr?(p.slipT>0||p.frozenT>0?0.7:4.5):1.2));p.kx*=kd;p.kz*=kd;
+ if(MAP.rails&&gr&&p.frozenT<=0&&Math.hypot(p.kx,p.kz)<5&&!onPlat(p.x,p.z)&&onPlat(px,pz)){if(onPlat(px,p.z))p.x=px;else if(onPlat(p.x,pz))p.z=pz;else{p.x=px;p.z=pz}}
+ p.vy-=GR*EV.grav*dt;const py0=p.y;p.y+=p.vy*dt+(gr?Math.max(0,C[1]):C[1]);NET.corr=[0,0,0];const gh=groundH(p.x,p.z,py0+0.35);
+ if(p.y<=gh+0.15&&p.vy<=0){p.y=gh;p.vy=0;const bo=bounceAt(p.x,p.z,gh);if(bo){p.vy=bo.bounce;p.y+=0.03}}
+ const pr=0.5*p.s.scale;for(const o of OBS){if(o.dead)continue;const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||1,m=o.r+pr,b=obsBase(o);if(d<m&&p.y<b+o.h-0.05&&p.y>b-1.5){const nx=dx/d,nz=dz/d;p.x=o.x+nx*m;p.z=o.z+nz*m;const dot=p.kx*nx+p.kz*nz;if(dot<0){p.kx-=dot*nx*1.6;p.kz-=dot*nz*1.6}}}
+ p.gnd=p.y<=groundH(p.x,p.z,p.y+0.35)+0.08&&p.vy<=0.01;visPlayer(p,dt,p.gnd,ml)}
+// Special moves (dash, barrel, cannon, balloon, jetpack) follow the host instead.
+const netCanPredict=p=>p.alive&&!p.ghost&&!p.popped&&!(p.dashT||p.rollT||p.cannonT||p.balloonT||p.jetOn)&&['countdown','play','roundEnd'].includes(state);
 function netPuppet(p,dt,k){const n=p.net;if(!n)return;
  if(!p.ghost){n.x+=((p.vx||0)+(p.kx||0))*dt;n.z+=((p.vz||0)+(p.kz||0))*dt;if(!p.alive||!p.gnd)n.y+=(p.vy||0)*dt}
  if(!p.netInit||Math.hypot(n.x-p.x,n.y-p.y,n.z-p.z)>6){p.x=n.x;p.y=n.y;p.z=n.z;p.netInit=true}else{p.x+=(n.x-p.x)*k;p.y+=(n.y-p.y)*k;p.z+=(n.z-p.z)*k}
@@ -1918,9 +1956,10 @@ function netPuppet(p,dt,k){const n=p.net;if(!n)return;
  if(p.popped){p.root.visible=false;return}
  if(!p.alive){if(!p.root.visible)return;p.rig.rotation.x+=dt*(p.spinX||6);p.rig.rotation.z+=dt*(p.spinZ||0);flop(p,dt);pivotRig(p);if(p.y<-45||(MAP.water&&p.y<WATER-2.5))p.root.visible=false;place(p);return}
  visPlayer(p,dt,!!p.gnd,Math.hypot(p.vx,p.vz)>0.5?1:0)}
-function netGuestFrame(dt){if(!NET.inMatch)return;const k=Math.min(1,dt*14);
+function netGuestFrame(dt){if(!NET.inMatch)return;const k=Math.min(1,dt*18);
  if(state==='play'){roundT+=dt;MAP.events(roundT,dt)}
- for(const p of players)netPuppet(p,dt,k);
+ const me=human(),pr=!!me&&netCanPredict(me)&&!!me.net&&me.netInit;if(!pr&&NET.pred){NET.hist.length=0;NET.corr=[0,0,0]}NET.pred=pr;
+ for(const p of players)if(pr&&p===me)netPredict(p,dt);else netPuppet(p,dt,k);
  for(const g of NET.gp.values()){g.tx+=g.vx*dt;g.ty+=g.vy*dt;g.tz+=g.vz*dt;g.x+=(g.tx-g.x)*k;g.y+=(g.ty-g.y)*k;g.z+=(g.tz-g.z)*k;g.mesh.position.set(g.x,g.y,g.z);
   if(g.grav){g.mesh.rotation.x+=dt*9;g.mesh.rotation.z+=dt*6}if(g.boomer)g.mesh.rotation.y+=dt*22;if(g.bee)g.mesh.rotation.y=Math.atan2(g.vx,g.vz)}
  updZones(dt);updWalls(dt);updFalling(dt);
@@ -1949,7 +1988,7 @@ function netRecv(m){
   $('#onCodeShow').textContent=m.code;$('#onInfo').textContent='Joined '+m.host+'’s game. Waiting for the host to start.';netMsg('');return}
  if(m.t==='err'){netMsg(m.msg);if(!NET.role)netClose();return}
  if(NET.role==='host')netOnHost(m);else if(NET.role==='guest')netOnGuest(m)}
-function netClose(){const w=NET.ws;NET.ws=null;NET.role=null;NET.inMatch=false;NET.paused=false;NET.seats=[];NET.ev=[];NET.pr={};netClearProj();if(w)try{w.close()}catch(e){}}
+function netClose(){const w=NET.ws;NET.ws=null;NET.hist=[];NET.pred=false;NET.lastIn=null;NET.role=null;NET.inMatch=false;NET.paused=false;NET.seats=[];NET.ev=[];NET.pr={};netClearProj();if(w)try{w.close()}catch(e){}}
 function netEnd(msg){netClose();if(state!=='menu')toMenu();openOnline();netMsg(msg)}
 $('#mOnline').addEventListener('click',()=>{audioInit();openOnline()});
 $('#onHost').addEventListener('click',()=>netConnect('host'));
