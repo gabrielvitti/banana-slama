@@ -138,7 +138,7 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
 .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.row button{flex:1 1 200px}
 .rar{display:inline-block;align-self:flex-start;font-size:12px;font-weight:800;padding:1px 9px;border-radius:999px;background:var(--rc);color:var(--ink)}
 .dcards{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:10px}
-.skipb{display:block;width:100%;margin-top:10px;background:transparent;border:2px dashed rgba(42,29,18,.3);box-shadow:none;color:var(--muted);font-weight:800}
+.stats{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}.stats>span{color:var(--muted);font-weight:800;font-size:13px;margin-right:4px}.skipb{flex:1;min-width:130px;display:flex;align-items:center;justify-content:center;gap:7px;background:transparent;border:2px dashed rgba(42,29,18,.3);box-shadow:none;color:var(--ink);font-weight:800}.skipb i{font-style:normal;font-size:16px;color:var(--muted)}
 .skipb:hover{border-color:rgba(42,29,18,.6);color:var(--ink)}
 .dcards.wait .card{opacity:.5;pointer-events:none;filter:grayscale(.35)}
 .dtimer{height:7px;border-radius:5px;background:rgba(0,0,0,.1);overflow:hidden;margin:2px 0 12px}
@@ -1269,7 +1269,7 @@ function makePlayer(cfg){
  scene.add(root);
  const tag=document.createElement('div');tag.className='tag';tag.innerHTML='<b></b><i></i>';tag.firstChild.textContent=cfg.name;$('#tags').append(tag);
  const p=Object.assign({},cfg,{trail:cos.trail,spin:MR.spin,root,rig,bodyM,hand,ring,bubble,ice,barrel,balloon,flame,pack,mini,tag,pEl:tag.lastChild,J:MR.J,lastP:'',plankM,staff,staffK:null,inv:null,sel:0,plank:false,patched:0,itemCd:0,held:null,heldId:null,heldBase:1,gm:null,
-  cards:[],abil:[],weapon:'banana',fruit:null,haki:false,hk:null,trick:null,move:'dash',x:0,y:0,z:0,vx:0,vz:0,vy:0,kx:0,kz:0,pct:0,alive:true,ghost:false,
+  cards:[],abil:[],su:[],weapon:'banana',fruit:null,haki:false,hk:null,trick:null,move:'dash',x:0,y:0,z:0,vx:0,vz:0,vy:0,kx:0,kz:0,pct:0,alive:true,ghost:false,
   ai:{seed:Math.random(),range:rand(7,12),err:rand(0.6,1.3),react:0.6,lead:rand(0.5,0.9),block:rand(0.35,0.7),want:0.6,ax:0,ay:1,az:0,jetT:0}});
  recompute(p);resetPlayer(p,cfg.sx,cfg.sz);return p}
 function recompute(p){const s={pct:10,kb:7,speed:30,minSpeed:14,grav:12,ammo:2,reload:1.0,chargeT:0.7,count:1,spread:0.12,size:0.3,bounce:0,boomer:0,split:0,boom:0,frost:0,bees:0,vine:0,peel:0,homing:0,ghost:0,twin:0,recoil:0,life:3,
@@ -1298,8 +1298,8 @@ function recompute(p){const s={pct:10,kb:7,speed:30,minSpeed:14,grav:12,ammo:2,r
   case'ape':s.scale*=1.3;s.kbTake*=0.65;s.move*=0.88;break;
   case'tiny':s.scale*=0.75;s.move*=1.15;s.kbTake*=1.25;break;
   case'sidekick':s.sidekick++;break}
- if(s.boomer)s.life=4;
- if(GL()){glStats(p,s);s.eCd=s.eCdF;s.mCd=MOVES[p.move].cd;p.s=s;p.root.scale.setScalar(s.scale);p.mini.visible=false;p.pack.visible=false;glHeld(p);return}
+ if(s.boomer)s.life=4;if(!GL())stApply(p,s,0);
+ if(GL()){glStats(p,s);stApply(p,s,1);s.eCd=s.eCdF;s.mCd=MOVES[p.move].cd;p.s=s;p.root.scale.setScalar(s.scale);p.mini.visible=false;p.pack.visible=false;glHeld(p);return}
  if(s.core)s.boom=(0.9+s.size*2.4)*(s.core>1?1.35:1);
  s.reach=s.boomer?s.speed*0.6:s.scatter?Math.min(s.speed*s.life*0.95,13):Math.min(s.speed*0.85,s.speed>40?30:21);
  s.eCd=p.trick?TRICKS[p.trick].cd:0;s.mCd=MOVES[p.move].cd;p.s=s;p.root.scale.setScalar(s.scale);p.mini.visible=s.sidekick>0;p.pack.visible=p.move==='jet';
@@ -1311,6 +1311,16 @@ function resetPlayer(p,x,z){recompute(p);const gh=groundH(x,z);
 // Cards that don't stack (a second copy would only repeat the downside) are offered once.
 const ONECOPY=new Set(['sticky','vine','ghost','rang','glider','peels']);
 function canTake(p,c){if(GL())return glCanTake(p,c);if(c.type==='Card')return p.cards.length<MAXCARDS&&p.cards.filter(x=>x===c.id).length<(ONECOPY.has(c.id)?1:2);if(c.type==='Trick')return c.id!==p.trick;return c.id!==p.move}
+// Skip the cards and boost a stat instead. Smaller than a real upgrade, but always on offer.
+const STK=['hp','dmg','spd'];
+const stName=k=>GL()?{hp:'+15 max health',dmg:'+8% damage',spd:'+6% speed'}[k]:{hp:'7% less knockback taken',dmg:'+10% hit power',spd:'+6% speed'}[k];
+const stIcon={hp:'♥',dmg:'✊',spd:'»'};
+function stApply(p,s,gl){for(const k of p.su||[]){if(k==='spd')s.move*=1.06;else if(k==='hp'){if(gl)s.hpMax+=15;else s.kbTake*=0.93}else if(k==='dmg'){if(gl)s.dmg*=1.08;else{s.pct*=1.1;s.kb*=1.05}}}}
+const stSum=su=>STK.filter(k=>(su||[]).includes(k)).map(k=>{const n=su.filter(x=>x===k).length;return GL()?{hp:'+'+15*n+' health',dmg:'+'+8*n+'% damage',spd:'+'+6*n+'% speed'}[k]:stName(k)+(n>1?' ×'+n:'')}).join(', ');
+const stIdx=(r,i)=>{const k=i-r.offers.length;return k>=0&&k<STK.length?STK[k]:null};
+function takeStat(p,k){if(!STK.includes(k))return;(p.su||(p.su=[])).push(k);recompute(p);p.ammo=p.s.ammo}
+function pickApply(p,r,i){if(r.offers[i])take(p,r.offers[i]);else{const k=stIdx(r,i);if(k)takeStat(p,k)}}
+const pickName=(r,i)=>r.offers[i]?r.offers[i].name:stIdx(r,i)?stName(stIdx(r,i)):'nothing';
 function take(p,c){if(GL())return glTake(p,c);if(c.type==='Card')p.cards.push(c.id);else if(c.type==='Trick')p.trick=c.id;else p.move=c.id;recompute(p);p.ammo=p.s.ammo}
 function cardLabel(p,c){if(GL())return glLabel(p,c);if(c.type==='Card'){const n=p.cards.filter(x=>x===c.id).length;return(c.sub==='Throw'?'Throw card':'Body card')+' · '+(n?'second copy':'card '+(p.cards.length+1)+' of '+MAXCARDS)}
  if(c.type==='Trick')return'Trick on E'+(p.trick?' · replaces '+TRICKS[p.trick].name:'');return'Move on Shift · replaces '+MOVES[p.move].name}
@@ -2194,22 +2204,22 @@ function campLoad(){try{const c=JSON.parse(localStorage.getItem(CAMP_SAVE));if(c
 const campNew=best=>({stage:0,lives:3,build:{weapon:'banana',fruit:null,abil:[],haki:false,hk:null},best:best||0,won:false});
 function campSave(){try{localStorage.setItem(CAMP_SAVE,JSON.stringify(camp))}catch(e){}}
 const campFoeName=()=>{const C=CAMP[Math.min(camp.stage,CAMP.length-1)];return C.foes.length>1?C.name:C.foes[0].name};
-const campBuild=b=>[GW[b.w||b.weapon]&&GW[b.w||b.weapon].name,(b.f||b.fruit)&&GF[b.f||b.fruit]&&GF[b.f||b.fruit].name,b.haki?'Armament Haki':null,b.hk&&GHAKI[b.hk]?GHAKI[b.hk].name:null,...[...new Set(b.ab||b.abil||[])].map(a=>GA[a].name+((b.ab||b.abil).filter(x=>x===a).length>1?' ×2':'')),b.hp>0?'+'+b.hp+' health':null].filter(Boolean).join(' · ');
+const campBuild=b=>[GW[b.w||b.weapon]&&GW[b.w||b.weapon].name,(b.f||b.fruit)&&GF[b.f||b.fruit]&&GF[b.f||b.fruit].name,b.haki?'Armament Haki':null,b.hk&&GHAKI[b.hk]?GHAKI[b.hk].name:null,...[...new Set(b.ab||b.abil||[])].map(a=>GA[a].name+((b.ab||b.abil).filter(x=>x===a).length>1?' ×2':'')),b.hp>0?'+'+b.hp+' health':null,stSum(b.su)||null].filter(Boolean).join(' · ');
 function campRoster(){const C=CAMP[camp.stage],two=C.foes.length>1,pos=MAP.roster(two?'2v2':'1v1'),ps=two?[pos[0],pos[2],pos[3]]:pos;
  return[{name:'You',hat:1,team:0,human:1,cos:{...wardrobe.eq},sx:ps[0][0],sz:ps[0][1]},...C.foes.map((f,i)=>({name:f.name,hat:i,team:1,human:0,cos:{...botCos(),...(f.cos||{})},sx:ps[i+1][0],sz:ps[i+1][1]}))]}
 function campSetup(){const C=CAMP[camp.stage],T=CT[C.tier],b=camp.build;let i=0;
- for(const p of players){if(p.human)Object.assign(p,{weapon:b.weapon||'banana',fruit:b.fruit||null,abil:[...b.abil],haki:!!b.haki,hk:b.hk||null});
+ for(const p of players){if(p.human)Object.assign(p,{weapon:b.weapon||'banana',fruit:b.fruit||null,abil:[...b.abil],haki:!!b.haki,hk:b.hk||null,su:(b.su||[]).filter(k=>STK.includes(k))});
   else{const f=C.foes[i++]||C.foes[0],a=p.ai;Object.assign(p,{weapon:f.w||'banana',fruit:f.f||null,abil:[...(f.ab||[])],haki:!!f.haki,hk:f.hk||null,hpBonus:f.hp||0});
    a.err=T.err*rand(0.9,1.1);a.block=T.block;a.slow=T.react;a.react=0.6*T.react;a.lead=T.lead;a.iq=T.iq}
   recompute(p);p.ammo=p.s.ammo}}
 function campRoundOver(w){state='over';freeMouse();const C=CAMP[camp.stage],me=human();
  if(w===0&&me){camp.stage++;camp.best=Math.max(camp.best||0,camp.stage);
-  if(camp.stage>=CAMP.length){camp.won=true;camp.build={weapon:me.weapon,fruit:me.fruit,abil:[...me.abil],haki:!!me.haki,hk:me.hk||null};campSave();sfx('win');campPanel('won');return}
+  if(camp.stage>=CAMP.length){camp.won=true;camp.build={weapon:me.weapon,fruit:me.fruit,abil:[...me.abil],haki:!!me.haki,hk:me.hk||null,su:[...(me.su||[])]};campSave();sfx('win');campPanel('won');return}
   campSave();round=camp.stage+1;startDraft([me]);const r=draft.rows[0];
   if(C.boss){const g=glCanTake(me,GCARD.gfruit)?GCARD.gfruit:GCARD.gweapon;if(glCanTake(me,g)&&!r.offers.includes(g)){r.offers.push(g);r.labels.push(cardLabel(me,g))}}
   $('#dT').textContent='Spoils of '+C.isle;$('#dS').textContent=(C.boss?'Boss beaten! A gold case is on offer. ':'')+'Pick one upgrade to carry into the next fight. Your build stays with you for the whole voyage.';renderDraft();return}
  if(w>=0)camp.lives--;campSave();sfx('lose');campPanel(camp.lives<=0?'lost':'retry',w<0)}
-function campAfterDraft(){const me=human();if(me)camp.build={weapon:me.weapon,fruit:me.fruit,abil:[...me.abil],haki:!!me.haki,hk:me.hk||null};if(camp.starting){camp.starting=false;camp.start=true;campSave();campGo();return}campSave();campPanel('next')}
+function campAfterDraft(){const me=human();if(me)camp.build={weapon:me.weapon,fruit:me.fruit,abil:[...me.abil],haki:!!me.haki,hk:me.hk||null,su:[...(me.su||[])]};if(camp.starting){camp.starting=false;camp.start=true;campSave();campGo();return}campSave();campPanel('next')}
 function campPanel(kind,draw){state='over';freeMouse();const st=Math.min(camp.stage,CAMP.length-1),C=CAMP[st],T=CT[C.tier];
  for(const id of['#menu','#over','#draft','#pause'])$(id).hidden=true;
  $('#cpLives').innerHTML=[0,1,2].map(i=>`<i class="${i<camp.lives?'':'gone'}">♥</i>`).join('');
@@ -2936,13 +2946,13 @@ function startDraft(pickers){state='draft';freeMouse();const next=round+1,t=tier
  if(NET.role==='host')netDraftMsg();renderDraft();$('#draft').hidden=false;const f=$('#dMine .card');if(f)f.focus({preventScroll:true})}
 function cardHTML(c,i,label,choice){return`<button class="card${c.r===3?' r3':''}${c.type==='Gold'||(c.type==='Fruit'&&GF[c.id]&&GF[c.id].gold)?' gold':''}${choice<0?'':i===choice?' chosen':' dim'}" data-i="${i}" style="--rc:${c.rc||RAR[c.r].c}"${choice>=0?' disabled':''}><span class="rar">${c.rn||RAR[c.r].n}</span><span class="kind">${label}${choice<0?' · key '+(i+1):''}</span><strong>${c.name}</strong><span class="d">${c.up}</span>${c.down?`<span class="dn">${c.down}</span>`:''}</button>`}
 function renderDraft(){const me=human(),mine=draft.rows.find(r=>r.p===me),cur=draftCur(),my=mine&&cur===mine,sec=Math.ceil(draft.pt??PICK_T);
- $('#dMine').innerHTML=mine?`<div class="lbl">${mine.choice<0?(my?'Your pick'+(mine.cb?' · comeback: extra choice':'')+(noTime()?'':' · <b class="dsec">'+sec+'</b>s left'):'Waiting for your turn'+(cur?' · '+cur.p.name+' is picking':'')):(mine.offers[mine.choice]?'You picked '+mine.offers[mine.choice].name:'You skipped this pick')}</div>${my&&!noTime()?'<div class="dtimer"><u style="width:'+(sec/PICK_T*100)+'%"></u></div>':''}<div class="dcards${mine.choice<0&&!my?' wait':''}" style="--n:${mine.offers.length}">${mine.offers.map((c,i)=>cardHTML(c,i,mine.labels[i],mine.choice)).join('')}</div>${my?'<button class="skipb" data-i="'+mine.offers.length+'">Skip: keep my build as it is</button>':''}`:'';
- $('#dAll').innerHTML=draft.rows.map(r=>`<li${r===cur?' class="now"':''}><span class="who"><span class="dot" style="background:${TEAMH[r.p.team]}"></span>${r.p.name}</span><span class="minis">${r.offers.map((c,i)=>`<span class="mini${r.choice<0?'':i===r.choice?' on':' off'}" style="--rc:${RAR[c.r].c}" title="${RAR[c.r].n} ${c.type.toLowerCase()}">${c.name}</span>`).join('')}</span><span class="st">${r.choice<0?(r!==cur?'Up next':r.p.human?(noTime()?'Your turn':'Your turn · <b class="dsec">'+sec+'</b>s'):r.p.remote?'Choosing… <b class="dsec">'+sec+'</b>s':'Thinking…'):r.offers[r.choice]?'Took '+r.offers[r.choice].name:'Skipped'}</span></li>`).join('');
+ $('#dMine').innerHTML=mine?`<div class="lbl">${mine.choice<0?(my?'Your pick'+(mine.cb?' · comeback: extra choice':'')+(noTime()?'':' · <b class="dsec">'+sec+'</b>s left'):'Waiting for your turn'+(cur?' · '+cur.p.name+' is picking':'')):'You picked '+pickName(mine,mine.choice)}</div>${my&&!noTime()?'<div class="dtimer"><u style="width:'+(sec/PICK_T*100)+'%"></u></div>':''}<div class="dcards${mine.choice<0&&!my?' wait':''}" style="--n:${mine.offers.length}">${mine.offers.map((c,i)=>cardHTML(c,i,mine.labels[i],mine.choice)).join('')}</div>${my?'<div class="stats"><span>Or skip the cards and boost a stat</span>'+STK.map((k,j)=>'<button class="skipb" data-i="'+(mine.offers.length+j)+'"><i>'+stIcon[k]+'</i>'+stName(k)+'</button>').join('')+'</div>':''}`:'';
+ $('#dAll').innerHTML=draft.rows.map(r=>`<li${r===cur?' class="now"':''}><span class="who"><span class="dot" style="background:${TEAMH[r.p.team]}"></span>${r.p.name}</span><span class="minis">${r.offers.map((c,i)=>`<span class="mini${r.choice<0?'':i===r.choice?' on':' off'}" style="--rc:${RAR[c.r].c}" title="${RAR[c.r].n} ${c.type.toLowerCase()}">${c.name}</span>`).join('')}</span><span class="st">${r.choice<0?(r!==cur?'Up next':r.p.human?(noTime()?'Your turn':'Your turn · <b class="dsec">'+sec+'</b>s'):r.p.remote?'Choosing… <b class="dsec">'+sec+'</b>s':'Thinking…'):'Took '+pickName(r,r.choice)}</span></li>`).join('');
  updDraftBtn()}
 function updDraftBtn(){if(NET.role==='guest'){const b=$('#dGo');b.disabled=true;b.textContent='The host starts the next round';return}const done=draft.rows.every(r=>r.choice>=0),b=$('#dGo');b.disabled=!done;b.textContent=done?'Start round '+draft.next+(draft.auto>0?' ('+Math.ceil(draft.auto)+')':''):'Waiting for picks…'}
 function botPick(r){const b=r.p;let best=0,bs=-1;r.offers.forEach((c,i)=>{const sc=c.r*1.2+(c.type==='Gold'||(c.type==='Fruit'&&GF[c.id]&&GF[c.id].gold)?9:0)+(c.type==='Fruit'?(b.fruit?-2.5:0.8):0)+(c.type==='Trick'&&!b.trick?2:0)+(c.type==='Card'?0.8:0)+(c.type==='Ability'?1.1:0)+(c.type==='Weapon'&&b.weapon!=='banana'?-1:0)+Math.random()*2.2;if(sc>bs){bs=sc;best=i}});
  r.choice=best;take(b,r.offers[best]);sfx('tick');netPick(r)}
-function humanPick(i){if(!draft)return;const r=draft.rows.find(r=>r.p.human);if(!r||r.choice>=0||(!r.offers[i]&&i!==r.offers.length)||draftCur()!==r)return;if(NET.role==='guest'){netSend({t:'pick',i});return}r.choice=i;if(r.offers[i])take(r.p,r.offers[i]);sfx('pick');netPick(r);renderDraft()}
+function humanPick(i){if(!draft)return;const r=draft.rows.find(r=>r.p.human);if(!r||r.choice>=0||(!r.offers[i]&&!stIdx(r,i))||draftCur()!==r)return;if(NET.role==='guest'){netSend({t:'pick',i});return}r.choice=i;pickApply(r.p,r,i);sfx('pick');netPick(r);renderDraft()}
 const PICK_T=10,noTime=()=>campFight&&!NET.role,draftCur=()=>draft&&draft.rows.find(r=>r.choice<0);
 function updDraft(dt){if(!draft||GQ.length||SPIN||CUT)return;const cur=draftCur();
  if(cur!==draft.cur){draft.cur=cur;draft.pt=PICK_T;draft.t=rand(0.7,1.3);renderDraft();if(cur&&cur.p.human){sfx('tick');const f=$('#dMine .card');if(f)f.focus({preventScroll:true})}}
@@ -2957,7 +2967,7 @@ function endDraft(){if(NET.role==='guest'||!draft||!draft.rows.every(r=>r.choice
 $('#dMine').addEventListener('click',e=>{const b=e.target.closest('.card,.skipb');if(b)humanPick(+b.dataset.i)});
 $('#dGo').addEventListener('click',endDraft);
 const cardList=p=>{const m={};p.cards.forEach(id=>m[id]=(m[id]||0)+1);return Object.entries(m)};
-const buildText=p=>GL()?[p.fruit&&GF[p.fruit]?GF[p.fruit].name:null,GW[p.weapon].name,p.haki?'Armament Haki':null,p.hk?GHAKI[p.hk].name:null,...[...new Set(p.abil)].map(a=>GA[a].name+(p.abil.filter(x=>x===a).length>1?' ×2':''))].filter(Boolean).join(', '):[...cardList(p).map(([id,n])=>CARDS[id].name+(n>1?' ×2':'')),p.trick?TRICKS[p.trick].name:null,MOVES[p.move].name].filter(Boolean).join(', ');
+const buildText=p=>GL()?[stSum(p.su)||null,p.fruit&&GF[p.fruit]?GF[p.fruit].name:null,GW[p.weapon].name,p.haki?'Armament Haki':null,p.hk?GHAKI[p.hk].name:null,...[...new Set(p.abil)].map(a=>GA[a].name+(p.abil.filter(x=>x===a).length>1?' ×2':''))].filter(Boolean).join(', '):[...cardList(p).map(([id,n])=>CARDS[id].name+(n>1?' ×2':'')),p.trick?TRICKS[p.trick].name:null,MOVES[p.move].name].filter(Boolean).join(', ');
 function showOver(w){state='over';freeMouse();if(NET.role==='host')netCtl({t:'over',w,sc:scores});$('#again').hidden=NET.role==='guest';const mine=w===human().team;sfx(mine?'win':'lose');
  $('#overT').textContent=mine?(mode==='2v2'?'Your team wins!':'You win!'):teamName(w)+(teamName(w).includes(' & ')?' win the match':' wins the match');
  $('#overS').textContent='Final score: '+scoreLine();
@@ -3352,7 +3362,7 @@ function netRoster(m,pos){const slots=m==='1v1'?[0,1]:m==='2v2'?[0,0,1,1]:[0,1,2
 function netTeamName(t){const n=players.filter(p=>p.team===t&&!p.decoy).map(p=>p.name);return n.join(' & ')||'?'}
 function netStartMsg(){NET.inMatch=true;netSend({t:'open',open:false});
  netCtl({t:'start',mode,map:GL()?'grand':brawlMap,P:players.map(p=>({id:p.id,name:p.name,hat:p.hat,team:p.team,cos:p.cos,sx:p.sx,sz:p.sz,netId:p.netId||0,h:H(p)?1:0}))})}
-function netRoundMsg(){netCtl({t:'rs',round,sc:scores,ev:EV,loc:LOC?[LOC.name,LOC.look,LOC.note||'']:null,B:fighters().map(p=>[p.id,p.cards,p.trick,p.move,r2(p.x),r2(p.z),r2(p.fx),r2(p.fz),p.abil,p.weapon,p.fruit,p.haki?1:0,p.hk||''])})}
+function netRoundMsg(){netCtl({t:'rs',round,sc:scores,ev:EV,loc:LOC?[LOC.name,LOC.look,LOC.note||'']:null,B:fighters().map(p=>[p.id,p.cards,p.trick,p.move,r2(p.x),r2(p.z),r2(p.fx),r2(p.fz),p.abil,p.weapon,p.fruit,p.haki?1:0,p.hk||'',p.su||[]])})}
 function netDraftMsg(){netCtl({t:'draft',next:draft.next,dT:$('#dT').textContent,dS:$('#dS').textContent,R:draft.rows.map(r=>({id:r.p.id,cb:r.cb,o:r.offers.map(c=>c.type+':'+c.id)}))})}
 function netPick(r){if(NET.role==='host')netCtl({t:'dpick',id:r.p.id,i:r.choice,g:r.offers[r.choice]&&r.offers[r.choice].type==='Gold'?r.p.lastGold:undefined})}
 function netOnHost(m){
@@ -3363,7 +3373,7 @@ function netOnHost(m){
  const p=players.find(q=>q.remote&&q.netId===m.from);
  if(m.t==='in'&&p){const I=p.netIn||(p.netIn=blankIn());I.f=clamp(+m.f||0,-1,1);I.r=clamp(+m.r||0,-1,1);I.yaw=Number.isFinite(+m.yaw)?+m.yaw:I.yaw;
   if(Array.isArray(m.aim)&&m.aim.length===3&&m.aim.every(v=>Number.isFinite(v)&&Math.abs(v)<1e4))I.aim=m.aim;I.md=!!m.md;I.mvh=!!m.mvh;I.jh=!!m.jh;I.ih=!!m.ih;I.eh=!!m.eh;I.qh=!!m.qh;for(const k of PRESS)if(m[k])I[k]=true;if((m.sq|0)>(p.netSq||0))p.netSq=m.sq|0;return}
- if(m.t==='pick'&&p&&draft){const r=draft.rows.find(r=>r.p===p),i=m.i|0;if(!r||r.choice>=0||(!r.offers[i]&&i!==r.offers.length)||draftCur()!==r)return;r.choice=i;if(r.offers[i])take(p,r.offers[i]);sfx('tick');netPick(r);renderDraft()}}
+ if(m.t==='pick'&&p&&draft){const r=draft.rows.find(r=>r.p===p),i=m.i|0;if(!r||r.choice>=0||(!r.offers[i]&&!stIdx(r,i))||draftCur()!==r)return;r.choice=i;pickApply(p,r,i);sfx('tick');netPick(r);renderDraft()}}
 function netLobby(){if(NET.role!=='host')return;const names=[NET.name+' (host)',...NET.seats.map(s=>s.name)],slots=NET.mode==='1v1'?2:4;
  netSend({t:'lobby',P:names,mode:NET.mode,map:NET.map});if(NET.inMatch)return;
  $('#onPlayers').innerHTML='';names.forEach(n=>{const li=document.createElement('li');li.textContent=n;$('#onPlayers').append(li)});
@@ -3381,7 +3391,7 @@ function netOnGuest(m){switch(m.t){
  case's':netSnap(m);break;
  case're':{if(!NET.inMatch)return;state='roundEnd';const me=human(),mine=me&&m.w===me.team;banner(m.w<0?'Draw!':mine?'Round won!':teamName(m.w)+(teamName(m.w).includes(' & ')?' take it':' takes it'));sfx(mine?'win':'lose');break}
  case'draft':netGuestDraft(m);break;
- case'dpick':{if(!draft)return;const r=draft.rows.find(r=>r.p.id===m.id);if(r&&r.choice<0&&(r.offers[m.i]||m.i===r.offers.length)){r.choice=m.i;if(r.offers[m.i]){glForce=typeof m.g==='string'&&(GF[m.g]||GW[m.g])?m.g:null;take(r.p,r.offers[m.i]);glForce=null}sfx(r.p.human?'pick':'tick');renderDraft()}break}
+ case'dpick':{if(!draft)return;const r=draft.rows.find(r=>r.p.id===m.id);if(r&&r.choice<0&&(r.offers[m.i]||stIdx(r,m.i))){r.choice=m.i;if(r.offers[m.i]){glForce=typeof m.g==='string'&&(GF[m.g]||GW[m.g])?m.g:null;take(r.p,r.offers[m.i]);glForce=null}else takeStat(r.p,stIdx(r,m.i));sfx(r.p.human?'pick':'tick');renderDraft()}break}
  case'over':if(!NET.inMatch)return;scores=m.sc;renderScore();$('#draft').hidden=true;draft=null;showOver(m.w);break;
  case'hostgone':netEnd('The host left the game.');break}}
 function netGuestStart(m){NET.inMatch=true;game=m.map==='grand'?'grand':'brawl';mode=m.mode;practice=false;kos=0;clearWorld();netClearProj();removePlayers();brawlMap=m.map==='jungle'?'jungle':'ships';setMap(brawlMap);
@@ -3389,7 +3399,7 @@ function netGuestStart(m){NET.inMatch=true;game=m.map==='grand'?'grand':'brawl';
  nTeams=mode==='ffa'?4:2;scores=Array(nTeams).fill(0);round=0;draft=null;document.body.dataset.game=game;document.body.classList.remove('inmenu');$('#help').textContent=GL()?HELP_GRAND:HELP_BRAWL;
  for(const id of['#menu','#setup','#howto','#shop','#over','#draft','#loadout','#catalog','#pause','#online'])$(id).hidden=true;NET.paused=false;state='countdown'}
 function netGuestRound(m){if(!NET.inMatch)return;glRevealReset();round=m.round;scores=m.sc;$('#draft').hidden=true;$('#over').hidden=true;draft=null;clearWorld();netClearProj();MAP.reset();restoreSmashed();roundT=0;EV=Object.assign({},NOEV,m.ev);
- for(const [id,cards,trick,move,x,z,fx,fz,ab,wp,fr,hk,hk2] of m.B){const p=players.find(q=>q.id===id);if(!p)continue;p.haki=!!hk;p.hk=GHAKI[hk2]?hk2:null;p.abil=(ab||[]).filter(a=>GA[a]);p.weapon=GW[wp]?wp:'banana';p.fruit=typeof fr==='string'?fr:null;p.cards=(cards||[]).filter(c=>CARDS[c]);p.trick=TRICKS[trick]?trick:null;p.move=MOVES[move]?move:'dash';
+ for(const [id,cards,trick,move,x,z,fx,fz,ab,wp,fr,hk,hk2,su] of m.B){const p=players.find(q=>q.id===id);if(!p)continue;p.su=(Array.isArray(su)?su:[]).filter(k=>STK.includes(k));p.haki=!!hk;p.hk=GHAKI[hk2]?hk2:null;p.abil=(ab||[]).filter(a=>GA[a]);p.weapon=GW[wp]?wp:'banana';p.fruit=typeof fr==='string'?fr:null;p.cards=(cards||[]).filter(c=>CARDS[c]);p.trick=TRICKS[trick]?trick:null;p.move=MOVES[move]?move:'dash';
   resetPlayer(p,x,z);p.fx=fx;p.fz=fz;p.net=null;p.netInit=false}
  NET.hist=[];NET.pred=false;
  const me=human();if(me){yaw=faceYaw(me.x,me.z);pitch=-0.08}state='countdown';
