@@ -595,7 +595,7 @@ const WATER=-1.4;
 // Sea of Thieves' stylised FFT ocean: deep blue blending to a glowing turquoise where light passes through the
 // wave peaks, plus foam where the surface bunches up on the crests.
 const OCEAN_U={uT:{value:0},uK:{value:1},uCh:{value:1},uQ:{value:new T.Vector4(0,0,-99,0)},uS:{value:[0,1,2].map(()=>new T.Vector4(0,0,0,-1))},uSun:{value:new T.Vector3(0.3,0.8,0.4)},uW:{value:[]},uW2:{value:[]}};
-{let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,N=14;for(let i=0;i<N;i++){const L=24*Math.pow(0.8,i)+1.6,a=0.7+(r()-0.5)*(1.2+i*0.16),k=6.283/L,A=L*0.0064*(0.8+r()*0.5),w=Math.sqrt(9.8*k)*0.95,Q=Math.min(1,0.95/(k*A*N));
+{let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,N=14;for(let i=0;i<N;i++){const L=24*Math.pow(0.8,i)+1.6,a=(i<9?0.7+[0,2.2,-2.0][i%3]+(r()-0.5)*0.6:r()*6.283),k=6.283/L,A=L*0.0064*(0.8+r()*0.5),w=Math.sqrt(9.8*k)*0.95,Q=Math.min(1,0.95/(k*A*N));
  OCEAN_U.uW.value.push(new T.Vector4(Math.cos(a),Math.sin(a),k,A));OCEAN_U.uW2.value.push(new T.Vector3(w,r()*6.283,Q))}}
 function mkOcean(){const geo=new T.PlaneGeometry(320,320,360,360);geo.rotateX(-Math.PI/2);const m=new T.MeshStandardMaterial({color:0x1f6fb0,roughness:0.28,metalness:0});
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,OCEAN_U);
