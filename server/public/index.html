@@ -145,6 +145,7 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
 .plist .st{font-size:13px;font-weight:800;color:var(--muted)}
 .lo-g{display:flex;flex-wrap:wrap;gap:8px}
 .lo-g button{font-size:14px;min-height:40px;border-left:6px solid var(--rc,var(--ink))}
+.lo-g button small.jp{display:block;font-size:11px;font-weight:600;opacity:.6;margin-top:1px}
 .cat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 16px}
 .cat h4{margin:4px 0 4px;font-size:14px;color:var(--muted)}
 .cat ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
@@ -594,14 +595,15 @@ const WATER=-1.4;
 // The sea: many Gerstner waves drawn on the GPU (a spectrum from long swells down to short chop), shaded like
 // Sea of Thieves' stylised FFT ocean: deep blue blending to a glowing turquoise where light passes through the
 // wave peaks, plus foam where the surface bunches up on the crests.
-const OCEAN_U={uT:{value:0},uK:{value:1},uCh:{value:1},uQ:{value:new T.Vector4(0,0,-99,0)},uQD:{value:new T.Vector4(0,0,0,0)},uS:{value:[0,1,2].map(()=>new T.Vector4(0,0,0,-1))},uI:{value:new T.Vector4(0,0,0,1)},uI2:{value:new T.Vector4(0,0,0,0)},uSun:{value:new T.Vector3(0.3,0.8,0.4)},uW:{value:[]},uW2:{value:[]}};
+const OCEAN_U={uT:{value:0},uK:{value:1},uCh:{value:1},uQ:{value:new T.Vector4(0,0,-99,0)},uQD:{value:new T.Vector4(0,0,0,0)},uS:{value:[0,1,2].map(()=>new T.Vector4(0,0,0,-1))},uI:{value:new T.Vector4(0,0,0,1)},uB:{value:[new T.Vector4(),new T.Vector4()]},uB2:{value:[new T.Vector4(),new T.Vector4()]},uI2:{value:new T.Vector4(0,0,0,0)},uSun:{value:new T.Vector3(0.3,0.8,0.4)},uW:{value:[]},uW2:{value:[]}};
 {let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,N=14;for(let i=0;i<N;i++){const L=24*Math.pow(0.8,i)+1.6,a=(i<9?0.7+[0,2.2,-2.0][i%3]+(r()-0.5)*0.6:r()*6.283),k=6.283/L,A=(0.045+0.035*i/(N-1))/k*(0.85+r()*0.35),w=Math.sqrt(9.8*k)*0.95,Q=Math.min(1,1.05/(k*A*N));
  OCEAN_U.uW.value.push(new T.Vector4(Math.cos(a),Math.sin(a),k,A));OCEAN_U.uW2.value.push(new T.Vector3(w,r()*6.283,Q))}}
 function mkOcean(){const geo=new T.PlaneGeometry(320,320,360,360);geo.rotateX(-Math.PI/2);const m=new T.MeshStandardMaterial({color:0x1f6fb0,roughness:0.28,metalness:0});
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,OCEAN_U);
-  sh.vertexShader='uniform float uT,uK,uCh;uniform vec4 uW[14],uQ,uQD,uS[3],uI,uI2;uniform vec3 uW2[14];varying float vFoam,vH,vRing;varying vec3 vWP;\n'+sh.vertexShader
+  sh.vertexShader='uniform float uT,uK,uCh;uniform vec4 uW[14],uQ,uQD,uS[3],uI,uI2,uB[2],uB2[2];uniform vec3 uW2[14];varying float vFoam,vH,vRing;varying vec3 vWP;\n'+sh.vertexShader
    .replace('#include <beginnormal_vertex>',`vec2 x0=(modelMatrix*vec4(position,1.)).xz;vec3 dsp=vec3(0.);float jx=0.,jz=0.,jj=1.,msk=1.;
     for(int i=0;i<3;i++){vec4 S=uS[i];if(S.w>0.){float hx=max(abs(x0.x-S.x)-S.z,0.);msk=min(msk,smoothstep(-.6,2.6,length(vec2(hx,x0.y-S.y))-S.w));}}
+    for(int i=0;i<2;i++){if(uB2[i].z>0.){vec2 dv=x0-uB[i].xy;float al=dot(dv,uB[i].zw),la=abs(dv.x*uB[i].w-dv.y*uB[i].z);msk=min(msk,smoothstep(-.4,2.4,length(vec2(max(max(-al,al-uB2[i].x),0.),max(la-uB2[i].y*.5,0.)))));}}
     if(uI2.z>0.){vec2 dv=x0-uI.xy;float al=dot(dv,uI.zw),la=abs(dv.x*uI.w-dv.y*uI.z);msk=min(msk,smoothstep(-.4,2.4,length(vec2(max(max(-al,al-uI2.x),0.),max(la-uI2.y*.5,0.)))));}
     float qs=min(1.,1.05/max(uK*uCh,1.05));for(int i=0;i<14;i++){vec4 w=uW[i];vec3 w2=uW2[i];float A=w.w*uK*uCh*msk,q=w2.z*qs,th=w.z*dot(w.xy,x0)-w2.x*uT+w2.y,c=cos(th),s=sin(th);dsp.x+=q*A*w.x*c;dsp.z+=q*A*w.y*c;dsp.y+=A*s;jx-=w.x*w.z*A*c;jz-=w.y*w.z*A*c;jj-=q*w.z*A*s;}
     vRing=0.;float age=uT-uQ.z;if(age>0.&&age<9.){vec2 dv=x0-uQ.xy,nr;float d,lf=1.,sp=.06;if(uQD.z>.5){float sd=dot(dv,uQD.xy),la=dot(dv,vec2(-uQD.y,uQD.x));d=abs(sd)+1e-3;nr=uQD.xy*(sd<0.?-1.:1.);lf=exp(-la*la/1800.);sp=.015;}else{d=length(dv)+1e-3;nr=dv/d;}
@@ -681,16 +683,16 @@ function buildShips(repair){const M={id:repair?'repair':'ships',name:repair?'Shi
  const waterGeo=new T.PlaneGeometry(2,2,1,1);waterGeo.rotateX(-Math.PI/2);M.wpos=waterGeo.attributes.position;M.wbase=Float32Array.from(M.wpos.array);
  const water=mkOcean();M.root.add(water);
  {const sand=mat(0xf0d9a0,{flatShading:true});[[-62,-48,6],[70,30,5],[-30,80,4],[40,-85,7]].forEach(([x,z,r])=>{const g=new T.Group();const isl=new T.Mesh(jitter(new T.SphereGeometry(r,10,6,0,6.283,0,Math.PI/2),0.15),sand);g.add(isl);
-  const pg={OBS:[]};addObs(pg,'palm',r*0.2,0,null,g);g.position.set(x,WATER-0.4,z);g.scale.setScalar(1.2);M.root.add(g)})}
+  const pg={OBS:[]},n=r>5?3:2,a0=rand(0,6.283);for(let i=0;i<n;i++){const a=a0+i*6.283/n+rand(-0.4,0.4),d=r*(i?rand(0.2,0.45):rand(0,0.15)),o=addObs(pg,'palm',Math.cos(a)*d,Math.sin(a)*d,null,g);o.g.position.y=Math.sqrt(r*r-d*d)*0.92-0.3;o.g.rotation.set(Math.sin(a)*0.18*d/r*2,rand(0,6.283),-Math.cos(a)*0.18*d/r*2);o.g.scale.setScalar(rand(0.85,1.15))}g.position.set(x,WATER-0.4,z);g.scale.setScalar(1.2);M.root.add(g)})}
  M.gulls=[];M.gv=new T.Vector3();for(let i=0;i<6;i++){const g=mkGull();Object.assign(g.userData,{r:rand(14,30)*SC,h:rand(9,16)+(SC-1)*6,sp:rand(0.15,0.3)*(i%2?1:-1),a:rand(0,6.28),st:'fly',next:rand(3,14),pt:null});M.root.add(g);M.gulls.push(g)}
  const S=(pi,dx,dz)=>{const sg=pi?-1:1;return SC>1?[dx>0?9:-8.8,M.PL[pi].z+2.5*sg]:[dx*sg,M.PL[pi].z+dz*sg]};
  M.roster=m=>m==='1v1'?[S(0,-SP,0.5),S(1,-SP,0.5)]:m==='2v2'?[S(0,-SP,0.5),S(0,SP,0.5),S(1,-SP,0.5),S(1,SP,0.5)]:m==='practice'?[S(0,-SP,0.5),S(1,-SP,0.5),S(1,SP,0.5)]:[S(0,-SP,0.5),S(1,-SP,0.5),S(0,SP,0.5),S(1,SP,0.5)];
  M.respawns=()=>[S(0,-SP,0.5),S(0,SP,0.5),S(1,-SP,0.5),S(1,SP,0.5)];
  M.quake=0;M.reset=()=>{falling.length=0;M.phase=0;M.amp=0.06;M.shellT=0;M.quake=0;for(const g of M.gulls){gullFree(M,g);g.userData.st='fly';g.userData.next=rand(3,14)}for(const B of M.BR){B.gone=false;B.g.visible=true;placeBridge(B)}};
  M.update=dt=>{M.t+=dt;const t=M.t,w=6.283/6.5;
-  for(const P of M.PL){const wt=P.water||0,roll=M.amp*Math.sin(w*t+P.ph)+wt*0.05*(P.i?1:-1)+qTilt(P,t,0),pitch=0.018*Math.sin(0.6*w*t+P.ph+1)+wt*0.03+qTilt(P,t,1);P.sr=Math.sin(roll);P.sp=Math.sin(pitch);P.hv=0.2*Math.sin(1.3*w*t+P.ph)+0.08-wt*1.45+quakeSwell(P.x,P.z,t)*0.25;P.g.position.y=P.hv;P.g.rotation.set(roll,0,pitch)}
+  for(const P of M.PL){const wt=P.water||0,roll=clamp(M.amp*Math.sin(w*t+P.ph)+qTilt(P,t,0),-0.085,0.085)+wt*0.05*(P.i?1:-1),pitch=0.018*Math.sin(0.6*w*t+P.ph+1)+wt*0.03+qTilt(P,t,1);P.sr=Math.sin(roll);P.sp=Math.sin(pitch);P.hv=0.2*Math.sin(1.3*w*t+P.ph)+0.08-wt*1.45+quakeSwell(P.x,P.z,t)*0.25;P.g.position.y=P.hv;P.g.rotation.set(roll,0,pitch)}
   for(const B of M.BR)placeBridge(B);
-  const wk=1+M.amp*6;OCEAN_U.uT.value=t;OCEAN_U.uK.value=Math.min(1.25,0.55+0.4*wk);oceanHulls(M.PL.filter(P=>P.dyn));oceanSpray();nfWorld(dt);OCEAN_U.uSun.value.copy(sun.position).normalize();
+  const wk=1+M.amp*6;OCEAN_U.uT.value=t;OCEAN_U.uK.value=Math.min(1.25,0.55+0.4*wk);oceanHulls(M.PL.filter(P=>P.dyn));oceanBridges(M.BR);oceanSpray();nfWorld(dt);OCEAN_U.uSun.value.copy(sun.position).normalize();
   if(M.holes&&!calm)for(const h of M.holes)if(h.open&&Math.random()<dt*2.5)puff(h.x,surfY(h.P,h.x,h.z)+0.1,h.z,0x8fd3ff,1,1.2,0.14,0.5,3);
   const V=M.gv;
   for(const g of M.gulls){const u=g.userData;
@@ -790,7 +792,7 @@ function buildTree(){const M={id:'tree',name:'Treetop race',water:true,rails:fal
  M.roster=()=>[spot(0),spot(1),spot(2),spot(3)];M.respawns=()=>[0,1,2,3].map(spot);M.respawnFor=()=>spot(Math.floor(rand(0,4)));
  M.reset=()=>{};M.events=()=>{};
  M.check=()=>{for(const p of fighters())if(p.alive&&Math.hypot(p.x,p.z)<1.9&&p.y>M.TOPY-0.3)return[p.team,(p.human?'You':p.name)+' grabbed the golden banana!']};
- M.update=dt=>{M.t+=dt;const t=M.t;OCEAN_U.uT.value=t;OCEAN_U.uK.value=0.85;oceanHulls([]);oceanSpray();nfWorld(dt);OCEAN_U.uSun.value.copy(sun.position).normalize();
+ M.update=dt=>{M.t+=dt;const t=M.t;OCEAN_U.uT.value=t;OCEAN_U.uK.value=0.85;oceanHulls([]);oceanBridges([]);oceanSpray();nfWorld(dt);OCEAN_U.uSun.value.copy(sun.position).normalize();
   M.gold.rotation.y+=dt*1.5;M.gold.position.y=1.7+Math.sin(t*2)*0.15;
   for(const o of[...M.SEQ,...M.OBS])if(o.cap){o.sq=Math.max(0,(o.sq||0)-dt*2);o.cap.scale.y=o.capS*(1-o.sq);o.cap.scale.x=o.cap.scale.z=1+o.sq*0.5}};
  M.root.visible=false;return M}
@@ -1291,9 +1293,10 @@ const GF={
  suke:{name:'Suke Suke no Mi',en:'Clear-Clear Fruit',col:0xc9f2ff,pw:'Vanish',cd:12,up:'Invisible while you stand still. E: turn invisible for 3.5 s',down:'Swinging gives you away · you sink'},
  hana:{name:'Hana Hana no Mi',en:'Flower-Flower Fruit',col:0xff8fb0,pw:'Clutch',cd:8,up:'E: sprout arms on a rival up to 15 m away and pin them for 1.2 s',down:'You sink in the sea'},
  doru:{name:'Doru Doru no Mi',en:'Wax-Wax Fruit',col:0xf5f1e6,pw:'Wax wall',cd:9,up:'Wax armour blocks one hit every 8 s. E: raise a wax wall',down:'You sink in the sea'}};
+function fruitNames(){for(const k in GF){const f=GF[k];if(f.jp)continue;f.jp=f.name+(k==='gomu'?', Model: Nika':k==='tori'?', Model: Phoenix':'');f.name=k==='gomu'?'Gum-Gum Fruit':k==='tori'?'Phoenix Fruit':f.en}}fruitNames();
 const GPOOL=[...Object.entries(GA).map(([id,a])=>({id,type:'Ability',r:0,name:a.name,up:a.up,down:''})),
 ...Object.entries(GW).filter(([id])=>id!=='banana').map(([id,w])=>({id,type:'Weapon',r:w.r,name:w.name,up:w.up,down:w.down||''})),
- ...Object.entries(GF).map(([id,f])=>({id,type:'Fruit',r:2,rn:'Devil fruit',rc:'#c45cf0',name:f.name,up:f.en+'. '+f.up,down:f.down}))];
+ ...Object.entries(GF).map(([id,f])=>({id,type:'Fruit',r:2,rn:'Devil fruit',rc:'#c45cf0',name:f.name,up:f.jp+'. '+f.up,down:f.down}))];
 // Gold: legendary fruits and weapons, won from a case spinner.
 Object.assign(GF,{
  gomu:{gold:1,name:'Gomu Gomu no Mi',en:'Model: Nika',col:0xb040d0,col2:0xf2e0ff,pw:'Pistol',cd:5,ult:'Gear 5',ucd:28,up:'Stretchy arms reach 1.4 m further. Hold E to charge Gomu Gomu Pistol: a stretch punch that reaches further and hits harder the longer you charge. Q: Gear 5 for 10 s: giant, hits harder, shockwave landings, and E becomes a chargeable Gatling barrage'},
@@ -1312,12 +1315,12 @@ Object.assign(GW,{
  santo:{gold:1,icon:'⚔️',name:'Three-sword style',blade:1,up:'Fast swords that leave slash trails; every combo ends in a tornado. Shift becomes Oni Giri: hold to charge, release to dash through rivals',dmg:[9,9,12],heavy:28,kb:[2.5,2.5,10],hkb:16,reach:3.0,arc:1.1,rate:1.3,tornado:1},
  clima:{gold:1,icon:'⚡',name:'Clima-Tact',ranged:1,up:'Shoots thunder balls that leave a lightning cloud. Hold block for a mirage decoy',ammo:2,reload:1.8,speed:26,grav:10,dmg:8,kb:5,size:0.22,thunder:1,mirage:1},
  haki:{gold:1,icon:'✊',name:'Armament Haki',haki:1,up:'Take 40% less damage. Your hits cut through slippery, waxy and heavy fruits'}});
-const GOLDF=Object.keys(GF).filter(k=>GF[k].gold),GOLDW=['yoru','santo','conq','obs'];
+fruitNames();const GOLDF=Object.keys(GF).filter(k=>GF[k].gold),GOLDW=['yoru','santo','conq','obs'];
 // Legendary haki, used with R.
 const GHAKI={conq:{name:'Conqueror’s Haki',icon:'👑',cd:22,up:'R: a wave of pure willpower stuns every rival within 10 m for 2.5 s'},
  obs:{name:'Observation Haki',icon:'👁️',cd:30,up:'R, any time (even stunned): time goes back 3 seconds. Rivals are locked into replaying their last 3 seconds while you move freely, and your health rewinds too'}};
 GPOOL.push({id:'haki',type:'Haki',r:2,rn:'Haki',rc:'#6a6a80',name:'Armament Haki',up:'Take 40% less damage. Your hits cut through slippery, waxy and heavy fruits. Your weapon turns black',down:''});
-const GCARD={gfruit:{id:'gfruit',type:'Gold',r:3,rn:'GOLD',rc:'#ffc21a',name:'Gold devil fruit',up:'Spin for a legendary fruit: Gomu Gomu, Mera Mera, Goro Goro, Gura Gura, Ope Ope, Hie Hie, Yami Yami, Pika Pika, Ito Ito, Magu Magu or the Phoenix',down:'You sink in the sea'},
+const GCARD={gfruit:{id:'gfruit',type:'Gold',r:3,rn:'GOLD',rc:'#ffc21a',name:'Gold devil fruit',up:'Spin for a legendary fruit: Gum-Gum, Flame-Flame, Rumble-Rumble, Tremor-Tremor, Op-Op, Chilly-Chilly, Dark-Dark, Glint-Glint, String-String, Magma-Magma or Phoenix',down:'You sink in the sea'},
  gweapon:{id:'gweapon',type:'Gold',r:3,rn:'GOLD',rc:'#ffc21a',name:'Gold weapon',up:'Spin for a legendary: Yoru, Three-sword style, Conqueror’s Haki or Observation Haki',down:''}};
 GPOOL.push(GCARD.gfruit,GCARD.gweapon);
 const goldW=p=>GOLDW.filter(k=>GHAKI[k]?p.hk!==k:k!==p.weapon);
@@ -1577,6 +1580,7 @@ function nfWorld(dt){const host=NET.role!=='guest';shamMarkTick();
   if(host&&state==='play')for(const q of players){if(!q.alive||q.ghost||q.team===C.team)continue;const dx=q.x-C.x,dz=q.z-C.z,d=Math.hypot(dx,dz)||0.01;if(Math.abs(d-C.R)>0.8)continue;
    const inS=d<C.R?-1:1;q.x=C.x+dx/d*(C.R+inS*0.85);q.z=C.z+dz/d*(C.R+inS*0.85);if(!(C.hitT.get(q)>time)){C.hitT.set(q,time+0.45);const o=players.find(o=>o.team===C.team&&GF[o.fruit]&&o.fruit==='ito')||null;hurt(q,6,9,dx*inS||0.01,dz*inS,o,{force:1,nob:1});puff(q.x,q.y+1,q.z,0xff7ab0,8,4,0.12,0.4,0.5);sfx('string')}}
   if(C.age>C.dur)nfCageGone()}}
+function oceanBridges(L){for(let i=0;i<2;i++){const B=L[i];if(B&&!B.gone){OCEAN_U.uB.value[i].set(B.ax,B.az,B.ux,B.uz);OCEAN_U.uB2.value[i].set(B.L,B.w+0.6,1,0)}else OCEAN_U.uB2.value[i].z=0}}
 function nfClear(){opeHome();for(const pid of[...SHMK.keys()])glShamMark(pid,'',0,0);for(const p of players)p.opMk=null;for(const I of[...ICE])nfIceGone(I);for(const L of LAVA)scene.remove(L.g);LAVA=[];nfCageGone();OCEAN_U.uI2.value.z=0}
 // per-player: pulls, the Phoenix kick, Yasakani, flight
 function nfTick(p,dt){const host=NET.role!=='guest';if(host){const mx=hgMax(p);if(p.hg==null)p.hg=mx;if(!(p.blockT>0)&&time-(p.hgT||-9)>1.2&&p.hg<mx)p.hg=Math.min(mx,p.hg+22*dt)}
@@ -1938,7 +1942,7 @@ function glDome(x,y,z,r,dur){const m=new T.Mesh(new T.SphereGeometry(1,32,16,0,6
  const e=new T.Mesh(new T.SphereGeometry(1,24,12,0,6.283,0,Math.PI/2),new T.MeshBasicMaterial({color:0xbfeaff,wireframe:true,transparent:true,opacity:0.35}));m.add(e);addFx(m,dur,(m,k)=>{m.scale.setScalar(r*Math.min(1,k*6));m.material.opacity=0.22*(1-Math.max(0,k-0.7)/0.3)})}
 /* gold reveals: a case spinner for everyone, then a dramatic eating scene for fruits */
 let SPIN=null,CUT=null;
-const goldInfo=(kind,id)=>kind==='gfruit'?{name:GF[id].name,sub:GF[id].en,col:GF[id].col,col2:GF[id].col2}:{name:(GW[id]||GHAKI[id]).name,sub:GHAKI[id]?'Legendary haki':'Gold weapon',icon:(GW[id]||GHAKI[id]).icon};
+const goldInfo=(kind,id)=>kind==='gfruit'?{name:GF[id].name,sub:GF[id].jp,col:GF[id].col,col2:GF[id].col2}:{name:(GW[id]||GHAKI[id]).name,sub:GHAKI[id]?'Legendary haki':'Gold weapon',icon:(GW[id]||GHAKI[id]).icon};
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 function tileHTML(kind,id,win){const g=goldInfo(kind,id);return`<div class="tile${win?' win':''}">${kind==='gfruit'?`<span class="fr" style="--fc:${hex(g.col)};--fd:${hex(g.col2)}"></span>`:`<span class="wp">${g.icon}</span>`}<span>${g.name}</span></div>`}
 function glRevealTick(dt){if(CUT){glCutTick(dt);return}if(SPIN){glSpinTick(dt);return}if(GQ.length)glSpinStart(GQ.shift());else if(state==='reveal'){state='play';const me=human();if(me)me.tag.style.display='';lockMouse()}}
@@ -2020,7 +2024,7 @@ function glCutTick(dt){const C=CUT,t=C.t+=dt,J=C.MR.J,f=GF[C.r.id],fwd=C.sg,k=Ma
  if(C.bites>=3&&t>2.12)C.fr.visible=false;
  if(t>2.25&&t<2.95){if(!C.gag){C.gag=1;sfx('blech')}J.head.rotation.z=Math.sin(t*40)*0.3;J.torso.rotation.x=0.35;arm=-0.5;az=0.1;if(Math.random()<dt*20)puff(C.x,C.y+1.6,C.z+fwd*0.4,0x7ac943,1,1,0.12,0.5,0.5)}
  else{J.head.rotation.z*=0.8;J.torso.rotation.x*=0.85}
- if(t>2.95&&!C.burst){C.burst=true;blast(C.x,C.y+1,C.z,3.5,f.col);ringFx(C.x,C.y,C.z,5,f.col2);lightFlash(C.x,C.y+2,C.z,1.6);sfx('g5');sfx('boom');shake=0.6;banner(f.name,f.en+' · '+(C.r.p.human?'yours!':C.r.p.name));$('#banner').classList.add('long')}
+ if(t>2.95&&!C.burst){C.burst=true;blast(C.x,C.y+1,C.z,3.5,f.col);ringFx(C.x,C.y,C.z,5,f.col2);lightFlash(C.x,C.y+2,C.z,1.6);sfx('g5');sfx('boom');shake=0.6;banner(f.name,f.jp+' · '+(C.r.p.human?'yours!':C.r.p.name));$('#banner').classList.add('long')}
  if(t>2.95){arm=-3.0;az=-0.3;C.g.position.y=C.y+Math.min(0.5,(t-2.95)*1.5);if(Math.random()<dt*30){const a=rand(0,6.283);puff(C.x+Math.cos(a)*rand(0.5,1.4),C.y+rand(0,2.6),C.z+Math.sin(a)*rand(0.5,1.4),Math.random()<0.5?f.col:f.col2,1,1.5,0.15,0.6,2.5)}}
  toward(J.armR,arm,-az,k);toward(J.armL,arm,az,k);toward(J.head,head,J.head.rotation.z,k);
  if(t>5.4)glCutEnd()}
@@ -2801,7 +2805,7 @@ function renderLoadout(){const me=human(),btn=(c,on,t)=>`<button data-t="${t}" d
  const gb=(t,id,name,on,col)=>`<button data-t="${t}" data-id="${id}" style="--rc:${col}" aria-pressed="${on}">${name}</button>`,mapRow=`<div class="lbl">Practice on</div><div class="lo-g">${gb('Game','brawl','Brawl',game!=='grand','#fff')}${gb('Game','grand','Grand Line',game==='grand','#ffc531')}</div>`;
  if(GL()){const gold='#ffc531',wp=Object.keys(GW).filter(k=>k!=='haki'),fr=Object.keys(GF);
   $('#loGroups').innerHTML=mapRow+`<div class="lbl">Weapon</div><div class="lo-g">${wp.map(k=>gb('GW',k,GW[k].name,me.weapon===k,GW[k].gold?gold:'#4aa3ff')).join('')}${gb('Haki','haki','Armament Haki',!!me.haki,'#9a9ab0')}${gb('HK','conq','Conqueror’s Haki',me.hk==='conq',gold)}${gb('HK','obs','Observation Haki',me.hk==='obs',gold)}</div>`+
-   `<div class="lbl">Devil fruit (E power, Q awakening on gold fruits)</div><div class="lo-g">${gb('GF','','None',!me.fruit,'#fff')}${fr.map(k=>gb('GF',k,GF[k].name,me.fruit===k,GF[k].gold?gold:'#c45cf0')).join('')}</div>`+
+   `<div class="lbl">Devil fruit (E power, Q awakening on gold fruits)</div><div class="lo-g">${gb('GF','','None',!me.fruit,'#fff')}${fr.map(k=>gb('GF',k,GF[k].name+'<small class="jp">'+GF[k].jp+'</small>',me.fruit===k,GF[k].gold?gold:'#c45cf0')).join('')}</div>`+
    `<div class="lbl">Abilities (click to add, up to 2 of each; click again at 2 to clear)</div><div class="lo-g">${Object.keys(GA).map(k=>{const n=me.abil.filter(x=>x===k).length;return gb('GA',k,GA[k].name+(n?' ×'+n:''),n>0,'#fff')}).join('')}</div>`+
    `<div class="lbl">Testing</div><div class="lo-g">${gb('CD','','Reset cooldowns and health',false,'#fff')}${gb('NoCd','',noCd?'No cooldowns: ON':'No cooldowns: off',noCd,'#fff')}${gb('Gold','gfruit','Play the gold fruit cutscene',false,gold)}${gb('Gold','gweapon','Play the gold weapon cutscene',false,gold)}</div>`}
  else{ $('#loGroups').innerHTML=`<div class="lbl">Throw cards (any number in practice)</div><div class="lo-g">${POOL.filter(GROUPS[0][1]).map(c=>btn(c,me.cards.includes(c.id),'Card')).join('')}</div>`+
