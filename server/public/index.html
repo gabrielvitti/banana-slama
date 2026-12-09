@@ -1552,7 +1552,7 @@ Object.assign(GW,{
  hassai:{gold:1,icon:'🐉',name:'Hassaikai',quake:1,up:'Kaido’s giant kanabō. Enormous hits, and heavy swings send a shockwave rolling ahead',dmg:[16,16,24],heavy:44,kb:[6,6,20],hkb:28,reach:3.0,arc:1.15,rate:0.66}});
 Object.assign(GF,{
  moku:{gold:1,name:'Moku Moku no Mi',en:'Smoke-Smoke Fruit',col:0xe8e8e8,col2:0x8a8a8a,pw:'White Blow',cd:6,ult:'White Out',ucd:24,up:'E: White Blow, a smoke fist that grabs a rival and drags them to you. Q: White Out, a smoke cloud where you aim: everyone inside is slowed and choked, then yanked to you'},
- suna:{gold:1,name:'Suna Suna no Mi',en:'Sand-Sand Fruit',col:0xe2c27a,col2:0x8a6a3a,pw:'Desert Spada',cd:5,ult:'Desert Girasole',ucd:22,up:'Sand body: 35% of hits pass right through you, unless the attacker has Armament Haki. E: Desert Spada, a wall of sand blades erupts along the ground and launches everyone on it. Q: Desert Girasole, a giant quicksand pit swallows rivals and drags them to the middle, then erupts in a sand geyser'},
+ suna:{gold:1,name:'Suna Suna no Mi',en:'Sand-Sand Fruit',col:0xe2c27a,col2:0x8a6a3a,pw:'Desert Spada',cd:5,ult:'Desert Girasole',ucd:22,up:'Sand body: 35% of hits pass right through you, unless the attacker has Armament Haki. E: Desert Spada, a wall of sand blades erupts along the ground and launches everyone on it. Q: Desert Girasole, a giant quicksand pit drags rivals toward the middle, then the middle erupts in a sand geyser (run, dash or block)'},
  neko:{gold:1,name:'Neko Neko no Mi',en:'Leopard-Leopard Fruit',col:0xe8b030,col2:0x3a2a10,pw:'Rankyaku',cd:4,ult:'Leopard form',ucd:26,up:'E: Rankyaku, a kick that sends a flying blade. Q: leopard form for 9 s: bigger, 22% faster, 30% stronger, and E becomes Rokuogan, a point-blank shockwave'},
  soru:{gold:1,name:'Soru Soru no Mi',en:'Soul-Soul Fruit',col:0xff7ab8,col2:0xffd23f,pw:'Prometheus',cd:5,ult:'Zeus',ucd:26,up:'E: Prometheus throws a big fireball that sets them alight. Q: Zeus, a thundercloud over where you aim drops 7 lightning bolts, and you heal 15'},
  uo:{gold:1,name:'Uo Uo no Mi',en:'Dragon-Dragon Fruit',col:0x6a7aa8,col2:0xff8a2a,pw:'Boro Breath',cd:6,ult:'Dragon flight',ucd:28,up:'E: Boro Breath, a line of fire bursts ahead. Q: turn into a flying dragon for 8 s: you fly over the fight, take half knockback, and E fires dragon beams with no cooldown'}});
@@ -2015,16 +2015,17 @@ NF.suna={e(p,h,ux,uz){const n=11,step=1.35;nfLine(p,p.x,p.z,p.y,ux,uz,n,step,1.3
   for(let k=0;k<3;k++){const rg=new T.Mesh(new T.RingGeometry(1.8+k*1.7,2.1+k*1.7,40,1,0,Math.PI*1.3),new T.MeshBasicMaterial({color:0xf0d89a,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}));rg.rotation.x=-Math.PI/2;rg.position.y=0.03+k*0.005;rg.userData.tmp=1;rg.userData.sp=1.6-k*0.35;g.add(rg)}
   addFx(g,T0+0.4,(m,k)=>{const t=k*(T0+0.4),a=Math.min(1,t*3)*(t>T0?Math.max(0,1-(t-T0)/0.4):1);disc.material.opacity=0.78*a;hole.material.opacity=0.95*a;for(const c of m.children)if(c.userData.sp){c.rotation.z+=c.userData.sp*0.05;c.material.opacity=0.8*a}
    if(Math.random()<0.6){const q=rand(0,6.283),r=rand(1,R);puffRaw(cx+Math.cos(q)*r,cy+0.2,cz+Math.sin(q)*r,0xe2c27a,1,0.8,0.18,0.5,0.2)}});
-  // anyone in it sinks, slows and is dragged to the middle (run hard to get out)
-  const mid={x:cx,y:cy-0.35,z:cz,fx:0,fz:0,alive:true};
-  for(let i=0;i<18;i++)p.queue.push({t:i*0.2,f:()=>{if(!host)return;for(const q of nfFoes(p,cx,cz,R,3)){if(q.decoy)continue;const dd=Math.hypot(q.x-cx,q.z-cz);q.noroT=Math.max(q.noroT||0,0.3);q.pullT=0.22;q.pullBy=mid;q.pullV=3+(R-dd)*0.7;if(i%2===0)hurt(q,1.5*p.s.dmg,0,(q.x-cx)||0.01,q.z-cz,p,{nob:1})}}});
+  // anyone in it is dragged toward the middle: run hard or dash to get out
+  for(let i=0;i<72;i++)p.queue.push({t:i*0.05,f:()=>{if(!host)return;for(const q of nfFoes(p,cx,cz,R,3)){if(q.decoy||q.dashT>0)continue;const dx=cx-q.x,dz=cz-q.z,dd=Math.hypot(dx,dz)||1;if(dd>0.5){const st=Math.min(dd,(1.6+(R-dd)*0.2)*0.05);q.x+=dx/dd*st;q.z+=dz/dd*st}if(i%8===0)hurt(q,1.5*p.s.dmg,0,(q.x-cx)||0.01,q.z-cz,p,{nob:1})}}});
+  // a warning ring shows the blast zone before it goes off
+  p.queue.push({t:T0-0.9,f:()=>{const w=new T.Mesh(new T.RingGeometry(3.5,3.8,40),new T.MeshBasicMaterial({color:0xff5a2a,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}));w.rotation.x=-Math.PI/2;w.userData.tmp=1;addFx(w,0.9,(m,k)=>{m.position.set(cx,cy+0.12,cz);m.material.opacity=0.35+0.5*Math.abs(Math.sin(k*14))});sfx('rumble')}});
   // then the middle erupts
   p.queue.push({t:T0,f:()=>{sfx('boom');sfx('rumble');shake=Math.min(1,shake+0.6);ringFx(cx,cy+0.1,cz,4.5,0xe2c27a);blast(cx,cy+1.5,cz,3,0xe2c27a);
    for(let k=0;k<9;k++){const q=k/9*6.283;sunaSpike(cx+Math.cos(q)*1.6,cy,cz+Math.sin(q)*1.6,rand(3,4.5),0)}sunaSpike(cx,cy,cz,6,0);
    const col=new T.Mesh(new T.CylinderGeometry(1.2,2,9,14,1,true),new T.MeshBasicMaterial({color:0xe2c27a,transparent:true,opacity:0.7,depthWrite:false,side:T.DoubleSide}));col.userData.tmp=1;
    addFx(col,1,(m,k)=>{m.position.set(cx,cy+4.5*Math.min(1,k*4),cz);m.scale.set(1+k*0.6,Math.min(1,k*4),1+k*0.6);m.material.opacity=0.7*(1-k);m.rotation.y+=0.2});
    for(let k=0;k<30;k++)puffRaw(cx+rand(-1.5,1.5),cy+rand(0,7),cz+rand(-1.5,1.5),0xe2c27a,1,2,0.3,0.9,2);
-   if(!host)return;for(const q of nfFoes(p,cx,cz,3.8,4)){if(q.decoy){popDecoy(q,p);continue}q.pullT=0;hurt(q,22*p.s.dmg,15,(q.x-cx)||rand(-1,1),(q.z-cz)||rand(-1,1),p,{up:13})}}})}};
+   if(!host)return;for(const q of nfFoes(p,cx,cz,3.8,4)){if(q.decoy){popDecoy(q,p);continue}hurt(q,22*p.s.dmg,15,(q.x-cx)||rand(-1,1),(q.z-cz)||rand(-1,1),p,{up:13,aoe:1})}}})}};
 NFB.suna={e:(b,t,td)=>td<14,q:(b,t,td)=>td<13};
 NF.neko={e(p,h,ux,uz){if(p.formT>0&&p.formK==='leo'){sfx('boom');blast(p.x+ux*1.6,p.y+1.1,p.z+uz*1.6,2.2,0xffffff);ringFx(p.x+ux*1.6,p.y+1.1,p.z+uz*1.6,3,0xffffff);shake=Math.min(1,shake+0.35);toast(V({[p.id]:'Rokuogan!'},''));
    for(const q of nfFoes(p,p.x+ux*1.8,p.z+uz*1.8,2.8,2.4)){if(q.decoy){popDecoy(q,p);continue}hurt(q,22*p.s.dmg,22,(q.x-p.x)||ux,(q.z-p.z)||uz,p,{up:5})}return}
@@ -2116,7 +2117,7 @@ NFB.tori={e:(b,t,td)=>td<9,q:(b,t,td)=>td<10||b.pct>b.s.hpMax*0.4};
 // Haki guard: hold block against devil fruit powers. It drains a haki meter; an empty meter shatters the guard.
 const hgMax=q=>(q.haki?150:100)*(1+(q.s&&q.s.hgB||0));
 function hgFacing(q,dx,dz){const [qx,qz]=glFace(q),l=Math.hypot(dx,dz)||1;return-(dx*qx+dz*qz)/l>-0.2}
-function hakiGuard(q,pct,o,owner,dx,dz){if(!(q.blockT>0)||q.stunT>0||!hgFacing(q,dx,dz))return null;const par=false;
+function hakiGuard(q,pct,o,owner,dx,dz){if(!(q.blockT>0)||q.stunT>0||(!o.aoe&&!hgFacing(q,dx,dz)))return null;const par=false;
  const cost=pct*(o.nob?3.2:2.4)*(q.haki?0.65:1)*(par?0.4:1);q.hgT=time;if(q.hg==null)q.hg=hgMax(q);
  if(cost>q.hg){q.hg=0;q.blockT=0;q.guardCd=1.8;q.stunT=Math.max(q.stunT||0,0.8);ringFx(q.x,q.y+1,q.z,2.2,0xc0102a);puff(q.x,q.y+1.2,q.z,0x1a0008,16,5,0.2,0.5,1);sfx('crack');toast(V({[q.id]:'Your haki guard shattered!'},q.name+'’s haki guard shattered!'));return-1}
  q.hg-=cost;const [fx,fz]=glFace(q);ringFx(q.x+fx*0.7,q.y+1,q.z+fz*0.7,par?1.9:1.3,par?0xffffff:0x5a1f8a);puff(q.x+fx*0.7,q.y+1.2,q.z+fz*0.7,par?0xffffff:0x16121c,par?14:8,4,0.16,0.4,0.5);
