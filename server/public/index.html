@@ -261,7 +261,7 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
 
 <div id="catalog" class="overlay" hidden><div class="panel xwide">
   <h2>All upgrades</h2>
-  <p class="lede">Everyone throws bananas. Cards change every throw or your body, and they all combine (up to 5 cards, at most 2 of the same). Tricks go on E and moves go on Shift; a new one replaces the old one. Rarity means weirder, not stronger.</p>
+  <p class="lede">Everyone throws bananas. Cards change every throw or your body, and they all combine (up to 5 cards, at most 2 of the same, and just 1 of a card that doesn’t stack, like Vine or Boomerang). Tricks go on E and moves go on Shift; a new one replaces the old one. Rarity means weirder, not stronger.</p>
   <div id="catBody"></div>
   <div class="row"><button class="go" id="catClose">Back</button></div>
 </div></div>
@@ -281,6 +281,8 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
   <div class="seg" id="pViews" role="group" aria-label="Camera"><button data-v="fp">First person</button><button data-v="tp">Third person</button></div>
   <div class="lbl">Sound</div>
   <div class="seg" id="pSound" role="group" aria-label="Sound"><button data-s="on">On</button><button data-s="off">Off</button></div>
+  <div class="lbl">Music</div>
+  <div class="seg" id="pMusic" role="group" aria-label="Music"><button data-m="on">On</button><button data-m="off">Off</button></div>
   <div class="lbl">Effects</div>
   <div class="seg" id="pFx" role="group" aria-label="Effects"><button data-f="high">Glow on</button><button data-f="low">Glow off (faster)</button></div>
   <div class="lbl"><label for="pSens">Mouse sensitivity</label></div>
@@ -778,6 +780,95 @@ function sfx(k){if(!ac||muted)return;try{switch(k){
  case'win':[392,523,659,784].forEach((f,i)=>tone(f,f,0.22,'triangle',0.12,i*0.1));break;
  case'lose':[392,330,262].forEach((f,i)=>tone(f,f*0.98,0.25,'triangle',0.1,i*0.14));break}}catch(e){}}
 
+/* ---------- music and ambience: made on the fly, one style per map ---------- */
+let musicOn=true;try{musicOn=localStorage.getItem('mmMusic')!=='off'}catch(e){}
+const AU={bus:null,mus:null,amb:null,style:'',next:0,step:0,ev:{},loops:[]};
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function auBus(){if(AU.bus)return;AU.birdG=null;AU.bus=ac.createGain();AU.bus.connect(ac.destination);
+ AU.mus=ac.createGain();AU.mus.gain.value=0;AU.mus.connect(AU.bus);AU.amb=ac.createGain();AU.amb.gain.value=0;AU.amb.connect(AU.bus);
+ document.addEventListener('visibilitychange',()=>{if(AU.bus)AU.bus.gain.setTargetAtTime(document.hidden?0:1,ac.currentTime,0.1)})}
+function vca(t,a,v,d,out,pan){const g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d);
+ if(pan){const p=ac.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(out)}else g.connect(out);return g}
+function sus(t,v,dur,out,att=0.02){const g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.linearRampToValueAtTime(v*0.75,t+Math.max(att+0.01,dur));g.gain.exponentialRampToValueAtTime(0.0001,t+dur+0.09);g.connect(out);return g}
+function osc(type,f,t,dur,out){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.connect(out);o.start(t);o.stop(t+dur+0.1);return o}
+function filt(type,f,q,out){const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;b.connect(out);return b}
+function nsrc(t,dur,out){const s=ac.createBufferSource();s.buffer=noiseBuf;s.loop=true;s.connect(out);s.start(t,Math.random()*0.7);if(dur)s.stop(t+dur+0.05);return s}
+/* instruments */
+function squeeze(m,t,dur,v){const g=sus(t,v,dur,AU.mus),lp=filt('lowpass',2400,0.7,g),f=mtof(m),lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.5;lg.gain.value=f*0.005;lfo.connect(lg);lfo.start(t);lfo.stop(t+dur+0.1);
+ for(const [ty,k] of[['sawtooth',1],['sawtooth',1.006],['square',0.5]]){const o=osc(ty,f*k,t,dur,lp);lg.connect(o.frequency)}}
+function marimba(m,t,v,d=0.5,pan){const g=vca(t,0.004,v,d,AU.mus,pan),f=mtof(m);osc('sine',f,t,d,g);const h=ac.createGain();h.gain.value=0.18;h.connect(g);osc('sine',f*4,t,d*0.3,h)}
+function bass(m,t,v,d){const g=vca(t,0.006,v,d,AU.mus);osc('triangle',mtof(m),t,d,g)}
+function kick(t,v){const g=vca(t,0.002,v,0.18,AU.mus),o=osc('sine',110,t,0.2,g);o.frequency.exponentialRampToValueAtTime(40,t+0.15)}
+function shaker(t,v){const g=vca(t,0.003,v,0.05,AU.mus);nsrc(t,0.08,filt('highpass',6500,0.7,g))}
+function drum(f,t,v,d=0.15){const g=vca(t,0.002,v,d,AU.mus),o=osc('sine',f,t,d,g);o.frequency.exponentialRampToValueAtTime(f*0.72,t+d)}
+function pad(ms,t,dur,v){const g=sus(t,v,dur,AU.mus,0.5),lp=filt('lowpass',900,0.5,g);for(const m of ms)osc('triangle',mtof(m),t,dur,lp)}
+/* pirate jig, D minor, 6/8 */
+const JIG=[[74,0,69,74,76,77],[79,77,76,74,0,72],[74,0,69,74,76,77],[76,0,73,69,0,-1],[77,0,76,77,79,81],[79,0,76,72,0,76],[77,76,74,76,0,73],[74,0,0,69,0,-1],
+ [81,0,77,72,0,77],[79,0,76,72,0,76],[77,0,74,69,0,74],[76,0,73,69,71,73],[81,0,77,81,82,81],[79,77,76,79,0,76],[74,76,77,76,74,73],[74,0,0,-1,-1,-1]];
+const JIGC=['Dm','C','Dm','A','Dm','C','A','Dm','F','C','Dm','A','F','C','A','Dm'];
+const CH={Dm:[38,[62,65,69]],C:[36,[60,64,67]],A:[33,[61,64,69]],F:[41,[60,65,69]]};
+function playJig(st,t,dt){const bar=Math.floor(st/6),i=st%6,sec=[0,0,1,0][Math.floor(bar/8)%4],b=sec*8+bar%8,row=JIG[b],c=CH[JIGC[b]];
+ const m=row[i];if(m>0){let h=1;while(i+h<6&&row[i+h]===0)h++;squeeze(m,t,h*dt*0.9,0.028)}
+ if(i===0||i===3)bass(c[0]+(i===3?7:0)+12,t,0.16,dt*2.2);
+ if(i===2||i===5)for(const n of c[1])squeeze(n-12,t,dt*0.5,0.007);
+ if(i===0)kick(t,0.3);if(i===3)drum(150,t,0.12);shaker(t,i%3===0?0.05:0.025)}
+/* jungle groove, A minor pentatonic, marimba and drums */
+const JM=[[[0,76],[3,72],[6,69],[8,72],[10,74],[12,76],[14,79]],[[0,77],[2,76],[4,72],[6,69],[10,72],[12,74]],[[0,72],[3,76],[6,79],[8,81],[11,79],[14,76]],[[0,74],[3,71],[6,67],[8,71],[10,74],[12,79],[14,74]],
+ [[0,81],[2,79],[4,76],[12,76],[14,79]],[[0,81],[6,77],[8,76],[10,72]],[[0,79],[2,76],[4,79],[8,84],[12,79]],[[0,79],[4,74],[6,76],[8,74],[11,71]]];
+const JR=[45,41,48,43],JP=[[57,60,64],[57,60,65],[55,60,64],[55,59,62]],JB={0:0,3:0,6:7,8:12,10:0,14:7};
+function playJungle(st,t,dt){const bar=Math.floor(st/16),i=st%16,ch=bar%4,sec=[0,0,1,0][Math.floor(bar/4)%4];
+ for(const [s,m] of JM[sec*4+ch])if(s===i)marimba(m,t,0.09,0.45,(m%3-1)*0.25);
+ if(i in JB)marimba(JR[ch]+JB[i],t,0.14,0.35);
+ if(i===0)pad(JP[ch],t,dt*16,0.018);
+ if(i===0||i===8)kick(t,0.18);if(i===0||i===7||i===10)drum(115,t,0.16,0.3);
+ if(i===4||i===12||i===14)drum(430,t,0.07);if(i===6||i===11)drum(300,t,0.08);
+ shaker(t,i%2?0.03:0.015)}
+const STY={pirate:{dt:0.2,play:playJig},pirateFast:{dt:0.17,play:playJig},jungle:{dt:0.15,play:playJungle},jungleFast:{dt:0.135,play:playJungle}};
+/* ambient beds and one-off sounds */
+function bedSea(){const g=ac.createGain();g.gain.value=0;g.connect(AU.amb);nsrc(ac.currentTime,0,filt('lowpass',520,0.6,g));
+ const sp=ac.createGain();sp.gain.value=0;sp.connect(AU.amb);nsrc(ac.currentTime,0,filt('highpass',2800,0.5,sp));
+ return{nodes:[g,sp],tick:n=>{const w=0.5+0.5*Math.sin(n*0.55)*Math.sin(n*0.23+1);g.gain.setTargetAtTime(0.07+0.16*w,n,0.4);sp.gain.setTargetAtTime(0.004+0.022*w*w,n,0.4)}}}
+function bedJungle(water){const g=ac.createGain();g.gain.value=0.018;g.connect(AU.amb);nsrc(ac.currentTime,0,filt('bandpass',4600,9,g));
+ const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=27;lg.gain.value=0.016;lfo.connect(lg);lg.connect(g.gain);lfo.start();
+ const w=ac.createGain();w.gain.value=0;w.connect(AU.amb);nsrc(ac.currentTime,0,filt('lowpass',380,0.6,w));
+ return{nodes:[g,w],osc:[lfo],tick:n=>{w.gain.setTargetAtTime(water*(0.05+0.05*Math.sin(n*0.8)*Math.sin(n*0.31)),n,0.3)}}}
+function bedWind(){const g=ac.createGain();g.gain.value=0;g.connect(AU.amb);const bp=filt('bandpass',420,0.8,g);nsrc(ac.currentTime,0,bp);
+ return{nodes:[g],tick:n=>{const w=0.5+0.5*Math.sin(n*0.17)*Math.sin(n*0.41+2);g.gain.setTargetAtTime(0.05+0.12*w,n,0.6);bp.frequency.setTargetAtTime(300+500*w,n,0.6)}}}
+function creak(t){const d=rand(0.35,0.9),pan=rand(-0.7,0.7),g=vca(t,0.06,rand(0.03,0.06),d,AU.amb,pan),f=rand(55,95),o=osc('sawtooth',f,t,d+0.1,filt('bandpass',rand(700,1400),5,g));o.frequency.linearRampToValueAtTime(f*rand(0.7,1.35),t+d)}
+function gull(t){const n=2+Math.floor(Math.random()*3),pan=rand(-0.8,0.8),k=rand(0.85,1.15);for(let i=0;i<n;i++){const s=t+i*rand(0.28,0.36),g=vca(s,0.02,0.022,0.26,AU.amb,pan),o=osc('triangle',1000*k,s,0.3,g);
+ o.frequency.linearRampToValueAtTime(1700*k,s+0.05);o.frequency.exponentialRampToValueAtTime(900*k,s+0.28);const r=ac.createGain();r.gain.value=0.25;r.connect(g);const o2=osc('sawtooth',1000*k,s,0.3,filt('bandpass',2200,2,r));o2.frequency.linearRampToValueAtTime(1700*k,s+0.05);o2.frequency.exponentialRampToValueAtTime(900*k,s+0.28)}}
+function bell(t){for(const s of[t,t+0.42])[[1,0.03],[2,0.014],[2.76,0.01],[5.4,0.004]].forEach(([k,v])=>osc('sine',1046*k,s,2.6,vca(s,0.003,v,2.5,AU.amb,0.3)))}
+function bubbles(t){const n=3+Math.floor(Math.random()*6);for(let i=0;i<n;i++){const s=t+rand(0,0.7),f=rand(220,420),o=osc('sine',f,s,0.08,vca(s,0.004,0.03,0.07,AU.amb,rand(-0.5,0.5)));o.frequency.exponentialRampToValueAtTime(f*2.6,s+0.07)}}
+function bird(t){const r=Math.random(),pan=rand(-0.9,0.9),out=AU.amb;AU.amb=AU.birdG||(AU.birdG=(()=>{const g=ac.createGain();g.gain.value=1.8;g.connect(out);return g})());try{bird0(r,t,pan)}finally{AU.amb=out}}
+function bird0(r,t,pan){
+ if(r<0.4){const n=3+Math.floor(Math.random()*4),f=rand(2500,3800);for(let i=0;i<n;i++){const s=t+i*0.09,o=osc('sine',f,s,0.07,vca(s,0.005,0.018,0.06,AU.amb,pan));o.frequency.exponentialRampToValueAtTime(f*1.3,s+0.06)}}
+ else if(r<0.72){const k=rand(0.85,1.2),a=osc('sine',1600*k,t,0.2,vca(t,0.02,0.022,0.18,AU.amb,pan));a.frequency.linearRampToValueAtTime(2400*k,t+0.18);
+  const s=t+0.3,b=osc('sine',2400*k,s,0.27,vca(s,0.02,0.022,0.25,AU.amb,pan));b.frequency.exponentialRampToValueAtTime(1500*k,s+0.25)}
+ else if(r<0.9){const o=osc('sine',3000,t,0.5,vca(t,0.02,0.013,0.48,AU.amb,pan)),l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=rand(22,32);lg.gain.value=400;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+0.6)}
+ else for(let i=0;i<2;i++){const s=t+i*0.26,o=osc('sawtooth',rand(650,800),s,0.22,filt('bandpass',1500,3,vca(s,0.01,0.05,0.2,AU.amb,pan)));o.frequency.linearRampToValueAtTime(480,s+0.2)}}
+function cricket(t){const pan=rand(-0.6,0.6);for(let i=0;i<3;i++){const s=t+i*0.045;osc('sine',4300,s,0.03,vca(s,0.004,0.007,0.022,AU.amb,pan))}}
+function frog(t){const n=2+Math.floor(Math.random()*2),f=rand(85,125),pan=rand(-0.7,0.7);for(let i=0;i<n;i++){const s=t+i*0.24;osc('square',f,s,0.13,filt('lowpass',520,1,vca(s,0.01,0.05,0.11,AU.amb,pan)))}}
+function monkeyCall(t){const pan=rand(-0.9,0.9),k=rand(0.85,1.15),out=filt('lowpass',1600,0.7,AU.amb);
+ for(let i=0;i<4;i++){const s=t+i*0.2,o=osc('triangle',(430+i*45)*k,s,0.16,vca(s,0.02,0.035,0.14,out,pan));o.frequency.linearRampToValueAtTime((620+i*60)*k,s+0.14)}
+ for(let i=0;i<2;i++){const s=t+0.85+i*0.22,o=osc('triangle',950*k,s,0.2,vca(s,0.01,0.04,0.18,out,pan));o.frequency.exponentialRampToValueAtTime(680*k,s+0.18)}}
+function gust(t){const g=vca(t,1.1,0.045,1.6,AU.amb,rand(-0.5,0.5)),bp=filt('bandpass',300,1.2,g);nsrc(t,2.8,bp);bp.frequency.linearRampToValueAtTime(900,t+1.2);bp.frequency.linearRampToValueAtTime(300,t+2.7)}
+const AMB={ships:{beds:()=>[bedSea()],ev:{creak:[2.5,6,creak],gull:[7,15,gull],bell:[30,50,bell]}},
+ repair:{beds:()=>[bedSea()],ev:{creak:[1.8,4.5,creak],gull:[9,18,gull],bubbles:[3,7,bubbles]}},
+ jungle:{beds:()=>[bedJungle(1)],ev:{bird:[1.2,3.5,bird],cricket:[0.5,1.4,cricket],frog:[5,11,frog],monkey:[15,30,monkeyCall]}},
+ tree:{beds:()=>[bedJungle(0.4),bedWind()],ev:{bird:[1.5,4,bird],cricket:[0.8,2,cricket],monkey:[18,34,monkeyCall],gust:[7,14,gust]}}};
+function auStyle(id){const fast=id==='repair'||id==='tree';return(id==='jungle'||id==='tree'?'jungle':'pirate')+(fast?'Fast':'')}
+function audioTick(){if(!ac)return;auBus();const n=ac.currentTime,on=!muted;
+ AU.bus.gain.setTargetAtTime(on&&!document.hidden?1:0,n,0.08);
+ AU.mus.gain.setTargetAtTime(on&&musicOn?0.3:0,n,0.25);AU.amb.gain.setTargetAtTime(on?0.75:0,n,0.25);
+ if(AU.map!==mapId){AU.map=mapId;
+  for(const L of AU.loops){for(const g of L.nodes){g.gain.cancelScheduledValues(n);g.gain.setTargetAtTime(0,n,0.3)}const old=L;setTimeout(()=>{for(const g of old.nodes)g.disconnect();for(const o of old.osc||[])o.stop()},2000)}
+  const A=AMB[mapId]||AMB.ships;AU.loops=A.beds();AU.ev={};for(const k in A.ev)AU.ev[k]=n+rand(0.5,A.ev[k][1]);
+  const st=auStyle(mapId);if(st!==AU.style){AU.style=st;AU.step=0;AU.next=n+0.35}}
+ for(const L of AU.loops)L.tick(n);
+ const A=AMB[mapId]||AMB.ships;for(const k in A.ev){if(n>=AU.ev[k]){const [lo,hi,fn]=A.ev[k];AU.ev[k]=n+rand(lo,hi);if(on)try{fn(n+0.05)}catch(e){}}}
+ const S=STY[AU.style];if(!S)return;if(AU.next<n-0.1){AU.next=n+0.05}
+ while(AU.next<n+0.25){if(on&&musicOn)try{S.play(AU.step,AU.next,S.dt)}catch(e){}AU.next+=S.dt;AU.step++}}
+
 /* ---------- cosmetics ---------- */
 const COS={
  hat:{label:'Hats',items:[['map','Map hat',0],['party','Party cone',100],['flower','Flower crown',150],['chef','Chef hat',200],['cowboy','Cowboy hat',300],['top','Top hat',400],['viking','Viking helmet',500],['propeller','Propeller cap',600],['banana','Banana hat',800],['crown','Royal crown',1200],['halo','Halo',2000]]},
@@ -891,7 +982,7 @@ function makePlayer(cfg){
   cards:[],trick:null,move:'dash',x:0,y:0,z:0,vx:0,vz:0,vy:0,kx:0,kz:0,pct:0,alive:true,ghost:false,
   ai:{seed:Math.random(),range:rand(7,12),err:rand(0.6,1.3),react:0.6,lead:rand(0.5,0.9),block:rand(0.35,0.7),want:0.6,ax:0,ay:1,az:0,jetT:0}});
  recompute(p);resetPlayer(p,cfg.sx,cfg.sz);return p}
-function recompute(p){const s={pct:10,kb:7,speed:30,minSpeed:14,grav:20,ammo:2,reload:1.0,chargeT:0.7,count:1,spread:0.12,size:0.3,bounce:0,boomer:0,split:0,boom:0,frost:0,bees:0,vine:0,peel:0,homing:0,ghost:0,twin:0,recoil:0,life:3,
+function recompute(p){const s={pct:10,kb:7,speed:30,minSpeed:14,grav:12,ammo:2,reload:1.0,chargeT:0.7,count:1,spread:0.12,size:0.3,bounce:0,boomer:0,split:0,boom:0,frost:0,bees:0,vine:0,peel:0,homing:0,ghost:0,twin:0,recoil:0,life:3,
   move:7,jump:10,jumps:1,glide:0,scale:1,kbTake:1,sticky:0,balloon:0,sidekick:0,core:0,scatter:0,poop:0};
  for(const id of p.cards)switch(id){
   case'scatter':s.scatter++;s.count+=s.scatter===1?4:3;s.spread=0.13;s.pct*=0.4;s.kb*=0.5;s.size*=0.65;s.life=0.42;break;
@@ -926,7 +1017,9 @@ function resetPlayer(p,x,z){recompute(p);const gh=groundH(x,z);
  Object.assign(p,{x,z,y:gh>-1e8?gh:0,vx:0,vz:0,vy:0,kx:0,kz:0,pct:0,alive:true,ghost:false,koT:0,mcd:0,ecd:0,bonkCd:0,bonkT:0,spawnT:0.3,slipT:0,poisonN:0,poisonT:0,dashT:0,rollT:0,rushT:0,rushC:0,cannonT:0,ninjaT:0,invisT:0,cloak:false,frozenT:0,hookLand:false,
   balloonT:0,balloons:p.s.balloon,fuel:1.5,fuelIdle:1,jetOn:false,jetSnd:0,jumpsLeft:p.s.jumps-1,charging:false,charge:0,ammo:p.s.ammo,reloadT:0,respawnT:0,fx:-x,fz:-z,dx:0,dz:1,flash:0,squash:0,throwA:0,queue:[],hist:[],histT:0,popped:false,lastHit:null,pound:false,gcd:0});
  p.plank=false;p.plankM.visible=false;p.root.visible=true;p.rig.rotation.set(0,0,0);p.rig.position.set(0,0,0);resetRig(p);p.ice.visible=p.barrel.visible=p.balloon.visible=false;if(p.gm)p.gm.visible=false}
-function canTake(p,c){if(c.type==='Card')return p.cards.length<MAXCARDS&&p.cards.filter(x=>x===c.id).length<2;if(c.type==='Trick')return c.id!==p.trick;return c.id!==p.move}
+// Cards that don't stack (a second copy would only repeat the downside) are offered once.
+const ONECOPY=new Set(['sticky','vine','ghost','rang','glider','peels']);
+function canTake(p,c){if(c.type==='Card')return p.cards.length<MAXCARDS&&p.cards.filter(x=>x===c.id).length<(ONECOPY.has(c.id)?1:2);if(c.type==='Trick')return c.id!==p.trick;return c.id!==p.move}
 function take(p,c){if(c.type==='Card')p.cards.push(c.id);else if(c.type==='Trick')p.trick=c.id;else p.move=c.id;recompute(p);p.ammo=p.s.ammo}
 function cardLabel(p,c){if(c.type==='Card'){const n=p.cards.filter(x=>x===c.id).length;return(c.sub==='Throw'?'Throw card':'Body card')+' · '+(n?'second copy':'card '+(p.cards.length+1)+' of '+MAXCARDS)}
  if(c.type==='Trick')return'Trick on E'+(p.trick?' · replaces '+TRICKS[p.trick].name:'');return'Move on Shift · replaces '+MOVES[p.move].name}
@@ -983,7 +1076,7 @@ const scoreLine=()=>scores.map((s,t)=>teamName(t)+' '+s).join('  ·  ');
 
 /* ---------- throwing ---------- */
 function handPos(pl){const fl=Math.hypot(pl.fx,pl.fz)||1,fx=pl.fx/fl,fz=pl.fz/fl,sc=pl.s.scale;return{x:pl.x+fx*0.45-fz*0.3*sc,y:pl.y+1.25*sc,z:pl.z+fz*0.45+fx*0.3*sc}}
-function aimSolve(pl,tx,tz,ty,speed,grav){const h=handPos(pl);let dx=tx-h.x,dz=tz-h.z,d=Math.hypot(dx,dz)||0.001;const ux=dx/d,uz=dz/d,range=speed*0.85;
+function aimSolve(pl,tx,tz,ty,speed,grav,rmax){const h=handPos(pl);let dx=tx-h.x,dz=tz-h.z,d=Math.hypot(dx,dz)||0.001;const ux=dx/d,uz=dz/d,range=Math.min(speed*0.85,rmax||1e9);
  if(d>range){d=range;ty=Math.min(ty,pl.y)}d=Math.max(d,1.2);const t=d/speed;return{h,ux,uz,d,t,vy:(ty-h.y+0.5*grav*t*t)/t}}
 function projMesh(p){let m;
  if(p.hook){m=new T.Mesh(new T.SphereGeometry(0.18,8,6),vineMat)}
@@ -1009,7 +1102,7 @@ function doAttack(pl,ax,ay,az,c,extra){const s=pl.s,h=handPos(pl);let dx=ax-pl.x
  const cf=0.6+0.4*c,speed=s.boomer?s.speed*0.72:s.minSpeed+(s.speed-s.minSpeed)*c,homing=s.homing&&c>=0.999?s.homing:0,n=s.count,g=s.grav*EV.grav;
  for(let i=0;i<n;i++){const off=(i-(n-1)/2)*s.spread+(n>1?rand(-0.03,0.03):0),co=Math.cos(off),si=Math.sin(off),rx=dx*co+dz*si,rz=-dx*si+dz*co;let vx,vy,vz;
   if(s.boomer){const l=Math.hypot(rx,rz)||1;vx=rx/l*speed;vz=rz/l*speed;vy=0}
-  else{const a=aimSolve(pl,pl.x+rx,pl.z+rz,ay,speed,g);vx=a.ux*speed;vz=a.uz*speed;vy=a.vy+(n>1?rand(-0.6,0.6):0)}
+  else{const a=aimSolve(pl,pl.x+rx,pl.z+rz,ay,speed,g,s.scatter?speed*s.life*0.9:0);vx=a.ux*speed;vz=a.uz*speed;vy=a.vy+(n>1?rand(-0.25,0.25):0)}
   const o={owner:pl,team:pl.team,x:h.x,y:h.y,z:h.z,vx,vy,vz,grav:s.boomer?0:s.grav,size:s.size,pct:s.pct*cf,kb:s.kb*cf,homing,bounce:s.bounce+EV.bouncy,boomer:s.boomer,split:s.split,boom:s.boom,frost:s.frost,poop:s.poop,bees:s.bees,vine:s.vine,peel:s.peel,ghost:s.ghost,life:s.life};
   if(s.boomer)o.acc=speed*speed/(2*Math.max(Math.min(d,speed*0.8),4));
   spawnProj(o)}
@@ -1020,7 +1113,7 @@ function sidekickThrow(pl){if(!pl.alive)return;const sx=pl.x-pl.fz*0.5,sy=pl.y+1
  for(const q of players)if(q.alive&&!q.ghost&&q.team!==pl.team&&!(q.invisT>0)){const d=Math.hypot(q.x-sx,q.z-sz);if(d<bd&&!losBlocked(sx,sy,sz,q.x,q.y+1,q.z)){bd=d;best=q}}
  let tx=pl.x+pl.fx*10,tz=pl.z+pl.fz*10,ty=pl.y;if(best){tx=best.x+best.vx*bd/26;tz=best.z+best.vz*bd/26;ty=best.y+0.9}
  const dx=tx-sx,dz=tz-sz,d=Math.max(1,Math.hypot(dx,dz)),sp=24,t=d/sp;
- for(let i=0;i<pl.s.sidekick;i++)spawnProj({owner:pl,team:pl.team,x:sx,y:sy,z:sz,vx:dx/d*sp+i*0.8,vz:dz/d*sp,vy:(ty-sy+0.5*20*t*t)/t,grav:20,size:0.17,pct:4,kb:3.5,life:2});
+ for(let i=0;i<pl.s.sidekick;i++)spawnProj({owner:pl,team:pl.team,x:sx,y:sy,z:sz,vx:dx/d*sp+i*0.8,vz:dz/d*sp,vy:(ty-sy+0.5*12*t*t)/t,grav:12,size:0.17,pct:4,kb:3.5,life:2});
  pl.mini.scale.setScalar(1.3)}
 function stab(p){const fl=Math.hypot(p.fx,p.fz)||1,fx=p.fx/fl,fz=p.fz/fl;p.throwA=1;p.kx+=fx*7;p.kz+=fz*7;sfx('stab');
  for(let i=0;i<6;i++)puff(p.x+fx*(0.8+i*0.15),p.y+1.1,p.z+fz*(0.8+i*0.15),0xffffff,1,1,0.12,0.25,0.5);
@@ -1668,7 +1761,7 @@ function openLoadout(){if(!practice)return;if(state==='paused'){$('#pause').hidd
 function closeLoadout(){if(state!=='loadout')return;$('#loadout').hidden=true;state=prevState;lockMouse()}
 $('#loClose').addEventListener('click',closeLoadout);
 $('#loLeave').addEventListener('click',()=>{$('#loadout').hidden=true;toMenu()});
-function renderPause(){document.querySelectorAll('#pViews button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));document.querySelectorAll('#pSound button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.s==='off')===muted));
+function renderPause(){document.querySelectorAll('#pViews button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));document.querySelectorAll('#pSound button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.s==='off')===muted));document.querySelectorAll('#pMusic button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.m==='on')===musicOn));
  document.querySelectorAll('#pFx button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.f==='high')===fxHigh));$('#pSens').value=sens;$('#pLoad').hidden=!practice}
 function pause(){if(!inGame())return;if(NET.role){if(NET.paused)return;NET.paused=true;pauseAt=performance.now();mouseDown=false;rDown=false;freeMouse();for(const k in keys)keys[k]=false;renderPause();$('#pause').hidden=false;$('#pResume').focus({preventScroll:true});return}pausedFrom=state;state='paused';pauseAt=performance.now();mouseDown=false;rDown=false;freeMouse();for(const k in keys)keys[k]=false;
  const me=human();if(me)me.charging=false;renderPause();$('#pause').hidden=false;$('#pResume').focus({preventScroll:true})}
@@ -1676,6 +1769,7 @@ function resume(){if(NET.paused){NET.paused=false;$('#pause').hidden=true;lockMo
 $('#pResume').addEventListener('click',resume);
 $('#pViews').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setView(b.dataset.v);renderPause()}});
 $('#pSound').addEventListener('click',e=>{const b=e.target.closest('button');if(b){muted=b.dataset.s==='off';renderPause()}});
+$('#pMusic').addEventListener('click',e=>{const b=e.target.closest('button');if(b){musicOn=b.dataset.m==='on';try{localStorage.setItem('mmMusic',musicOn?'on':'off')}catch(e){}renderPause()}});
 $('#pSens').addEventListener('input',e=>{sens=+e.target.value});
 $('#pFx').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fxHigh=b.dataset.f==='high';try{localStorage.setItem('mmFx',fxHigh?'high':'low')}catch(e){}renderPause()}});
 $('#pLoad').addEventListener('click',openLoadout);
@@ -1761,7 +1855,7 @@ function updAimPoint(){const me=human();if(!me||!me.alive||!inGame())return;ray.
 function updAim(){const me=human(),show=!!me&&me.alive&&(state==='play'||state==='countdown')&&!(me.cloak&&me.invisT>0);arc.visible=ret.visible=show;if(!show)return;
  const s=me.s,pos=arcGeo.attributes.position.array;
  if(s.boomer){arc.visible=ret.visible=false;return}
- const c=me.charging?me.charge:0,sp=s.minSpeed+(s.speed-s.minSpeed)*c,g=s.grav*EV.grav,a=aimSolve(me,aim.x,aim.z,aim.y,sp,g);arc.visible=ret.visible=me.charging;
+ const c=me.charging?me.charge:0,sp=s.minSpeed+(s.speed-s.minSpeed)*c,g=s.grav*EV.grav,a=aimSolve(me,aim.x,aim.z,aim.y,sp,g,s.scatter?sp*s.life*0.9:0);arc.visible=ret.visible=me.charging;
  for(let i=0;i<ARCN;i++){const t=a.t*i/(ARCN-1);pos[i*3]=a.h.x+a.ux*sp*t;pos[i*3+1]=a.h.y+a.vy*t-0.5*g*t*t;pos[i*3+2]=a.h.z+a.uz*sp*t;
   if(view==='fp'&&Math.hypot(pos[i*3]-me.x,pos[i*3+2]-me.z)<2)pos[i*3+1]=-999}
  arcGeo.attributes.position.needsUpdate=true;arc.material.color.setHex(me.charging&&me.charge>=1?0xffd23f:0xffffff);
@@ -1776,8 +1870,8 @@ function updCam(dt){const me=human();vm.visible=false;vmStaff.visible=false;
  const sc=me.ghost?1:me.s.scale,ey=me.ghost?me.y-1.2:me.alive?me.y:Math.max(me.y,MAP.water?WATER+0.2:-12);
  cam.rotation.set(pitch+(Math.random()-0.5)*sh,yaw+(Math.random()-0.5)*sh,0);
  const inBarrel=me.alive&&!me.ghost&&(me.rollT>0||me.cannonT>0);
- // First person pulls back to third person while you can't steer: frozen, slipping, sent flying or knocked out.
- if(me.alive&&!me.ghost&&(me.frozenT>0||me.slipT>0||(!me.gnd&&Math.hypot(me.kx,me.kz)>9)))tpHold=0.5;else tpHold=Math.max(0,tpHold-dt);
+ // First person pulls back to third person only for a full stun (frozen solid) or a knockout.
+ if(me.alive&&!me.ghost&&me.frozenT>0)tpHold=0.5;else tpHold=Math.max(0,tpHold-dt);
  const tgtD=view==='tp'||inBarrel||tpHold>0||(!me.alive&&!me.ghost&&state!=='draft')?4.2:0;camD+=(tgtD-camD)*Math.min(1,dt*(tgtD>camD?12:7));if(Math.abs(tgtD-camD)<0.02)camD=tgtD;
  const k=camD/4.2,cp=Math.cos(pitch),fx=-Math.sin(yaw)*cp,fy=Math.sin(pitch),fz=-Math.cos(yaw)*cp,rx=Math.cos(yaw),rz=-Math.sin(yaw);
  cam.position.set(me.x-fx*camD+rx*0.8*k,ey+(1.45+0.45*k)*sc-fy*camD,me.z-fz*camD+rz*0.8*k);
@@ -2001,7 +2095,7 @@ $('#onGo').addEventListener('click',()=>{if(NET.role!=='host')return;game='brawl
 
 /* ---------- loop ---------- */
 let last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.033,Math.max(0,(now-last)/1000));last=now;let sdt=dt;if(slow>0){slow-=dt;sdt*=0.2}time+=dt;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.033,Math.max(0,(now-last)/1000));last=now;audioTick();let sdt=dt;if(slow>0){slow-=dt;sdt*=0.2}time+=dt;
  if(state!=='paused'&&state!=='loadout')MAP.update(sdt);
  if(NET.role==='guest')netGuestFrame(sdt);else if(inGame()){NET.rec=NET.role==='host';update(sdt);NET.rec=false}if(state==='draft')updDraft(dt);if(NET.role)netTick(dt);
  updParts(sdt);updFx(sdt);
