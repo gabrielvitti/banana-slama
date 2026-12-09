@@ -1535,7 +1535,7 @@ Object.assign(GF,{
  gura:{gold:1,name:'Gura Gura no Mi',en:'Tremor-Tremor Fruit',col:0xf0f0f0,col2:0x9ad8ff,pw:'Quake punch',cd:7,ult:'Seaquake',ucd:28,up:'E (hold to charge): punch the air. Time slows, reality cracks and inverts, and the crack tears forward through everyone in its path. Charge longer for more range and damage. Q: Seaquake. Pull both fists into your chest, then smash them out both ways: the sea rises in a huge ring wave right under you and every rival it reaches is stunned for over 2 seconds'},
  hie:{gold:1,name:'Hie Hie no Mi',en:'Chilly-Chilly Fruit',col:0x9fe6ff,col2:0xffffff,pw:'Ice Saber',cd:6,ult:'Ice Age',ucd:26,up:'E: Ice Saber, a lance of ice that freezes whoever it hits. Q: Ice Age, freezes a long path across the sea where you look. Everyone in it is frozen solid (swimmers too), and the ice is a bridge anyone can walk on for 14 s'},
  yami:{gold:1,name:'Yami Yami no Mi',en:'Dark-Dark Fruit',col:0x2a1040,col2:0x9a5cff,pw:'Dark Tide',cd:7,ult:'Liberation',ucd:28,up:'E: Dark Tide, you reach into the deck and a flood of darkness rolls 14 m ahead. It hits everyone it touches and stays for 5 s: anyone standing in it keeps taking damage and moves at half speed. Q: Black Vortex, darkness pools around you, drags in every rival within 14 m and swallows their powers (no fruit, no haki for 6 s), then Liberation blasts them away'},
- pika:{gold:1,name:'Pika Pika no Mi',en:'Glint-Glint Fruit',col:0xfff27a,col2:0xffffff,pw:'Light-speed kick',cd:6,ult:'Light flight',ucd:24,up:'E: move at the speed of light to where you aim (up to 16 m, onto a deck) and kick anyone there. Q: Light flight, you rise into the air for 7 s and E fires light beams wherever you aim with no cooldown'},
+ pika:{gold:1,name:'Pika Pika no Mi',en:'Glint-Glint Fruit',col:0xfff27a,col2:0xffffff,pw:'Light-speed kick',cd:6,ult:'Light flight',ucd:24,up:'E: move at the speed of light to where you aim (up to 16 m, onto a deck) and kick anyone there. Q: Light flight, you rise into the air for 7 s and E charges a light beam (1 s, then it fires wherever you aim; one every 3 s)'},
  ito:{gold:1,name:'Ito Ito no Mi',en:'String-String Fruit',col:0xff5fa0,col2:0xfff0f6,pw:'Five strings',cd:6,ult:'Birdcage',ucd:28,up:'You walk on clouds: one extra jump in the air. E: five cutting strings fan out and tie up whoever they hit. Q: Birdcage, a cage of strings drops around you and shrinks for 10 s; rivals who touch the strings get cut'},
  magu:{gold:1,name:'Magu Magu no Mi',en:'Magma-Magma Fruit',col:0xff3a10,col2:0x3a1a10,pw:'Great Eruption',cd:7,ult:'Meteor Volcano',ucd:28,up:'E: Great Eruption, a magma fist that explodes, sets rivals on fire and leaves burning magma on the deck. Q: Meteor Volcano, your fist flies into the sky and magma fists rain down where you aim'},
  tori:{gold:1,name:'Tori Tori no Mi',en:'Model: Phoenix',col:0x3fb8ff,col2:0xffe04a,pw:'Phoenix kick',cd:5,ult:'Phoenix flight',ucd:24,up:'Blue flames heal you slowly when you haven’t been hit for 3 s. E: a flaming flying kick; every hit heals you. Q: 7 s as a phoenix: wings of blue fire, hold Space to fly higher, faster moves and fast healing. While flying, E dives 24 m wherever you look, kicking everyone in the way, then you climb back up'},
@@ -1560,7 +1560,7 @@ Object.assign(GF,{
  suna:{gold:1,name:'Suna Suna no Mi',en:'Sand-Sand Fruit',col:0xe2c27a,col2:0x8a6a3a,pw:'Desert Spada',cd:5,ult:'Desert Girasole',ucd:22,up:'Sand body: 35% of hits pass right through you, unless the attacker has Armament Haki. E: Desert Spada, a wall of sand blades erupts along the ground and launches everyone on it. Q: Desert Girasole, a giant quicksand pit drags rivals toward the middle, then the middle erupts in a sand geyser (run, dash or block)'},
  neko:{gold:1,name:'Neko Neko no Mi',en:'Leopard-Leopard Fruit',col:0xe8b030,col2:0x3a2a10,pw:'Rankyaku',cd:4,ult:'Leopard form',ucd:26,up:'E: Rankyaku, a kick that sends a flying blade. Q: leopard form for 9 s: bigger, 22% faster, 30% stronger, and E becomes Rokuogan, a point-blank shockwave'},
  soru:{gold:1,name:'Soru Soru no Mi',en:'Soul-Soul Fruit',col:0xff7ab8,col2:0xffd23f,pw:'Prometheus',cd:5,ult:'Zeus',ucd:26,up:'E: Prometheus throws a big fireball that sets them alight. Q: Zeus, a thundercloud over where you aim drops 7 lightning bolts, and you heal 15'},
- uo:{gold:1,name:'Uo Uo no Mi',en:'Dragon-Dragon Fruit',col:0x6a7aa8,col2:0xff8a2a,pw:'Boro Breath',cd:6,ult:'Dragon flight',ucd:28,up:'E: Boro Breath, a line of fire bursts ahead. Q: turn into a flying dragon for 8 s: you fly over the fight, take half knockback, and E fires dragon beams with no cooldown'}});
+ uo:{gold:1,name:'Uo Uo no Mi',en:'Dragon-Dragon Fruit',col:0x6a7aa8,col2:0xff8a2a,pw:'Boro Breath',cd:6,ult:'Dragon flight',ucd:28,up:'E: Boro Breath, a line of fire bursts ahead. Q: turn into a flying dragon for 8 s: you fly over the fight, take half knockback, and E charges a dragon beam (1 s, then it fires wherever you aim; one every 3 s)'}});
 
 fruitNames();const GOLDF=Object.keys(GF).filter(k=>GF[k].gold),GOLDW=['yoru','santo','clima','bisento','saw','cannon','jitte','hook','nonosama','rokushiki','napoleon','hassai','conq','obs'];
 // Cards for legendary fruits, only offered to whoever knocks out a rival holding one
@@ -1938,6 +1938,7 @@ if(host){const mx=hgMax(p);if(p.hg==null)p.hg=mx;if(!(p.blockT>0)&&time-(p.hgT||
    else{const L=rand(7,24),ex=h.x+ux*L,ez=h.z+uz*L,fy=floorY(ex,ez,h.y+2);glLightBullet(h.x,h.y,h.z,ex,fy>-1e8?fy+0.1:WATER,ez,0);if(Math.random()<0.25)glSmashAt(ex,ez,1,ux,uz,fy>-1e8?fy:null)}
    if(Math.random()<0.35)sfx('light')}}
  if(p.phT>0){p.phT-=dt;if(host&&p.pct>0)p.pct=Math.max(0,p.pct-5*dt)}
+ if(p.bmT>0)p.bmT-=dt;
  if(p.pkT>0){p.pkT-=dt;if(!fruitOn(p)||p.swim)p.pkT=0;const f=floorY(p.x,p.z,p.y+0.5),ty=(f>-1e8?f:WATER)+(p.fruit==='uo'?4.4:3.6);p.vy=(ty-p.y)*4;if(p.fruit!=='uo'&&Math.random()<dt*22)puffRaw(p.x+rand(-0.5,0.5),p.y+rand(0,1.6),p.z+rand(-0.5,0.5),0xfff27a,1,1,0.12,0.35,1.5);if(p.pkT<=0){p.ecd=Math.max(p.ecd,1.5);p.vy=0}}
  if(host&&fruitOn(p)&&p.fruit==='tori'&&p.pct>0&&time-p.lastDmgT>3)p.pct=Math.max(0,p.pct-1.5*dt)}
 // ---- the moves ----
@@ -1965,18 +1966,35 @@ NF.yami={e(p,h,ux,uz){p.dkT=0.6;p.goopHit=new Set();p.vx*=0.2;p.vz*=0.2;sfx('dar
   p.queue.push({t:1.35,f:()=>{bigToast(V({[p.id]:'Liberation!'},'…Liberation!'));glLiberation(p.x,p.y,p.z,7);sfx('boom');sfx('dark');glSlow(0.3);shake=Math.min(1,shake+0.6);glSmashAt(p.x,p.z,6,null,null,p.y);
    for(const q of nfFoes(p,p.x,p.z,7,4)){hurt(q,20*p.s.dmg,17,q.x-p.x||0.01,q.z-p.z,p,{up:6,nob:1})}}})}};
 NFB.yami={e:(b,t,td)=>td>2&&td<13,q:(b,t,td)=>td<11};
-NF.pika={e(p,h,ux,uz,d,mt){if(p.pkT>0){pikaBeam(p,h,ux,uz,mt);p.ecd=0.3;p.lhT=0.25;return}const D=clamp(mt?Math.hypot(mt[0]-p.x,mt[2]-p.z):12,4,16);let q=null,qa=D+2;for(const o of players){if(!o.alive||o.ghost||o.team===p.team||(o.invisT>0&&!o.decoy))continue;const dx=o.x-p.x,dz=o.z-p.z,al=dx*ux+dz*uz;if(al<0.5||al>D+2)continue;if(Math.abs(dx*uz-dz*ux)<1.3&&Math.abs(o.y-p.y)<3.5&&al<qa){qa=al;q=o}}
+NF.pika={e(p,h,ux,uz,d,mt){if(p.pkT>0){beamCharge(p,'pika',mt);return}const D=clamp(mt?Math.hypot(mt[0]-p.x,mt[2]-p.z):12,4,16);let q=null,qa=D+2;for(const o of players){if(!o.alive||o.ghost||o.team===p.team||(o.invisT>0&&!o.decoy))continue;const dx=o.x-p.x,dz=o.z-p.z,al=dx*ux+dz*uz;if(al<0.5||al>D+2)continue;if(Math.abs(dx*uz-dz*ux)<1.3&&Math.abs(o.y-p.y)<3.5&&al<qa){qa=al;q=o}}
   let L=q?Math.max(0.5,qa-1.2):D,tx=p.x,tz=p.z,ty=p.y;for(;L>0.8;L-=0.5){const x=p.x+ux*L,z=p.z+uz*L,f=floorY(x,z,p.y+4);if(f>-1e8){tx=x;tz=z;ty=f;break}}
   if(L<=0.8){p.ecd=0.6;sfx('empty');if(p.human)toast('No deck to land on there');return}
   const h0=handPos(p);glLightStreak(p.x,p.y+1,p.z,tx,ty+1,tz);sfx('light');sfx('whoosh');p.x=tx;p.z=tz;p.y=ty;p.vy=0;p.kx=p.kz=0;p.vx=ux*4;p.vz=uz*4;p.fx=ux;p.fz=uz;
   if(q&&Math.hypot(q.x-tx,q.z-tz)<3.2){if(q.decoy){popDecoy(q,p);return}hurt(q,15*p.s.dmg,18,ux,uz,p,{up:4});blast(q.x,q.y+1,q.z,1.6,0xfff27a);lightFlash(q.x,q.y+1.5,q.z,0.8);sfx('boom')}},
- q(p){p.pkT=7;p.vy=8;p.y+=0.05;p.ecd=0;sfx('light');sfx('whoosh');bigToast(V({[p.id]:'Light flight! E fires beams'},p.name+' took to the sky!'));lightFlash(p.x,p.y+1.5,p.z,0.8);ringFx(p.x,p.y+0.1,p.z,3,0xfff27a)}};
+ q(p){p.pkT=7;p.vy=8;p.y+=0.05;p.ecd=0;sfx('light');sfx('whoosh');bigToast(V({[p.id]:'Light flight! E charges a beam'},p.name+' took to the sky!'));lightFlash(p.x,p.y+1.5,p.z,0.8);ringFx(p.x,p.y+0.1,p.z,3,0xfff27a)}};
 NFB.pika={e:(b,t,td)=>b.pkT>0?td<26:td>4&&td<15,q:(b,t,td)=>td<16};
+// Flight beams (Light flight, Dragon flight) charge for a second before they fire: a glowing orb grows at the hand
+// (or the dragon's mouth), it flashes with a star-shaped sparkle, then the beam goes. One every 3 s.
+const BEAM_CH=1,BEAM_CD=3;
+function beamSrc(p,kind){if(kind==='uo'){const sc=p.s.scale||1,[ux,uz]=glFace(p);return{x:p.x+ux*1.9*sc,y:p.y+1.15*sc,z:p.z+uz*1.9*sc}}return handPos(p)}
+let bmN=0;
+function beamCharge(p,kind,mt){if(p.bmT>0)return;p.ecd=BEAM_CD;p.bmT=BEAM_CH;const id=p.bmK=++bmN;let tg=null;if(!H(p)&&mt){let bd=6;for(const q of players){if(!q.alive||q.ghost||q.team===p.team)continue;const d=Math.hypot(q.x-mt[0],q.z-mt[2]);if(d<bd){bd=d;tg=q}}}p.lhT=BEAM_CH+0.2;const col=kind==='uo'?0xff8a2a:0xfff27a,c2=kind==='uo'?0x3a6cff:0xffffff;
+ sfx('windup');sfx(kind==='uo'?'fire':'static');
+ const g=new T.Group(),core=new T.Mesh(sphG,new T.MeshBasicMaterial({color:new T.Color(col).multiplyScalar(1.6),transparent:true,opacity:0.95,depthWrite:false,blending:T.AdditiveBlending})),halo=new T.Mesh(sphG,new T.MeshBasicMaterial({color:c2,transparent:true,opacity:0.35,depthWrite:false,blending:T.AdditiveBlending}));g.add(core,halo);
+ let pf=0;addFx(g,BEAM_CH,(m,k)=>{const s=beamSrc(p,kind);m.position.set(s.x,s.y,s.z);const r=(kind==='uo'?0.14:0.1)+k*(kind==='uo'?0.5:0.38);core.scale.setScalar(r);halo.scale.setScalar(r*(2.1+Math.sin(time*40)*0.3));if(!p.alive||p.bmK!==id)m.visible=false;
+  if((pf+=1)%2===0&&m.visible){const a=rand(0,6.283),b=rand(-1,1),R=1.4-k*0.8;puffRaw(s.x+Math.cos(a)*R,s.y+b*R*0.7,s.z+Math.sin(a)*R,Math.random()<0.5?col:c2,1,-2.5,0.08,0.22,0.3)}});
+ // the blink: a star sparkle right before it fires, so you know when to block
+ p.queue.push({t:BEAM_CH-0.22,f:()=>{if(!p.alive||p.bmK!==id)return;const s=beamSrc(p,kind);sfx('blink');sfx('zap');lightFlash(s.x,s.y,s.z,1);
+  for(const [rx,rz] of[[0,0],[0,Math.PI/2],[0,Math.PI/4],[0,-Math.PI/4]]){const st=new T.Mesh(new T.PlaneGeometry(1,0.07),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));st.userData.tmp=1;st.rotation.z=rz;
+   addFx(st,0.24,(m,k)=>{const q=beamSrc(p,kind);m.position.set(q.x,q.y,q.z);m.quaternion.copy(cam.quaternion);m.rotateZ(rz);const sz=(rz%(Math.PI/2)===0?3.4:2)*Math.sin(Math.min(1,k*1.4)*Math.PI);m.scale.set(Math.max(0.01,sz),1+sz*0.4,1);m.material.opacity=1-k*0.5})}
+  ringFx(s.x,s.y,s.z,1.2,col)}});
+ p.queue.push({t:BEAM_CH,f:()=>{if(p.bmK!==id)return;p.bmK=0;p.bmT=0;if(!p.alive||p.ghost||!fruitOn(p))return;const aim=H(p)?p.aimPt||mt:tg&&tg.alive?[tg.x,tg.y+1,tg.z]:mt,[ux,uz]=glAimDir(p,aim);p.fx=ux;p.fz=uz;
+  if(kind==='uo')dragonBeam(p,ux,uz,aim);else pikaBeam(p,handPos(p),ux,uz,aim);shake=Math.min(1,shake+(p.human?0.25:0.1))}})}
 function pikaBeam(p,h,ux,uz,mt){let dx=ux,dy=0,dz=uz;if(mt){const ex=mt[0]-h.x,ey=mt[1]-h.y,ez=mt[2]-h.z,l=Math.hypot(ex,ey,ez);if(l>0.5){dx=ex/l;dy=ey/l;dz=ez/l}}
  let R=32,best=null;for(const q of players){if(!q.alive||q.ghost||q.team===p.team||(q.invisT>0&&!q.decoy))continue;const vx=q.x-h.x,vy=q.y+1-h.y,vz=q.z-h.z,al=vx*dx+vy*dy+vz*dz;if(al<0.3||al>R)continue;const px=vx-dx*al,py=vy-dy*al,pz=vz-dz*al;if(Math.hypot(px,py,pz)<1.25*q.s.scale){R=al;best=q}}
  if(!best){for(let d=1;d<R;d+=0.5){const x=h.x+dx*d,y=h.y+dy*d,z=h.z+dz*d,f=floorY(x,z,y+0.3);if(f>-1e8&&y<=f+0.05){R=d;break}if(y<WATER){R=d;break}}}
  const ex=h.x+dx*R,ey=h.y+dy*R,ez=h.z+dz*R;glLightBullet(h.x,h.y,h.z,ex,ey,ez,best?1:0);glLightBullet(h.x+0.1,h.y+0.08,h.z,ex,ey,ez,0);lightFlash(ex,ey+0.5,ez,0.5);sfx('light');
- if(NET.role==='guest')return;if(best){if(best.decoy){popDecoy(best,p);return}hurt(best,10*p.s.dmg,9,dx||0.01,dz,p,{up:2});blast(best.x,best.y+1,best.z,1.2,0xfff27a)}else{blast(ex,ey,ez,1,0xfff27a);glSmashAt(ex,ez,1.2,dx,dz,ey)}}
+ if(NET.role==='guest')return;if(best){if(best.decoy){popDecoy(best,p);return}hurt(best,14*p.s.dmg,11,dx||0.01,dz,p,{up:2.5});blast(best.x,best.y+1,best.z,1.4,0xfff27a)}else{blast(ex,ey,ez,1,0xfff27a);glSmashAt(ex,ez,1.2,dx,dz,ey)}}
 NF.ito={e(p,h,ux,uz){const L=16,sp=0.42;glStrings(h.x,h.y,h.z,ux,uz,L,5,sp,0xfff0f6);sfx('string');
   for(const q of nfFoes(p,h.x,h.z,L,3.5)){const dx=q.x-h.x,dz=q.z-h.z,dd=Math.hypot(dx,dz)||1;if((dx*ux+dz*uz)/dd<Math.cos(sp/2+0.06))continue;if(q.decoy){popDecoy(q,p);continue}
    p.queue.push({t:0.06,f:()=>{if(hurt(q,12*p.s.dmg,7,ux,uz,p)){q.stunT=Math.max(q.stunT||0,0.8);q.charging=false;puff(q.x,q.y+1,q.z,0xff7ab0,8,3,0.12,0.4,0.5)}}})}},
@@ -2042,9 +2060,9 @@ NF.soru={e(p,h,ux,uz){sfx('fire');spawnProj({owner:p,team:p.team,fire:2.8,x:h.x,
   for(let i=0;i<14;i++)p.queue.push({t:i*0.12,f:()=>puff(cx+rand(-4,4),cy+7+rand(-0.5,0.8),cz+rand(-4,4),0x4a4a5a,2,0.5,rand(0.8,1.4),1.4,0)});
   for(let i=0;i<7;i++)p.queue.push({t:0.6+i*0.4,f:()=>{const tg=nfFoes(p,cx,cz,11,6);let x,z,y;if(tg.length&&Math.random()<0.75){const q=pickR(tg);x=q.x+q.vx*0.15;z=q.z+q.vz*0.15;y=q.y}else{x=cx+rand(-5,5);z=cz+rand(-5,5);const f=floorY(x,z,cy+4);y=f>-1e8?f:WATER}climaBolt(x,y,z,p)}})}};
 NFB.soru={e:(b,t,td)=>td<18&&!blockedShot(b,t),q:(b,t,td)=>td<16};
-NF.uo={e(p,h,ux,uz,d,mt){if(p.pkT>0){dragonBeam(p,ux,uz,mt);p.ecd=0.3;p.lhT=0.25;return}
+NF.uo={e(p,h,ux,uz,d,mt){if(p.pkT>0){beamCharge(p,'uo',mt);return}
   sfx('fire');sfx('whoosh');const y=p.y+1.2*p.s.scale;for(let i=1;i<=6;i++)p.queue.push({t:i*0.05,f:()=>explode(p.x+ux*i*2.3,y,p.z+uz*i*2.3,1.7,7*p.s.dmg,8,p,p.team,0,0xff8a2a)})},
- q(p){nfForm(p,'drag',8);p.pkT=8;p.vy=9;p.ecd=0;bigToast(V({[p.id]:'Dragon flight! E fires beams'},p.name+' became a dragon!'));sfx('boom');sfx('whoosh');lightFlash(p.x,p.y+1.5,p.z,0.8);ringFx(p.x,p.y+0.1,p.z,4,0x8fb0ff);blast(p.x,p.y+1.5,p.z,3,0x6a7aa8)}};
+ q(p){nfForm(p,'drag',8);p.pkT=8;p.vy=9;p.ecd=0;bigToast(V({[p.id]:'Dragon flight! E charges a beam'},p.name+' became a dragon!'));sfx('boom');sfx('whoosh');lightFlash(p.x,p.y+1.5,p.z,0.8);ringFx(p.x,p.y+0.1,p.z,4,0x8fb0ff);blast(p.x,p.y+1.5,p.z,3,0x6a7aa8)}};
 // Dragon beam: a thick blue-and-orange laser from the dragon's mouth to wherever you aim; it bursts where it lands.
 function dragonBeam(p,ux,uz,mt){const sc=p.s.scale||1,h={x:p.x+ux*1.9*sc,y:p.y+1.15*sc,z:p.z+uz*1.9*sc};let dx=ux,dy=-0.25,dz=uz;{const l=Math.hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l}
  if(mt){const ex=mt[0]-h.x,ey=mt[1]-h.y,ez=mt[2]-h.z,l=Math.hypot(ex,ey,ez);if(l>0.5){dx=ex/l;dy=ey/l;dz=ez/l}}
@@ -2053,7 +2071,7 @@ function dragonBeam(p,ux,uz,mt){const sc=p.s.scale||1,h={x:p.x+ux*1.9*sc,y:p.y+1
  const ex=h.x+dx*R,ey=h.y+dy*R,ez=h.z+dz*R;
  for(const [col,r,op] of[[0x3a6cff,0.36,0.75],[0xff8a2a,0.2,0.95],[0xfff4d0,0.08,1]]){const m=nfBeamSet(nfBeam(col,op),h.x,h.y,h.z,ex,ey,ez,r);addFx(m,0.22,(m,k)=>{m.material.opacity=op*(1-k);m.scale.x=m.scale.y=(1-k*0.6)})}
  puffRaw(h.x,h.y,h.z,0xff8a2a,4,2,0.15,0.3,0.5);lightFlash(ex,ey+0.5,ez,0.6);sfx('fire');sfx('light');
- explode(ex,ey,ez,best?1.6:1.9,(best?11:8)*p.s.dmg,9,p,p.team,0,0xff8a2a);if(!best&&NET.role!=='guest')glSmashAt(ex,ez,1.4,dx,dz,ey)}
+ explode(ex,ey,ez,best?1.7:2,(best?15:10)*p.s.dmg,11,p,p.team,0,0xff8a2a);if(!best&&NET.role!=='guest')glSmashAt(ex,ez,1.4,dx,dz,ey)}
 // The dragon itself: a long blue serpent with horns and a mane; the monkey is hidden while it flies.
 function dragonMesh(){const g=new T.Group(),body=mat(0x5a6fb0,{flatShading:true}),belly=mat(0xd9c79a,{flatShading:true}),horn=mat(0xf2ecd8,{flatShading:true}),mane=mat(0xe8e2ff,{flatShading:true}),eye=new T.MeshBasicMaterial({color:0xffd23a});
  const head=new T.Group();g.add(head);g.userData.head=head;
@@ -4323,7 +4341,7 @@ glWax=recW('glWax',glWax);NETCALL.glWax=a=>glWax(...a);glDome=recW('glDome',glDo
 function netPlay(e){const f=NETCALL[e[0]];if(!f)return;const A=e.slice(1).map(a=>a&&typeof a==='object'&&'p' in a?players.find(q=>q.id===a.p)||null:a);if(A.includes(null))return;f(A)}
 
 /* snapshots: players and shots, 20 times a second */
-const PF=['x','y','z','fx','fz','vx','vz','vy','kx','kz','pct','charge','throwA','ammo','reloadT','bonkCd','bonkT','mcd','ecd','fuel','rushC','invisT','frozenT','ninjaT','spawnT','flash','squash','balloons','hitN','poisonN','swT','swDur','swW','qc','lhT','onC','oniT','oniCd','pc','hkcd','cqT','rpT','swK','swS','blockT','stunT','inkT','sealT','kiloT','noroT','sadT','grabT','waxT','ucd','g5T','formT','gatT','burnT','sq','sqR','phT','yasT','pkT','phK','pullT','hg','gk','phDive','bleedT','dkT','goopT'];
+const PF=['x','y','z','fx','fz','vx','vz','vy','kx','kz','pct','charge','throwA','ammo','reloadT','bonkCd','bonkT','mcd','ecd','fuel','rushC','invisT','frozenT','ninjaT','spawnT','flash','squash','balloons','hitN','poisonN','swT','swDur','swW','qc','lhT','onC','oniT','oniCd','pc','hkcd','cqT','rpT','swK','swS','blockT','stunT','inkT','sealT','kiloT','noroT','sadT','grabT','waxT','ucd','g5T','formT','gatT','burnT','sq','sqR','phT','yasT','pkT','bmT','phK','pullT','hg','gk','phDive','bleedT','dkT','goopT'];
 const FL=['alive','ghost','charging','jetOn','gnd','cloak','popped','plank','swim','downed','haki'],FLT=['rollT','cannonT','slipT','balloonT','dashT'],JF=['hook','vball','iron','bee','boom','frost','ghost','homing','boomer','grav','dropped','poop','lead','splat','fist','horo','slash','tornado','fire','thunder','pierce'];
 function pSnap(p){const a=[p.id];for(const k of PF)a.push(r2(+p[k]||0));let b=0;FL.forEach((k,i)=>{if(p[k])b|=1<<i});FLT.forEach((k,i)=>{if(p[k]>0)b|=1<<(i+12)});a.push(b,p.netAck||0,Math.round((p.netAge||0)*1000));return a}
 function jSnap(j){let k=0;JF.forEach((f,i)=>{if(j[f])k|=1<<i});return[j.nid,r2(j.x),r2(j.y),r2(j.z),r2(j.vx||0),r2(j.vy||0),r2(j.vz||0),k,j.size,j.team]}
