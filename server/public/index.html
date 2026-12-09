@@ -1682,21 +1682,39 @@ function glThink(b,dt,out,tgt,td,grounded){const ai=b.ai,s=b.s,W=s.W;let mx=0,mz
   if(ai.mode==='circle'){const lo=reach+2,hi=reach+4.5;if(td>hi){const g=navTo(b,tgt.x,tgt.z);mx+=g[0]*0.8;mz+=g[1]*0.8}else if(td<lo){mx-=dx*0.9;mz-=dz*0.9}mx+=-dz*st*0.9;mz+=dx*st*0.9}
   else if(ai.mode==='wait'){if(td>reach+6){const g=navTo(b,tgt.x,tgt.z);mx+=g[0]*0.5;mz+=g[1]*0.5}else{mx+=-dz*st*0.3;mz+=dx*st*0.3}}
   else{
-   // Footsies: hang just outside reach, then commit to a short burst. Openings (a whiff, a bounce, a charging heavy, a stun) pull them in at once.
-   const iq=ai.iq||0,opening=tgt.whiffT>0||tgt.stunT>0.2||tgt.frozenT>0.2||(tgt.charging&&!tgt.s.W.ranged)||(tgt.swCd>0.15&&!(tgt.swT>0));
-   if(ai.eng>0)ai.eng-=dt;else{ai.wait=(ai.wait??rand(0.5,1.5))-dt;if(ai.wait<=0||opening||tgt.blockT>0){ai.eng=opening?0.9:rand(1,1.7);ai.cw=1+Math.floor(Math.random()*3);ai.hits=0;ai.wait=rand(0.9,2.3)*(1-0.12*iq)*(calm?1.6:1)}}
-   const go=ai.eng>0;
+   // Attack plans with a rhythm. Each bot holds its spacing, then commits to one plan:
+   //  burst: step in, 1-3 light hits, back off.   heavy: charge out of reach, walk in, release, dash (or hop) back.
+   // Openings (a whiff, a bounce, a stun, a charging heavy) start a plan at once.
+   const iq=ai.iq||0,opening=tgt.whiffT>0||tgt.stunT>0.2||tgt.frozenT>0.2||(tgt.charging&&!tgt.s.W.ranged);
+   if(!ai.sty)ai.sty=['brawler','bruiser','balanced'][Math.floor(Math.random()*3)];
+   const P=ai.pl||(ai.pl={ph:'space',t:rand(0.5,1.2)});if(time-(P.seen||0)>0.4&&P.ph!=='space')Object.assign(P,{ph:'space',t:rand(0.3,0.8)});P.seen=time;P.t-=dt;
+   const away=(k)=>{mx-=dx*k;mz-=dz*k;mx+=-dz*st*0.35;mz+=dx*st*0.35};
+   const pick=()=>{const hvC=W.ranged?0:tgt.blockT>0?(iq>=1?0.85:0.45):(tgt.stunT>0.7||tgt.frozenT>0.7)?0.9:(tgt.charging||tgt.whiffT>0)?0:{brawler:0.2,bruiser:0.55,balanced:0.35}[ai.sty];
+    if(Math.random()<hvC)Object.assign(P,{ph:'wind',t:2.2,c:0,rel:false});else Object.assign(P,{ph:'in',t:1.8,n:tgt.charging?1:1+Math.floor(Math.random()*3),h:0,r:0})};
+   const back=(dash)=>{Object.assign(P,{ph:'out',t:rand(0.7,1.1)});if(dash){if(grounded&&b.move==='dash'&&b.mcd<=0&&time>=(ai.dashNext||0)){P.dash=1}else{P.hop=1}}};
    // read your windup: step back out of reach so you whiff (smarter crews do it more)
    const tsw=tgt.sl&&tgt.sl[tgt.sl.length-1];if(tsw&&ai.evFor!==tsw){ai.evFor=tsw;ai.evGo=iq>=1&&Math.random()<0.2+0.12*iq}
    const wnd=tgt.swT>0&&tgt.swDur&&1-tgt.swT/tgt.swDur<(tgt.swW||0.4)&&!tgt.s.W.ranged&&td<tgt.s.W.reach*tgt.s.scale+1;
-   if(wnd&&ai.evGo&&!(b.swT>0)){mx-=dx*1.7;mz-=dz*1.7}
-   else if(go){if(td>reach*0.8){const g=navTo(b,tgt.x,tgt.z);mx+=g[0]*1.2;mz+=g[1]*1.2}else{mx+=-dz*st*0.5;mz+=dx*st*0.5;if(td<reach*0.45){mx-=dx*0.6;mz-=dz*0.6}}}
-   else{const lo=reach+0.9,hi=reach+2.4;if(td>hi){const g=navTo(b,tgt.x,tgt.z);mx+=g[0]*0.9;mz+=g[1]*0.9}else if(td<lo){mx-=dx;mz-=dz}mx+=-dz*st*0.8;mz+=dx*st*0.8}
-   if(ai.hvT>0){ai.hvT-=dt;out.md=ai.hvT>0}
-   else if((go||opening)&&ai.blkT<=0&&td<(calm?reach*0.85:reach+0.3)&&ai.react<=0&&b.swCd<=0&&!(b.whiffT>0)){
-    // a raised guard gets a heavy (it breaks guards); otherwise mostly lights
-    if(b.swN===0&&!W.ranged&&(tgt.blockT>0&&iq>=1||Math.random()<0.15)){ai.hvT=rand(0.45,0.8);out.atk=true;out.md=true}else{out.atk=true}
-    ai.hits=(ai.hits||0)+1;ai.react=rand(0.2,0.38)*(ai.slow||1);if(ai.hits>=(ai.cw||2)){ai.eng=0;ai.react=Math.max(ai.react,0.5)}}}}
+   if(P.ph==='space'){const lo=reach+0.9,hi=reach+2.4;if(td>hi){const g=navTo(b,tgt.x,tgt.z);mx+=g[0]*0.9;mz+=g[1]*0.9}else if(td<lo){mx-=dx;mz-=dz}mx+=-dz*st*0.8;mz+=dx*st*0.8;
+    if(ai.blkT<=0&&ai.react<=0&&!(b.whiffT>0)&&(P.t<=0||(opening&&td<reach+3.5)||(tgt.blockT>0&&P.t<0.5)))pick()}
+   else if(P.ph==='in'){
+    if(wnd&&ai.evGo&&!(b.swT>0)){mx-=dx*1.7;mz-=dz*1.7}
+    else if(td>reach*0.8){const g=navTo(b,tgt.x,tgt.z);mx+=g[0]*1.2;mz+=g[1]*1.2}else{mx+=-dz*st*0.4;mz+=dx*st*0.4;if(td<reach*0.45){mx-=dx*0.6;mz-=dz*0.6}}
+    P.r-=dt;if(ai.blkT<=0&&td<reach+0.3&&P.r<=0&&b.swCd<=0&&!(b.whiffT>0)){out.atk=true;P.h++;P.r=rand(0.22,0.34)*(ai.slow||1);if(P.h>=P.n)Object.assign(P,{ph:'finish',t:0.6})}
+    if(P.t<=0||b.whiffT>0||b.stagT>0)back(false)}
+   else if(P.ph==='finish'){mx+=-dz*st*0.3;mz+=dx*st*0.3;if(!(b.swT>0)||P.t<=0)back(Math.random()<0.25)}
+   else if(P.ph==='wind'){
+    // charge while still out of reach, then walk it in
+    if(td>reach+3.2&&!P.c){const g=navTo(b,tgt.x,tgt.z);mx+=g[0];mz+=g[1]}
+    else{if(!P.c){P.c=1;out.atk=true}out.md=true;const g=navTo(b,tgt.x,tgt.z);mx+=g[0]*1.1;mz+=g[1]*1.1;
+     if((b.charging&&b.charge>0.55&&td<reach*0.95)||P.t<=0)P.rel=true}
+    if(P.rel){out.md=false;Object.assign(P,{ph:'swing',t:0.9})}
+    else if(ai.blkT>0||b.stagT>0||b.whiffT>0||(P.c&&P.t<1.6&&!b.charging&&!(b.swT>0))){out.md=false;back(false)}}
+   else if(P.ph==='swing'){if(!(b.swT>0)&&P.t<0.75||P.t<=0)back(true)}
+   else if(P.ph==='out'){
+    if(P.dash){P.dash=0;mx=-dx*3;mz=-dz*3;out.mv=true;out.mt=null}
+    else if(P.hop){P.hop=0;if(grounded)out.jump=true;b.kx-=dx*8;b.kz-=dz*8;puff(b.x,b.y+0.2,b.z,0xffffff,5,2,0.2,0.3,0.5)}
+    away(td<reach+3?1.3:0.4);if(P.t<=0)Object.assign(P,{ph:'space',t:rand(0.7,1.7)*(1-0.1*iq)*(calm?1.6:1)})}}}
  if(b.weapon==='santo'&&!(b.oniCd>0)&&!(b.onC>0)&&!(b.oniT>0)&&td>3.5&&td<13&&Math.random()<dt*1.2){out.mv=true;out.mt=[tgt.x,tgt.y,tgt.z]}
  if(b.hk&&!(b.hkcd>0)){if(b.hk==='conq'){let n=0;for(const q of players)if(q.alive&&!q.ghost&&q.team!==b.team&&Math.hypot(q.x-b.x,q.z-b.z)<8)n++;if(n&&Math.random()<dt*(0.5+n*0.4))out.bonk=true}else if(time-b.lastDmgT<0.4&&b.pct>b.s.hpMax*0.3&&Math.random()<dt*5)out.bonk=true}
  if(fruitOn(b)&&b.ecd<=0&&ai.blkT<=0){const f=b.fruit,o=tgt.s.W;let go=false;
@@ -2997,9 +3015,9 @@ function campGo(){if(!camp||camp.won||camp.lives<=0)return;$('#camp').hidden=tru
 function glSmart(b,dt,out,tgt,td,dx,dz,gr,st){const ai=b.ai,W=b.s.W,reach=(W.ranged?1.8:W.reach)*b.s.scale;let mx=0,mz=0;
  if(gr){const solid=(x,z)=>floorY(x,z,b.y+1)>b.y-1.5;if(!solid(b.x-dx*2.2,b.z-dz*2.2)){const l=solid(b.x-dz*2,b.z+dx*2),r=solid(b.x+dz*2,b.z-dx*2),s=l&&!r?1:r&&!l?-1:st;mx+=(-dz*s+dx*0.7)*1.1;mz+=(dx*s+dz*0.7)*1.1}}
  const open=tgt.whiffT>0||tgt.stunT>0.25||tgt.frozenT>0.25||(tgt.swCd>0.2&&!(tgt.swT>0));
- if(open&&!W.ranged&&td<reach+2.5&&ai.blkT<=0&&ai.mode!=='circle'){mx+=dx*0.8;mz+=dz*0.8;if(td<reach+0.3&&b.swCd<=0){if((tgt.stunT>0.7||tgt.frozenT>0.7)&&b.swN===0&&!(ai.hvT>0)){ai.hvT=0.9;out.atk=true;out.md=true}else{out.atk=true;ai.react=0}}}
+ if(open&&W.ranged&&td<reach+2.5&&ai.blkT<=0&&ai.mode!=='circle'){mx+=dx*0.8;mz+=dz*0.8;if(td<reach+0.3&&b.swCd<=0){out.atk=true;ai.react=0}}
  if(ai.iq>=2){
-  if(tgt.blockT>0&&td<reach+2){mx+=-dz*st*1.3;mz+=dx*st*1.3;ai.react=Math.max(ai.react,0.12)}
+  if(tgt.blockT>0&&td<reach+2&&(!ai.pl||ai.pl.ph==='space')){mx+=-dz*st*1.3;mz+=dx*st*1.3;ai.react=Math.max(ai.react,0.12)}
   if(ai.dodge>0){ai.dodge-=dt;if(ai.dodge<=0&&b.mcd<=0&&gr){const s=ai.dodgeS||1;mx+=-dz*s*3;mz+=dx*s*3;out.mv=true;out.mt=null}}
   const hp=1-b.pct/b.s.hpMax,thp=1-tgt.pct/tgt.s.hpMax;
   if(!(ai.kite>0)&&hp<0.3&&thp>0.35&&(b.s.regen>0||b.fruit==='tori')&&Math.random()<dt*0.6)ai.kite=rand(1.5,2.6);
