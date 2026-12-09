@@ -1488,9 +1488,9 @@ function glThink(b,dt,out,tgt,td,grounded){const ai=b.ai,s=b.s,W=s.W;let mx=0,mz
  const t=td/Math.max(10,s.speed*0.75),e=ai.err*(0.3+td*0.05);ai.ax=tgt.x+(tgt.vx+tgt.kx)*(W.ranged?t*ai.lead:0)+rand(-e,e)*0.4;ai.az=tgt.z+(tgt.vz+tgt.kz)*(W.ranged?t*ai.lead:0)+rand(-e,e)*0.4;ai.ay=tgt.y+0.9*tgt.s.scale;out.aim=[ai.ax,ai.ay,ai.az];
  // see a swing coming? raise the guard
  const [tfx,tfz]=glFace(tgt),facing=-(dx*tfx+dz*tfz)>0.5,threat=facing&&td<tgt.s.W.reach*tgt.s.scale+1.2&&((tgt.swT>0&&1-tgt.swT/tgt.swDur<(tgt.swW||0.3))||(tgt.charging&&!tgt.s.W.ranged));
- if(threat&&ai.blkT<=-0.6&&b.swT<=0&&Math.random()<ai.block*(tgt.charging?0.5:1)){const d=rand(0.06,0.3)*(ai.slow||1),L=tgt.charging?rand(0.3,0.6):rand(0.3,0.5);ai.blkT=-0.01;b.queue.push({t:d,f:()=>{ai.blkT=L}})}
+ if(threat&&ai.blkT<=-0.6&&b.swT<=0&&time>=(ai.gNext||0)&&Math.random()<ai.block*0.6*(tgt.charging?0.5:1)){const d=rand(0.06,0.3)*(ai.slow||1),L=tgt.charging?rand(0.3,0.6):rand(0.3,0.5);ai.blkT=-0.01;b.queue.push({t:d,f:()=>{botGuard(b,L)}})}
  nfThreat(b,dt);
- if(ai.blkT>0){out.itemHold=true;mx-=dx*0.3;mz-=dz*0.3;const F=ai.blkFrom;if(F&&F.alive&&F!==tgt){b.fx=F.x-b.x;b.fz=F.z-b.z}}else ai.blkFrom=null;
+ if(ai.blkT>0){out.itemHold=true;if(!ai.par&&!(b.blockT>0))b.blockT=0.36;mx-=dx*0.3;mz-=dz*0.3;const F=ai.blkFrom;if(F&&F.alive&&F!==tgt){b.fx=F.x-b.x;b.fz=F.z-b.z}}else ai.blkFrom=null;
  const st=Math.sin(time*0.9+ai.seed*20)>0?1:-1;
  if(W.ranged&&b.ammo>0){const keep=W.lead?13:10;if(td>keep+2){const g=navTo(b,tgt.x,tgt.z);mx+=g[0];mz+=g[1]}else if(td<keep-3){mx-=dx;mz-=dz}mx+=-dz*st*0.6;mz+=dx*st*0.6;
   if(!b.charging&&ai.react<=0&&td<s.reach+1&&!blockedShot(b,tgt)){out.atk=true;out.md=true;ai.react=rand(0.25,0.7)*(ai.slow||1)}else out.md=b.charging&&Math.random()<0.6}
@@ -1664,13 +1664,15 @@ function nfWorld(dt){const host=NET.role!=='guest';wxTick(dt);shamMarkTick();goo
   if(C.age>C.dur)nfCageGone()}}
 function oceanBridges(L){for(let i=0;i<2;i++){const B=L[i];if(B&&!B.gone){OCEAN_U.uB.value[i].set(B.ax,B.az,B.ux,B.uz);OCEAN_U.uB2.value[i].set(B.L,B.w+0.6,1,0)}else OCEAN_U.uB2.value[i].z=0}}
 // Bots see a devil fruit power coming and (sometimes) raise their haki guard in time.
+// Bots may only raise a guard every 7-12 s (a bit less for the smartest), and most of their guards miss the parry window.
+function botGuard(b,L,from){const ai=b.ai;if(time<(ai.gNext||0))return false;ai.blkT=Math.max(ai.blkT||0,L);if(from)ai.blkFrom=from;ai.gNext=time+L+rand(7,12)*((ai.iq||0)>=3?0.8:1);ai.par=Math.random()<0.07+0.015*(ai.iq||0);return true}
 function nfWarn(p,ux,uz,range,win){if(NET.role==='guest'||!GL())return;for(const q of players){if(q===p||q.human||q.decoy||!q.alive||q.ghost||q.team===p.team||!q.ai)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>range||d<0.5)continue;if(ux!=null&&(dx*ux+dz*uz)/d<0.6)continue;
  const ai=q.ai;if((ai.iq||0)>=2&&q.mcd<=0&&q.weapon!=='santo'&&Math.random()<0.4){ai.dodge=rand(0.04,0.12);ai.dodgeS=Math.random()<0.5?1:-1;continue}
- if((q.hg??100)<25||q.sealT>0||Math.random()>Math.min(0.85,(ai.block||0.5)*1.1))continue;if(Math.random()<0.35*(ai.slow||1))q.queue.push({t:rand(0.05,0.18),f:()=>{if(!q.alive||(q.hg??100)<25)return;ai.blkT=Math.max(ai.blkT||0,win*rand(0.8,1.2));ai.blkFrom=p}});else{ai.blkT=Math.max(ai.blkT||0,win*rand(0.8,1.2));ai.blkFrom=p}}}
-function nfThreat(b,dt){const ai=b.ai;if(!GL()||(ai.blkT||0)>0||(b.hg??100)<25||b.sealT>0)return;for(const q of players){if(q===b||!q.alive||q.ghost||q.team===b.team||!fruitOn(q))continue;const dx=b.x-q.x,dz=b.z-q.z,d=Math.hypot(dx,dz);if(d>22||d<0.5)continue;const [fx,fz]=glFace(q);if((dx*fx+dz*fz)/d<0.6&&!(q.sq>0||q.gk>0))continue;
-  const c=q.pc>0.4||q.qc>0.5||q.sq>1.1||q.gk>0.8||q.yasT>0||q.opc>0.2;if(c&&Math.random()<dt*3*(ai.block||0.5)/(ai.slow||1)){ai.blkT=rand(0.6,1.1);ai.blkFrom=q;return}
+ if((q.hg??100)<25||q.sealT>0||time<(ai.gNext||0)||Math.random()>Math.min(0.6,(ai.block||0.5)*0.7))continue;if(Math.random()<0.35*(ai.slow||1))q.queue.push({t:rand(0.05,0.18),f:()=>{if(!q.alive||(q.hg??100)<25)return;botGuard(q,win*rand(0.8,1.2),p)}});else botGuard(q,win*rand(0.8,1.2),p)}}
+function nfThreat(b,dt){const ai=b.ai;if(!GL()||(ai.blkT||0)>0||time<(ai.gNext||0)||(b.hg??100)<25||b.sealT>0)return;for(const q of players){if(q===b||!q.alive||q.ghost||q.team===b.team||!fruitOn(q))continue;const dx=b.x-q.x,dz=b.z-q.z,d=Math.hypot(dx,dz);if(d>22||d<0.5)continue;const [fx,fz]=glFace(q);if((dx*fx+dz*fz)/d<0.6&&!(q.sq>0||q.gk>0))continue;
+  const c=q.pc>0.4||q.qc>0.5||q.sq>1.1||q.gk>0.8||q.yasT>0||q.opc>0.2;if(c&&Math.random()<dt*1.5*(ai.block||0.5)/(ai.slow||1)){botGuard(b,rand(0.6,1.1),q);return}
   // a ready power pointed right at me: sometimes guard early, since lightning and light-speed kicks are too fast to react to
-  if(q.ecd<=0&&d<18&&(dx*fx+dz*fz)/d>0.9&&Math.random()<dt*1.2*(ai.block||0.5)/(ai.slow||1)){ai.blkT=rand(0.5,0.9);ai.blkFrom=q;return}}}
+  if(q.ecd<=0&&d<18&&(dx*fx+dz*fz)/d>0.9&&Math.random()<dt*0.5*(ai.block||0.5)/(ai.slow||1)){botGuard(b,rand(0.5,0.9),q);return}}}
 function nfClear(){opeHome();for(const pid of[...SHMK.keys()])glShamMark(pid,'',0,0);for(const p of players)p.opMk=null;for(const I of[...ICE])nfIceGone(I);for(const L of LAVA)scene.remove(L.g);LAVA=[];for(const G of GOOP){scene.remove(G.g);G.rim.material.dispose()}GOOP=[];nfCageGone();OCEAN_U.uI2.value.z=0}
 // per-player: pulls, the Phoenix kick, Yasakani, flight
 function nfTick(p,dt){const host=NET.role!=='guest';if(p.dkT>0)p.dkT-=dt;
@@ -2710,7 +2712,7 @@ function botThink(b,dt){const ai=b.ai,out={mx:0,mz:0,e:false,mv:false,mvHold:fal
  for(const z of zones)if(z.team!==b.team)flee(z.x,z.z,z.r+1.2,z.dur-z.t);
  let thr=null;for(const p of projs){if(p.team===b.team||p.dropped||p.hook)continue;const rx=b.x-p.x,rz=b.z-p.z,d=Math.hypot(rx,rz);if(d>5)continue;const v=Math.hypot(p.vx,p.vz)||1;
   if((rx*p.vx+rz*p.vz)/v<0)continue;if(Math.abs(rx*p.vz-rz*p.vx)/v<1.3){thr=p;break}}
- if(thr&&Math.random()<dt*9/(ai.slow||1)){const d=Math.hypot(b.x-thr.x,b.z-thr.z);if(GL()&&d<4&&Math.random()<ai.block){ai.blkT=0.35;b.fx=thr.x-b.x;b.fz=thr.z-b.z}else if(b.bonkCd<=0&&d<3&&Math.random()<ai.block&&!GL()){out.bonk=true;b.fx=thr.x-b.x;b.fz=thr.z-b.z}
+ if(thr&&Math.random()<dt*9/(ai.slow||1)){const d=Math.hypot(b.x-thr.x,b.z-thr.z);if(GL()&&d<4&&Math.random()<ai.block&&botGuard(b,0.35)){b.fx=thr.x-b.x;b.fz=thr.z-b.z}else if(b.bonkCd<=0&&d<3&&Math.random()<ai.block&&!GL()){out.bonk=true;b.fx=thr.x-b.x;b.fz=thr.z-b.z}
   else if(b.move==='dash'&&b.mcd<=0&&game!=='race'&&Math.random()<0.5){const v=Math.hypot(thr.vx,thr.vz)||1,sd=Math.random()<0.5?1:-1;mx=-thr.vz/v*sd;mz=thr.vx/v*sd;out.mv=true}
   else if(b.move==='ninja'&&b.mcd<=0&&b.pct>50&&Math.random()<0.3)out.mv=true;
   else if(b.trick==='flute'&&b.ecd<=0){out.e=true;out.mt=[thr.x,thr.y,thr.z]}
