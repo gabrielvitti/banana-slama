@@ -594,26 +594,32 @@ const WATER=-1.4;
 // The sea: many Gerstner waves drawn on the GPU (a spectrum from long swells down to short chop), shaded like
 // Sea of Thieves' stylised FFT ocean: deep blue blending to a glowing turquoise where light passes through the
 // wave peaks, plus foam where the surface bunches up on the crests.
-const OCEAN_U={uT:{value:0},uK:{value:1},uSun:{value:new T.Vector3(0.3,0.8,0.4)},uW:{value:[]},uW2:{value:[]}};
-{let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,N=14;for(let i=0;i<N;i++){const L=44*Math.pow(0.8,i)+2.6,a=0.7+(r()-0.5)*(1+i*0.12),k=6.283/L,A=L*0.0036*(0.8+r()*0.5),w=Math.sqrt(9.8*k)*0.9,Q=Math.min(1,0.85/(k*A*N));
+const OCEAN_U={uT:{value:0},uK:{value:1},uCh:{value:1},uQ:{value:new T.Vector4(0,0,-99,0)},uS:{value:[0,1,2].map(()=>new T.Vector4(0,0,0,-1))},uSun:{value:new T.Vector3(0.3,0.8,0.4)},uW:{value:[]},uW2:{value:[]}};
+{let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,N=14;for(let i=0;i<N;i++){const L=24*Math.pow(0.8,i)+1.6,a=0.7+(r()-0.5)*(1.2+i*0.16),k=6.283/L,A=L*0.0064*(0.8+r()*0.5),w=Math.sqrt(9.8*k)*0.95,Q=Math.min(1,0.95/(k*A*N));
  OCEAN_U.uW.value.push(new T.Vector4(Math.cos(a),Math.sin(a),k,A));OCEAN_U.uW2.value.push(new T.Vector3(w,r()*6.283,Q))}}
-function mkOcean(){const geo=new T.PlaneGeometry(320,320,220,220);geo.rotateX(-Math.PI/2);const m=new T.MeshStandardMaterial({color:0x1f6fb0,roughness:0.28,metalness:0});
+function mkOcean(){const geo=new T.PlaneGeometry(320,320,360,360);geo.rotateX(-Math.PI/2);const m=new T.MeshStandardMaterial({color:0x1f6fb0,roughness:0.28,metalness:0});
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,OCEAN_U);
-  sh.vertexShader='uniform float uT,uK;uniform vec4 uW[14];uniform vec3 uW2[14];varying float vFoam,vH;varying vec3 vWP;\n'+sh.vertexShader
-   .replace('#include <beginnormal_vertex>',`vec2 x0=(modelMatrix*vec4(position,1.)).xz;vec3 dsp=vec3(0.);float jx=0.,jz=0.,jj=1.;
-    for(int i=0;i<14;i++){vec4 w=uW[i];vec3 w2=uW2[i];float A=w.w*uK,th=w.z*dot(w.xy,x0)-w2.x*uT+w2.y,c=cos(th),s=sin(th);dsp.x+=w2.z*A*w.x*c;dsp.z+=w2.z*A*w.y*c;dsp.y+=A*s;jx-=w.x*w.z*A*c;jz-=w.y*w.z*A*c;jj-=w2.z*w.z*A*s;}
+  sh.vertexShader='uniform float uT,uK,uCh;uniform vec4 uW[14],uQ,uS[3];uniform vec3 uW2[14];varying float vFoam,vH,vRing;varying vec3 vWP;\n'+sh.vertexShader
+   .replace('#include <beginnormal_vertex>',`vec2 x0=(modelMatrix*vec4(position,1.)).xz;vec3 dsp=vec3(0.);float jx=0.,jz=0.,jj=1.,msk=1.;
+    for(int i=0;i<3;i++){vec4 S=uS[i];if(S.w>0.){float hx=max(abs(x0.x-S.x)-S.z,0.);msk=min(msk,smoothstep(-.6,2.6,length(vec2(hx,x0.y-S.y))-S.w));}}
+    for(int i=0;i<14;i++){vec4 w=uW[i];vec3 w2=uW2[i];float A=w.w*uK*uCh*msk,th=w.z*dot(w.xy,x0)-w2.x*uT+w2.y,c=cos(th),s=sin(th);dsp.x+=w2.z*A*w.x*c;dsp.z+=w2.z*A*w.y*c;dsp.y+=A*s;jx-=w.x*w.z*A*c;jz-=w.y*w.z*A*c;jj-=w2.z*w.z*A*s;}
+    vRing=0.;float age=uT-uQ.z;if(age>0.&&age<9.){vec2 dv=x0-uQ.xy;float d=length(dv)+1e-3,R=age*15.,e=d-R,amp=uQ.w*exp(-age*.32)/sqrt(1.+R*.06)*msk,g=exp(-e*e/32.),hh=amp*g*cos(e*.5),dh=amp*g*(-e/16.*cos(e*.5)-.5*sin(e*.5));
+     dsp.y+=hh;dsp.xz+=dv/d*amp*g*sin(e*.5)*.5;jx-=dh*dv.x/d;jz-=dh*dv.y/d;vRing=clamp(hh/max(uQ.w,.01),0.,1.)+g*step(e,0.)*.35*exp(-age*.5);}
     vec3 objectNormal=normalize(vec3(jx,max(jj,.15),jz));`)
    .replace('#include <begin_vertex>','vec3 transformed=position+dsp;vFoam=1.-jj;vH=dsp.y/max(uK,.01);vWP=(modelMatrix*vec4(transformed,1.)).xyz;');
-  sh.fragmentShader='uniform float uT,uK;uniform vec3 uSun;varying float vFoam,vH;varying vec3 vWP;\nfloat oh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat on(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(oh(i),oh(i+vec2(1,0)),f.x),mix(oh(i+vec2(0,1)),oh(i+vec2(1,1)),f.x),f.y);}\n'+sh.fragmentShader
+  sh.fragmentShader='uniform float uT,uK;uniform vec3 uSun;varying float vFoam,vH,vRing;varying vec3 vWP;\nfloat oh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat on(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(oh(i),oh(i+vec2(1,0)),f.x),mix(oh(i+vec2(0,1)),oh(i+vec2(1,1)),f.x),f.y);}\n'+sh.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
     vec3 Vd=normalize(cameraPosition-vWP),Ls=normalize(uSun);float peak=clamp(vH*1.1+.45,0.,1.),graze=pow(1.-clamp(Vd.y,0.,1.),2.);
     vec2 hv=normalize(-Vd.xz+1e-4),hl=normalize(Ls.xz+1e-4);float toSun=dot(hv,hl)*.5+.5;
     float sss=peak*peak*(.35+.65*toSun);vec3 deep=vec3(.015,.16,.34),mid=vec3(.07,.42,.72),tq=vec3(.06,.78,.72);
     vec3 wc=mix(deep,mid,graze*.75+.15);wc=mix(wc,tq,clamp(sss,0.,1.)*.85);
-    float n1=on(vWP.xz*1.6+vec2(uT*.35,uT*.2)),n2=on(vWP.xz*4.3-vec2(uT*.5,0.)),fm=clamp(vFoam*1.35+(peak-.6)*.8,0.,1.)*(.55+.9*n1*n2);
-    float foam=smoothstep(.42,.75,fm);wc=mix(wc,vec3(.93,.97,1.),foam);diffuseColor.rgb=wc;`)
+    float n1=on(vWP.xz*1.6+vec2(uT*.35,uT*.2)),n2=on(vWP.xz*4.3-vec2(uT*.5,0.)),fm=clamp(vFoam*1.5+(peak-.55)*.9+vRing*1.3,0.,1.)*(.55+.9*n1*n2);
+    float foam=smoothstep(.34,.64,fm);wc=mix(wc,vec3(.93,.97,1.),foam);diffuseColor.rgb=wc;`)
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance+=tq*clamp(sss,0.,1.)*.32*(1.-foam)+vec3(.7,.75,.8)*foam*.12;')
-   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n    roughnessFactor=mix(.22,.9,foam);')};
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n    roughnessFactor=mix(.22,.9,foam);')
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    {vec2 q=vWP.xz*1.3+vec2(uT*.55,uT*.25),q2=vWP.xz*3.1-vec2(uT*.8,-uT*.35);float e=.08,a=on(q),b=on(q+vec2(e,0.)),c=on(q+vec2(0.,e)),a2=on(q2),b2=on(q2+vec2(e,0.)),c2=on(q2+vec2(0.,e));
+     vec2 gr=(vec2(b-a,c-a)*.09+vec2(b2-a2,c2-a2)*.05)/e*exp(-length(cameraPosition-vWP)*.025)*uK;normal=normalize(normal+(viewMatrix*vec4(-gr.x,0.,-gr.y,0.)).xyz);}`)};
  const o=new T.Mesh(geo,m);o.position.y=WATER;o.receiveShadow=true;o.frustumCulled=false;return o}
 function mkGull(){const g=new T.Group(),wht=mat(0xffffff),gry=mat(0xb9c2cc),org=mat(0xffa31a),blk=mat(0x1d1712),b=new T.Group();b.position.y=0.26;g.add(b);
  const body=new T.Mesh(new T.SphereGeometry(0.16,8,6),wht);body.scale.set(1,0.9,1.9);body.castShadow=true;b.add(body);
@@ -680,9 +686,9 @@ function buildShips(repair){const M={id:repair?'repair':'ships',name:repair?'Shi
  M.respawns=()=>[S(0,-SP,0.5),S(0,SP,0.5),S(1,-SP,0.5),S(1,SP,0.5)];
  M.quake=0;M.reset=()=>{falling.length=0;M.phase=0;M.amp=0.06;M.shellT=0;M.quake=0;for(const g of M.gulls){gullFree(M,g);g.userData.st='fly';g.userData.next=rand(3,14)}for(const B of M.BR){B.gone=false;B.g.visible=true;placeBridge(B)}};
  M.update=dt=>{M.t+=dt;const t=M.t,w=6.283/6.5;
-  for(const P of M.PL){const wt=P.water||0,roll=M.amp*Math.sin(w*t+P.ph)+wt*0.05*(P.i?1:-1),pitch=0.018*Math.sin(0.6*w*t+P.ph+1)+wt*0.03;P.sr=Math.sin(roll);P.sp=Math.sin(pitch);P.hv=0.2*Math.sin(1.3*w*t+P.ph)+0.08-wt*1.45;P.g.position.y=P.hv;P.g.rotation.set(roll,0,pitch)}
+  for(const P of M.PL){const wt=P.water||0,roll=M.amp*Math.sin(w*t+P.ph)+wt*0.05*(P.i?1:-1),pitch=0.018*Math.sin(0.6*w*t+P.ph+1)+wt*0.03;P.sr=Math.sin(roll);P.sp=Math.sin(pitch);P.hv=0.2*Math.sin(1.3*w*t+P.ph)+0.08-wt*1.45+quakeSwell(P.x,P.z,t)*0.7;P.g.position.y=P.hv;P.g.rotation.set(roll,0,pitch)}
   for(const B of M.BR)placeBridge(B);
-  const wk=1+M.amp*6;OCEAN_U.uT.value=t;OCEAN_U.uK.value=Math.min(1.25,0.55+0.4*wk);OCEAN_U.uSun.value.copy(sun.position).normalize();
+  const wk=1+M.amp*6;OCEAN_U.uT.value=t;OCEAN_U.uK.value=Math.min(1.25,0.55+0.4*wk);oceanHulls(M.PL.filter(P=>P.dyn));OCEAN_U.uSun.value.copy(sun.position).normalize();
   if(M.holes&&!calm)for(const h of M.holes)if(h.open&&Math.random()<dt*2.5)puff(h.x,surfY(h.P,h.x,h.z)+0.1,h.z,0x8fd3ff,1,1.2,0.14,0.5,3);
   const V=M.gv;
   for(const g of M.gulls){const u=g.userData;
@@ -782,7 +788,7 @@ function buildTree(){const M={id:'tree',name:'Treetop race',water:true,rails:fal
  M.roster=()=>[spot(0),spot(1),spot(2),spot(3)];M.respawns=()=>[0,1,2,3].map(spot);M.respawnFor=()=>spot(Math.floor(rand(0,4)));
  M.reset=()=>{};M.events=()=>{};
  M.check=()=>{for(const p of fighters())if(p.alive&&Math.hypot(p.x,p.z)<1.9&&p.y>M.TOPY-0.3)return[p.team,(p.human?'You':p.name)+' grabbed the golden banana!']};
- M.update=dt=>{M.t+=dt;const t=M.t;OCEAN_U.uT.value=t;OCEAN_U.uK.value=0.85;OCEAN_U.uSun.value.copy(sun.position).normalize();
+ M.update=dt=>{M.t+=dt;const t=M.t;OCEAN_U.uT.value=t;OCEAN_U.uK.value=0.85;oceanHulls([]);OCEAN_U.uSun.value.copy(sun.position).normalize();
   M.gold.rotation.y+=dt*1.5;M.gold.position.y=1.7+Math.sin(t*2)*0.15;
   for(const o of[...M.SEQ,...M.OBS])if(o.cap){o.sq=Math.max(0,(o.sq||0)-dt*2);o.cap.scale.y=o.capS*(1-o.sq);o.cap.scale.x=o.cap.scale.z=1+o.sq*0.5}};
  M.root.visible=false;return M}
@@ -1154,7 +1160,7 @@ function glPose(p,dt,ch){if(p.glint&&!(p.swT>0))p.glint.visible=false;glSantoExt
  if(p.grabT>0){toward(J.armL,-0.2,-0.2,f);toward(J.armR,-0.2,0.2,f);if(Math.random()<dt*10)puff(p.x+rand(-0.5,0.5),p.y+rand(0.4,1.6),p.z+rand(-0.5,0.5),0xff8fb0,1,0.4,0.12,0.4,0.2)}
  if(p.kiloT>0)p.rig.scale.set(1.35,0.78,1.35);
  {const s0=p.s.scale0||1,want=p.g5T>0?1.8*s0:s0,cur=p.root.scale.x;if(Math.abs(cur-want)>0.01)p.root.scale.setScalar(cur+(want-cur)*Math.min(1,dt*6));if(p.g5T>0){if(p.bodyCol0===undefined)p.bodyCol0=p.bodyM.color.getHex();p.bodyM.color.setHex(0xf4f1ea);p.bodyM.emissive.setRGB(0.4,0.4,0.4);const b0=((time-dt)%1.6+1.6)%1.6,b1=(time%1.6+1.6)%1.6;for(const bt of[0,0.2,0.4,0.8,1.0])if(b0<bt&&b1>=bt||(b1<b0&&bt===0))sfx('drum')}else if(p.bodyCol0!==undefined){p.bodyM.color.setHex(p.bodyCol0);p.bodyCol0=undefined}}
- if(!p.qcSph&&p.hand){p.qcSph=new T.Mesh(new T.SphereGeometry(1,16,12),invMat());p.qcSph.renderOrder=30;p.hand.add(p.qcSph)}if(p.qcSph)p.qcSph.visible=false;chargeCrack(p,Math.min(1,(p.qc||0)/1.2),p.qc>0&&p.alive);
+ if(!p.qcSph&&p.hand){p.qcSph=glowBall();p.hand.add(p.qcSph)}if(p.qcSph)p.qcSph.visible=p.qc>0;
  if(p.cqT>0){J.torso.rotation.x=-0.3;J.torso.rotation.y=0;toward(J.armR,-0.35,1.45,f);toward(J.armL,-0.35,-1.45,f);toward(J.head,-0.35,0,f);if(puffRaw&&Math.random()<dt*30)puffRaw(p.x+rand(-0.6,0.6),p.y+rand(0.2,2),p.z+rand(-0.6,0.6),Math.random()<0.5?0xc0102a:0x1a0008,1,1.5,0.14,0.5,1)}
  else if(p.onC>0||p.oniT>0){const k=Math.min(1,(p.onC||0)/1.0);
   if(p.onC>0){J.torso.rotation.x=0.45;J.torso.rotation.y=0;toward(J.armR,-1.25,-0.75,f);toward(J.armL,-1.25,0.75,f);toward(J.head,0.15,0,f);
@@ -1163,7 +1169,7 @@ function glPose(p,dt,ch){if(p.glint&&!(p.swT>0))p.glint.visible=false;glSantoExt
   else{J.torso.rotation.x=0.5;toward(J.armR,-0.5,1.5,Math.min(1,dt*40));toward(J.armL,-0.5,-1.5,Math.min(1,dt*40));toward(J.head,0.25,0,f)}}
  else if(p.pc>0){const k=Math.min(1,p.pc);J.torso.rotation.y=0.8*k;J.torso.rotation.x=0.05;toward(J.armR,-0.4-0.4*k,-1.0-0.4*k,f);toward(J.armL,-1.4,0.5,f);J.armR.rotation.y=Math.sin(time*(12+20*k))*0.4*k;
   if(puffRaw&&Math.random()<dt*14*k){const h=handPos(p);puffRaw(h.x,h.y,h.z,0xffffff,1,0.8,0.08,0.2,0)}}
- else if(p.qc>0){const k=Math.min(1,p.qc/1.2);if(p.human&&k>0.3)shake=Math.max(shake,0.05*k);toward(J.armR,-1.3,1.2+0.3*k,f);toward(J.armL,-1.1,-0.5,f);J.torso.rotation.y=0.7*k;J.torso.rotation.x=0.1;}
+ else if(p.qc>0){const k=Math.min(1,p.qc/1.2);glowPulse(p.qcSph,k);if(p.human&&k>0.3)shake=Math.max(shake,0.04*k);if(puffRaw&&Math.random()<dt*12*k){const h=handPos(p);puffRaw(h.x+rand(-0.25,0.25),h.y+rand(-0.25,0.25),h.z+rand(-0.25,0.25),0xdff4ff,1,0.5,0.06,0.25,0)}toward(J.armR,-1.3,1.2+0.3*k,f);toward(J.armL,-1.1,-0.5,f);J.torso.rotation.y=0.7*k;J.torso.rotation.x=0.1;}
  else if(p.swT>0&&!W.ranged){const u=1-p.swT/p.swDur,s=p.swS||1,big=p.swK>0?1.25:1,w=p.swW||0.22,e=u<w?0:Math.min(1,(u-w)/((1-w)*0.6)),a=u<w?Math.min(1,u/w*1.6):1;
   glGlint(p,u<w&&p.swK<2?u/w:-1);
   J.armR.rotation.x=-0.6-(2.3*big-0.6)*a+e*(2.6*big);J.armR.rotation.z=0.2+s*(0.7*a-e*1.3);J.torso.rotation.y=s*(0.55*a-e*1.1)*big;J.torso.rotation.x=e*0.25*big;toward(J.armL,-0.6,-0.5,f)}
@@ -1468,7 +1474,7 @@ function glUlt(p,mt){if(!fruitOn(p)||!GF[p.fruit].gold||p.ucd>0)return;const f=p
    for(const q of players)if(q.alive&&!q.ghost&&q.team!==p.team&&Math.hypot(q.x-tx,q.z-tz)<4)hurt(q,38*p.s.dmg,16,q.x-tx||0.01,q.z-tz,p,{up:6,bolt:1})}});bigToast(V({[p.id]:'El Thor!'},p.name+': El Thor!'))}
  else if(f==='gura'){// Seaquake: crack the air on both sides, the sea heaves into a tidal ring, the ships rock and everyone falls over
   glSlow(0.45);sfx('crack');bigToast(V({[p.id]:'Seaquake!'},p.name+' cracked the sea!'));const x0=p.x,y0=p.y,z0=p.z;
-  for(const s of[-1,1]){const ax=x0-uz*s*1.3+ux*0.5,az=z0+ux*s*1.3+uz*0.5;crackDisk(ax,y0+1.5,az,2.8,1.9,0.12,0.1,0.035,0)}
+  for(const s of[-1,1]){const ax=x0-uz*s*1.3+ux*0.5,az=z0+ux*s*1.3+uz*0.5;glCrackAir(ax,y0+1.5,az,-uz*s,ux*s,1.4);blast(ax,y0+1.5,az,1.3,0xffffff)}
   p.queue.push({t:0.12,f:()=>{glQuake(0.3);glWave(x0,z0);shake=1;sfx('quake');sfx('boom');lightFlash(x0,y0+3,z0,1.2);for(let i=0;i<14;i++){const a=i/14*6.283;splash(x0+Math.cos(a)*rand(16,26),z0+Math.sin(a)*rand(16,26),1.6)}}});
   p.queue.push({t:0.55,f:()=>{glSmashAt(x0,z0,13,null,null);for(const q of players)if(q.alive&&!q.ghost&&q.team!==p.team&&!q.swim){hurt(q,14*p.s.dmg,9,q.x-x0||0.01,q.z-z0,p,{up:5,nob:1});q.sadT=Math.max(q.sadT,1.3);q.charging=false;q.blockT=0;puff(q.x,q.y+0.3,q.z,0xdff4ff,8,3,0.2,0.5,2)}}})}
  else if(f==='ope'){const R=11,cx=p.x,cy=p.y,cz=p.z;glDome(cx,cy,cz,R,1.9);ringFx(cx,cy+0.05,cz,R,0x7ad0ff);sfx('cast');bigToast(V({[p.id]:'ROOM'},p.name+': ROOM'));
@@ -1545,7 +1551,10 @@ function glCrackAir(x,y,z,ux,uz,sz){const rx=-uz,rz=ux;for(let i=0;i<9;i++){cons
  puff(x,y,z,0xffffff,14,5,0.12,0.6,0);lightFlash(x,y,z,0.9)}
 // Seaquake tidal ring: the sea heaves up and rolls outward.
 const waveG=new T.CylinderGeometry(1,1,1,48,1,true);
-function glWave(x,z){for(const [d,c,o] of[[0,0x2a8fc0,0.75],[0.25,0xe8f8ff,0.6]]){const m=new T.Mesh(waveG,new T.MeshBasicMaterial({color:c,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}));m.position.set(x,WATER,z);
+// Seaquake pushes a real swell through the sea (the ocean shader and the ships both read it).
+function quakeSwell(x,z,t){const Q=OCEAN_U.uQ.value,age=t-Q.z;if(!(age>0&&age<9))return 0;const d=Math.hypot(x-Q.x,z-Q.y),R=age*15,e=d-R;return Q.w*Math.exp(-age*0.32)/Math.sqrt(1+R*0.06)*Math.exp(-e*e/32)*Math.cos(e*0.5)}
+function oceanHulls(L){const S=OCEAN_U.uS.value;for(let i=0;i<3;i++){const P=L[i];if(P)S[i].set(P.x,P.z,P.hl||0,P.r);else S[i].w=-1}const age=OCEAN_U.uT.value-OCEAN_U.uQ.value.z;OCEAN_U.uCh.value=age>0&&age<9?1+0.9*Math.exp(-age*0.35):1}
+function glWave(x,z){OCEAN_U.uQ.value.set(x,z,OCEAN_U.uT.value,1.7);for(const [d,c,o] of[[0,0x2a8fc0,0.75],[0.25,0xe8f8ff,0.6]]){const m=new T.Mesh(waveG,new T.MeshBasicMaterial({color:c,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}));m.position.set(x,WATER,z);
  addFx(m,2.6,(m,k)=>{const u=Math.max(0,k-d*0.3),r=12+u*80,h=Math.sin(Math.min(1,u*1.6)*Math.PI)*(d?2.6:6.5)+0.2;m.scale.set(r,h,r);m.position.y=WATER+h/2-0.3;m.material.opacity=u>0?o*(1-u):0})}}
 function glSlow(d){slow=Math.max(slow,d)}
 let boltRaw=null,puffRaw=null;
@@ -1561,7 +1570,7 @@ function glShards(x,y,z,n,s){cam.getWorldPosition(_fc);if(_fc.distanceTo(_fa.set
  addFx(m,rand(0.6,1.1),(m,k)=>{m.position.set(p0.x+v[0]*k*2.2*s,p0.y+v[1]*k*2*s,p0.z+v[2]*k*2.2*s);m.rotation.x+=sp[0]*0.016;m.rotation.y+=sp[1]*0.016;m.scale.setScalar(sz*(k<0.1?k/0.1:1));m.material.color.setScalar(k<0.5?1:Math.max(0,1-(k-0.5)/0.5))})}}
 // Gura Gura quake punch, charged by holding E: longer, harder and more broken reality the longer you hold.
 function glQuakePunch(p,k,mt){if(!p.alive)return;const h=handPos(p),[ux,uz]=glAimDir(p,mt),R=7+15*k,dmg=(14+22*k)*p.s.dmg,kb=15+10*k,x0=p.x,y0=p.y,z0=p.z,ax=h.x+ux*0.9,ay=h.y,az=h.z+uz*0.9;
- p.ecd=p.s.eCd;p.fx=ux;p.fz=uz;p.throwA=1;glSlow(0.35+0.45*k);glQuakeFx(ax+ux*1.2,ay,az+uz*1.2,x0+ux*R,ay-0.15,z0+uz*R,k);
+ p.ecd=p.s.eCd;p.fx=ux;p.fz=uz;p.throwA=1;glSlow(0.35+0.45*k);glQuakeFx(ax+ux*0.5,ay,az+uz*0.5,x0+ux*R,ay-0.15,z0+uz*R,k);
  sfx('crack');if(k>0.6)sfx('boom');shake=Math.min(1,shake+0.3+0.4*k);p.kx-=ux*(3+4*k);p.kz-=uz*(3+4*k);
  const hit=new Set(),n=Math.ceil((R-1.8)/1.05)+1;let px=x0+ux*1.2,pz=z0+uz*1.2,py=y0;
  for(let i=0;i<n;i++)p.queue.push({t:0.08+i*0.03,f:()=>{const dd=1.8+i*1.05,cx=x0+ux*dd+rand(-0.25,0.25),cz=z0+uz*dd+rand(-0.25,0.25),fy=floorY(cx,cz,y0+2.5),y=fy>-1e8?fy:WATER;
@@ -1579,40 +1588,40 @@ function wobTube(x1,y1,z1,x2,y2,z2,r,amp,dur,grow=0.25){const L=Math.hypot(x2-x1
 // Jagged lightning that inverts the colours of whatever is behind it.
 function invBolt(x1,y1,z1,x2,y2,z2,th,dur,delay){const g=new T.Group(),m=invBM(),P=[[x1,y1,z1]];mdp(P[0],[x2,y2,z2],0.4*Math.hypot(x2-x1,y2-y1,z2-z1)/2,4,P);boltSeg(g,P,th,m,m);
  addWarp(g,dur+delay,(g,k)=>{const t=k*(dur+delay)-delay;g.visible=t>0&&Math.random()<0.75;m.opacity=t>0?1-Math.max(0,t/dur-0.5)*2:0})}
-// Gura Gura: the air itself cracks like a pane of glass. Each crack is a spiderweb drawn on a camera-facing pane:
-// glowing white-blue lines (radial cracks, broken rings, finer branches) and, in the warp buffer, the shards between
-// them bend the picture by different amounts like broken glass, with a few shards flashing inverted.
-const diskG=new T.PlaneGeometry(2,2);
-const CRV='varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-const CRK=`uniform float seed,rg,op;varying vec2 vP;float h1(float n){return fract(sin(n*127.1+seed*311.7)*43758.5453);}
-void crk(out float d,out float cid,out float r){vec2 P=vP;r=length(P);float th=atan(P.y,P.x)/6.2832+.5,N=11.+floor(h1(1.)*5.),wob=.16*sin(r*9.+seed*3.)+.08*sin(r*23.+seed*7.)+.04*sin(r*47.+seed);
- float a=th*N+wob,si=floor(a),fs=fract(a),bi=floor(a+.5),dr=min(fs,1.-fs)/N*6.2832*max(r,.02);if(r>(.55+.45*h1(mod(bi,N)+5.))*rg)dr=1.;
- float rs=3.+2.5*h1(mod(si,N)+2.),rr=r*rs+h1(mod(si,N)+40.)*.9,ri=floor(rr),fr=fract(rr),dg=min(fr,1.-fr)/rs;if(h1(mod(si,N)*7.+ri)>.68||r>.8*rg||ri<1.)dg=1.;
- float a2=th*N*2.+wob*1.4,b2=floor(a2+.5),f2=fract(a2),d2=min(f2,1.-f2)/(N*2.)*6.2832*r;if(r<.3||h1(mod(b2,N*2.)+90.)>.5||r>(.45+.55*h1(mod(b2,N*2.)+60.))*rg)d2=1.;
- d=min(dr,min(dg,d2));cid=mod(si,N)*17.+ri;}`;
-const CRF_V=`void main(){float d,cid,r;crk(d,cid,r);if(r>rg||r>1.)discard;float w=max(.0025+.007*(1.-r),fwidth(r)*1.2),core=1.-smoothstep(w*.3,w,d),glow=exp(-d*120.)*.35,c=.45*exp(-r*45.);
- vec3 col=mix(vec3(.5,.78,1.)*1.1,vec3(2.2),core);gl_FragColor=vec4(col,clamp(core+glow+c,0.,1.)*op);}`;
-const CRF_W=`uniform float amp,inv;void main(){float d,cid,r;crk(d,cid,r);if(r>rg||r>.98)discard;float m=op*(1.-smoothstep(.55,1.,r/max(rg,.01)));
- vec2 o=(vec2(h1(cid+3.),h1(cid+9.))-.5)*amp*m+normalize(vP+1e-4)*amp*.35*m*exp(-d*60.);float iv=step(h1(cid+11.),inv)*op*step(r,.6*rg)*step(.15,r);gl_FragColor=vec4(o,iv,1.);}`;
-const crackVisMat=seed=>new T.ShaderMaterial({uniforms:{seed:{value:seed},rg:{value:0},op:{value:0}},vertexShader:CRV,fragmentShader:CRK+CRF_V,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,extensions:{derivatives:true}});
-const crackWarpMat=(seed,amp,inv)=>new T.ShaderMaterial({uniforms:{seed:{value:seed},rg:{value:0},op:{value:0},amp:{value:amp},inv:{value:inv}},vertexShader:CRV,fragmentShader:CRK+CRF_W,transparent:true,depthTest:false,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,extensions:{derivatives:true}});
-// One shattered pane of air: it cracks open fast, holds, then fades.
-function crackDisk(x,y,z,R,dur,grow,inv,amp,delay){const seed=Math.random()*100,m=new T.Mesh(diskG,crackVisMat(seed)),w=new T.Mesh(diskG,crackWarpMat(seed,amp,inv));
- for(const o of[m,w]){o.position.set(x,y,z);o.scale.setScalar(R);o.frustumCulled=false;o.visible=false}const TT=dur+delay;
- const upd=(o,k,isW)=>{const t=k*TT-delay;o.visible=t>0;if(t<=0)return;o.quaternion.copy(cam.quaternion);const g=Math.min(1,t/grow),f=t<dur*0.55?1:Math.max(0,1-(t-dur*0.55)/(dur*0.45)),U=o.material.uniforms;
-  U.rg.value=1-Math.pow(1-g,3);U.op.value=isW?f:f*(0.85+Math.random()*0.15)*clamp(o.position.distanceTo(cam.position)/5,0.4,1);if(isW)U.inv.value=t<0.14&&t>0.03?inv*clamp((o.position.distanceTo(cam.position)-4)/5,0,1):0};
- addFx(m,TT,(o,k)=>upd(o,k,false));addWarp(w,TT,(o,k)=>upd(o,k,true))}
-let crackRaw=crackDisk;
-// The quake punch: the pane at the fist shatters, then smaller panes crack open one after another along the path.
-function glQuakeFx(ax,ay,az,ex,ey,ez,k){const L=Math.hypot(ex-ax,ey-ay,ez-az)||1;
- crackRaw(ax,ay,az,2.2+1.6*k,1.7,0.09,0.07,0.035,0);
- const n=Math.max(2,Math.round(L/2.4));for(let i=1;i<=n;i++){const u=i/n;crackRaw(ax+(ex-ax)*u+rand(-0.35,0.35),ay+(ey-ay)*u+rand(-0.5,0.6),az+(ez-az)*u+rand(-0.35,0.35),(1.0+0.9*k)*rand(0.8,1.25),1.5,0.1,0.2,0.028,u*0.3)}
- wobTube(ax,ay,az,ex,ey,ez,1.2+0.7*k,0.007+0.006*k,2,0.3);
+// Gura Gura: on release one crack tears through the air out of the fist (with a few short cracks fanning off it).
+// The line is a camera-facing ribbon; in the warp buffer the picture on each side of it is pushed apart and slid
+// along it, so the world looks split along the crack, with a wobble around it and a brief inverted flicker.
+const CLV=`attribute vec3 aDir;attribute float aSide,aU,aW;uniform float W;varying float vS,vU,vDist;varying vec2 vN,vT;
+void main(){vec3 wp=position,pr=normalize(cross(aDir,normalize(cameraPosition-wp))+1e-5);mat4 VP=projectionMatrix*viewMatrix;vec4 c0=VP*vec4(wp,1.),c1=VP*vec4(wp+pr*.1,1.),c2=VP*vec4(wp+aDir*.1,1.);vec2 s0=c0.xy/c0.w;
+ vN=normalize(c1.xy/c1.w-s0+1e-6)*aSide;vT=normalize(c2.xy/c2.w-s0+1e-6);vS=aSide;vU=aU;vDist=length(cameraPosition-wp);gl_Position=VP*vec4(wp+pr*aSide*W*aW,1.);}`;
+const CLF_V=`uniform float rev,op;varying float vS,vU,vDist;varying vec2 vN,vT;void main(){if(vU>rev)discard;float s=abs(vS),cw=max(.22,fwidth(vS)*2.2),core=1.-smoothstep(cw*.45,cw,s),glow=exp(-s*4.)*.42,tip=smoothstep(.1,0.,rev-vU)*(1.-s)*.7;
+ gl_FragColor=vec4(mix(vec3(.55,.8,1.),vec3(2.4),core),clamp(core+glow+tip,0.,1.)*op*clamp(vDist/2.5,.35,1.));}`;
+const CLF_W=`uniform float rev,op,amp,inv,tm;varying float vS,vU,vDist;varying vec2 vN,vT;void main(){if(vU>rev)discard;float s=abs(vS),f=op*smoothstep(.05,.3,s)*(1.-s)*(1.-s)*1.6*smoothstep(-.03,.06,rev-vU);vec2 n=normalize(vN+1e-6);
+ vec2 o=(n*.8+vT*sign(vS)*.6+n*sin(tm*35.+vU*60.)*.3)*amp*f;float iv=step(.1,s)*step(s,.3)*inv*clamp((vDist-3.)/3.,0.,1.)*smoothstep(.25,0.,rev-vU);gl_FragColor=vec4(o,iv,1.);}`;
+function crackGeo(lines){const pos=[],dir=[],side=[],uu=[],ww=[],idx=[];let v=0;
+ for(const L of lines){const P=L.pts,n=P.length-1;for(let i=0;i<n;i++){const a=P[i],b=P[i+1];let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];const l=Math.hypot(dx,dy,dz)||1,e=0.03;dx/=l;dy/=l;dz/=l;
+  const ends=[[[a[0]-dx*e,a[1]-dy*e,a[2]-dz*e],L.u0+(L.u1-L.u0)*i/n,L.w0+(L.w1-L.w0)*i/n],[[b[0]+dx*e,b[1]+dy*e,b[2]+dz*e],L.u0+(L.u1-L.u0)*(i+1)/n,L.w0+(L.w1-L.w0)*(i+1)/n]];
+  for(const [p,u,w] of ends)for(const s of[-1,1]){pos.push(...p);dir.push(dx,dy,dz);side.push(s);uu.push(u);ww.push(w)}idx.push(v,v+1,v+2,v+1,v+3,v+2);v+=4}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('aDir',new T.Float32BufferAttribute(dir,3));g.setAttribute('aSide',new T.Float32BufferAttribute(side,1));
+ g.setAttribute('aU',new T.Float32BufferAttribute(uu,1));g.setAttribute('aW',new T.Float32BufferAttribute(ww,1));g.setIndex(idx);return g}
+// A jagged, mostly straight crack: small sideways kinks, never curling like lightning.
+function crackPts(a,ux,uy,uz,len,kink){const n=Math.max(2,Math.round(len/0.7)),px=-uz,pz=ux,pl=Math.hypot(px,pz)||1,P=[a.slice()];let o1=0,o2=0;
+ for(let i=1;i<=n;i++){const t=len*i/n;if(i<n){o1=clamp(o1+rand(-kink,kink),-kink*3,kink*3);o2=clamp(o2+rand(-kink,kink)*0.7,-kink*2,kink*2)}P.push([a[0]+ux*t+px/pl*o1,a[1]+uy*t+o2,a[2]+uz*t+pz/pl*o1])}return P}
+function glQuakeFx(ax,ay,az,ex,ey,ez,k){const L=Math.hypot(ex-ax,ey-ay,ez-az)||1,ux=(ex-ax)/L,uy=(ey-ay)/L,uz=(ez-az)/L,a=[ax,ay,az],lines=[];
+ const main=crackPts(a,ux,uy,uz,L,0.14);lines.push({pts:main,u0:0,u1:1,w0:1.4,w1:0.35});
+ // short cracks fanning out of the fist
+ for(let i=0;i<4+Math.round(3*k);i++){const yw=rand(-1,1)*(0.5+0.4*k),pt=rand(-0.8,0.9),c=Math.cos(yw),s=Math.sin(yw);let dx=ux*c-uz*s,dz=uz*c+ux*s,dy=uy+Math.sin(pt);const l=Math.hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;
+  const len=rand(0.9,2.4)*(0.8+0.5*k);lines.push({pts:crackPts(a,dx,dy,dz,len,0.08),u0:0,u1:len/L,w0:0.9,w1:0.15})}
+ // little branches splitting off along the line
+ for(let i=0;i<5+Math.round(5*k);i++){const j=1+Math.floor(Math.random()*(main.length-2)),o=main[j],u=j/(main.length-1),sd=Math.random()<0.5?-1:1,yw=sd*rand(0.4,0.9),pt=rand(-0.6,0.6),c=Math.cos(yw),s=Math.sin(yw);
+  let dx=ux*c-uz*s,dz=uz*c+ux*s,dy=uy+Math.sin(pt);const l=Math.hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;const len=rand(0.5,1.7)*(1-u*0.5);lines.push({pts:crackPts(o,dx,dy,dz,len,0.06),u0:u,u1:u+len/L,w0:0.6*(1-u*0.5),w1:0.12})}
+ const geo=crackGeo(lines),dur=1.9,revT=0.3,vis=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{W:{value:0.2},rev:{value:0},op:{value:1}},vertexShader:CLV,fragmentShader:CLF_V,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,extensions:{derivatives:true}})),
+  wm=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{W:{value:0.75},rev:{value:0},op:{value:1},amp:{value:0.022+0.012*k},inv:{value:1},tm:{value:0}},vertexShader:CLV,fragmentShader:CLF_W,transparent:true,depthTest:false,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));
+ vis.frustumCulled=wm.frustumCulled=false;
+ const upd=(o,kk)=>{const t=kk*dur,U=o.material.uniforms;U.rev.value=Math.min(1.05,t/revT);U.op.value=t<1.1?1:Math.max(0,1-(t-1.1)/0.8);if(U.tm)U.tm.value=time;if(U.inv)U.inv.value=t<0.4?1:0};
+ addFx(vis,dur,upd);addWarp(wm,dur,upd);
+ wobTube(ax,ay,az,ex,ey,ez,0.8+0.4*k,0.006+0.005*k,2,revT);
  lightFlash(ax,ay,az,0.55)}
-// While charging: a small web of cracks forms around the fist and grows with the charge.
-function chargeCrack(p,k,on){let C=p.qcCr;if(!on){if(C){for(const o of[C.m,C.w]){o.parent&&o.parent.remove(o);o.material.dispose()}p.qcCr=null}return}
- if(!C){const seed=Math.random()*100;C=p.qcCr={m:new T.Mesh(diskG,crackVisMat(seed)),w:new T.Mesh(diskG,crackWarpMat(seed,0.02,0))};C.m.frustumCulled=C.w.frustumCulled=false;scene.add(C.m);warpScene.add(C.w)}
- const h=handPos(p),[fx,fz]=glFace(p),fl=0.75+Math.random()*0.25;for(const o of[C.m,C.w]){o.position.set(h.x+fx*0.25,h.y+0.05,h.z+fz*0.25);o.quaternion.copy(cam.quaternion);o.scale.setScalar(0.3+1.0*k);o.material.uniforms.rg.value=0.3+0.7*k;o.material.uniforms.op.value=(0.5+0.5*k)*fl}}
 function glHaki(p){if(p.hk==='conq')glConq(p);else if(p.hk==='obs')glObs(p)}
 // Conqueror's: everyone close enough just... drops.
 function glConq(p){p.hkcd=GHAKI.conq.cd;p.cqT=0.9;p.charging=false;glConqFx(p.x,p.y,p.z);sfx('conq');glSlow(0.3);shake=Math.min(1,shake+0.5);toast(V({[p.id]:'Conqueror’s Haki!'},p.name+' unleashed Conqueror’s Haki!'));
@@ -2723,15 +2732,21 @@ function updCam(dt){const me=human();vm.visible=false;vmStaff.visible=false;
  vmL.visible=false;if(view==='fp'&&camD<0.3){const sk=staffKind(me);if(sk!==vmStaff.userData.k){vmStaff.userData.k=sk;buildStaff(vmStaff,sk,true)}vmStaff.visible=!!sk&&inGame()&&me.alive&&!me.ghost;vmStaff.position.set(-0.4,-0.62+me.throwA*0.06,-0.85);vmStaff.rotation.set(-0.1-me.throwA*0.6,0,0.14);
   const vid=me.cloak&&me.invisT>0?'dagger':heldId(me);if(vid!==vmId)setViewmodel(vid);const ch=me.charging?me.charge:0,bk=me.bonkT>0?me.bonkT/0.26:0;
   vm.visible=inGame()&&me.alive&&!me.ghost&&(me.ammo>0||vid==='dagger'||bk>0);vm.position.set(0.3-bk*0.25,-0.24+me.throwA*0.06+ch*0.05,-0.72+me.throwA*0.1+ch*0.15);vm.rotation.set(-0.2-me.throwA*0.5+ch*0.4,bk*1.6,bk*0.6);if(GL())glVm(me,dt)}}
+function glowBall(){const g=new T.Mesh(new T.SphereGeometry(1,20,14),new T.MeshBasicMaterial({color:new T.Color(0.65,0.86,1).multiplyScalar(1.8),transparent:true,opacity:0.5,depthWrite:false,blending:T.AdditiveBlending})),c=new T.Mesh(g.geometry,new T.MeshBasicMaterial({color:new T.Color(1,1,1).multiplyScalar(2.4),transparent:true,opacity:0.8,depthWrite:false,blending:T.AdditiveBlending}));
+ c.scale.setScalar(0.55);g.add(c);g.renderOrder=c.renderOrder=20;g.userData.c=c;return g}
+function glowPulse(g,k,sc=1,dim=1){const f=1+Math.sin(time*(14+16*k))*0.08*(0.4+k);g.scale.setScalar((0.15+0.22*k)*f*sc);g.material.opacity=(0.3+0.4*k)*dim;g.userData.c.material.opacity=(0.5+0.5*k)*dim}
+const vmQ=glowBall();vmQ.visible=false;cam.add(vmQ);
 const _vp=new T.Vector3(),_vr=new T.Vector3(),vmL=new T.Group();cam.add(vmL);vmL.scale.setScalar(0.27);let vmLk='';
 function glVm(me,dt){vm.visible=inGame()&&me.alive&&!me.ghost&&!me.swim&&!(ownArmT>time);const W=me.s.W||GW.banana,s=me.swS||1;let P=[0.36,-0.32,-0.7],R=[-0.1,0,-0.15];
  if(me.swT>0&&!W.ranged){const u=1-me.swT/me.swDur,w=me.swW||0.22,e=u<w?u/w:1,big=me.swK>0?1.3:1;
   if(u<w){P=[0.36+0.12*e*s,-0.32+0.36*e,-0.7+0.1*e];R=[-0.1+0.9*e,0,-0.15-0.5*e*s]}else{const k=Math.min(1,(u-w)/((1-w)*0.55));P=[0.48*s-0.85*k*s*big,0.04-0.5*k,-0.6-0.15*k];R=[0.8-2.3*k*big,0,-0.65*s+1.1*k*s]}}
  else if(me.blockT>0){P=[0.06,-0.2,-0.62];R=[0.2,0,1.4]}
+ else if(me.qc>0){const c=Math.min(1,me.qc/1.2);P=[0.44,-0.34+0.05*c,-0.5+0.1*c];R=[0.35+0.2*c,0,-0.35]}
  else if(me.charging&&!W.ranged){const c=me.charge;P=[0.5,-0.05+0.08*c,-0.5];R=[0.9+0.3*c,0,-0.5]}
  else if(W.ranged){P=[0.3,-0.26,-0.62];R=[-1.0-me.throwA*0.6,0,0]}
  const k=me.swT>0?Math.min(1,dt*30):Math.min(1,dt*14);_vp.set(...P);_vr.set(...R);vm.position.lerp(_vp,k);vm.rotation.set(vm.rotation.x+(_vr.x-vm.rotation.x)*k,vm.rotation.y+(_vr.y-vm.rotation.y)*k,vm.rotation.z+(_vr.z-vm.rotation.z)*k);
  const lk=me.weapon==='santo'?(me.haki?'h':'n'):'';if(lk!==vmLk){vmLk=lk;vmL.clear();if(lk){const h=new T.Mesh(new T.SphereGeometry(0.16,10,8),mat(TEAMC[me.team])),m=heldMesh('w_santo'+(lk==='h'?'_h':''));m.position.set(0,0.06,0.04);m.rotation.set(0.9,Math.PI,0);h.add(m);vmL.add(h);vmL.traverse(o=>o.castShadow=false)}}
+ vmQ.visible=vm.visible&&me.qc>0;if(vmQ.visible){vmQ.position.copy(vm.position);vmQ.position.z-=0.02;glowPulse(vmQ,Math.min(1,me.qc/1.2),0.17,0.55)}
  vmL.visible=vm.visible&&!!lk;if(vmL.visible){const s2=me.swS||1,sw=me.swT>0&&s2<0;vmL.position.set(-vm.position.x*(sw?1:0.9)-(sw?0:0.05),vm.position.y,vm.position.z);vmL.rotation.set(sw?vm.rotation.x:0.15,-vm.rotation.y,sw?-vm.rotation.z:0.15)}}
 
 /* ---------- menu preview monkey ---------- */
@@ -2769,7 +2784,7 @@ const NETCALL={puff:a=>puff(...a),blast:a=>blast(...a),ringFx:a=>ringFx(...a),bo
  addZone:a=>addZone(...a),addVortex:a=>addVortex(...a),addShell:a=>addShell(...a),addTornado:a=>addTornado(...a),addFrostCloud:a=>addFrostCloud(...a),dropPeel:a=>dropPeel(...a),buildWall:a=>buildWall(...a),
  decoy:([id,o,x,z])=>{if(players.some(q=>q.id===id))return;const d=makePlayer({name:o.name,team:o.team,hat:o.hat,cos:o.cos,sx:x,sz:z,decoy:true});d.owner=o;d.cards=o.cards.filter(m=>m==='ape'||m==='tiny');d.move=o.move;recompute(d);d.id=id;d.spawnT=0;players.push(d)},
  peelOff:([x,z])=>{let bi=-1,bd=1.5;peels.forEach((pl,i)=>{const d=Math.hypot(pl.x-x,pl.z-z);if(d<bd){bd=d;bi=i}});if(bi>=0){scene.remove(peels[bi].m);peels.splice(bi,1)}}};
-glWax=recW('glWax',glWax);NETCALL.glWax=a=>glWax(...a);glDome=recW('glDome',glDome);NETCALL.glDome=a=>glDome(...a);glQuake=recW('glQuake',glQuake);NETCALL.glQuake=a=>glQuake(...a);glFist=recW('glFist',glFist);NETCALL.glFist=a=>glFist(...a);glFlies=recW('glFlies',glFlies);NETCALL.glFlies=a=>glFlies(...a);glPillar=recW('glPillar',glPillar);NETCALL.glPillar=a=>glPillar(...a);glBlade=recW('glBlade',glBlade);NETCALL.glBlade=a=>glBlade(...a);glWave=recW('glWave',glWave);NETCALL.glWave=a=>glWave(...a);glSlow=recW('glSlow',glSlow);glQuakeFx=recW('glQuakeFx',glQuakeFx);crackDisk=recW('crackDisk',crackDisk);NETCALL.crackDisk=a=>crackDisk(...a);glSmashObs=recW('glSmashObs',glSmashObs);NETCALL.glSmashObs=a=>glSmashObs(...a);NETCALL.glQuakeFx=a=>glQuakeFx(...a);glConqFx=recW('glConqFx',glConqFx);NETCALL.glConqFx=a=>glConqFx(...a);glRewindFx=recW('glRewindFx',glRewindFx);NETCALL.glRewindFx=a=>glRewindFx(...a);NETCALL.glSlow=a=>glSlow(...a);glInvert=recW('glInvert',glInvert);NETCALL.glInvert=a=>glInvert(...a);glShards=recW('glShards',glShards);NETCALL.glShards=a=>glShards(...a);glGamma=recW('glGamma',glGamma);NETCALL.glGamma=a=>glGamma(...a);glGammaHold=recW('glGammaHold',glGammaHold);NETCALL.glGammaHold=a=>glGammaHold(...a);glOniTrail=recW('glOniTrail',glOniTrail);NETCALL.glOniTrail=a=>glOniTrail(...a);glSlashMark=recW('glSlashMark',glSlashMark);NETCALL.glSlashMark=a=>glSlashMark(...a);glArcs=recW('glArcs',glArcs);NETCALL.glArcs=a=>glArcs(...a);
+glWax=recW('glWax',glWax);NETCALL.glWax=a=>glWax(...a);glDome=recW('glDome',glDome);NETCALL.glDome=a=>glDome(...a);glQuake=recW('glQuake',glQuake);NETCALL.glQuake=a=>glQuake(...a);glFist=recW('glFist',glFist);NETCALL.glFist=a=>glFist(...a);glFlies=recW('glFlies',glFlies);NETCALL.glFlies=a=>glFlies(...a);glPillar=recW('glPillar',glPillar);NETCALL.glPillar=a=>glPillar(...a);glBlade=recW('glBlade',glBlade);NETCALL.glBlade=a=>glBlade(...a);glWave=recW('glWave',glWave);NETCALL.glWave=a=>glWave(...a);glSlow=recW('glSlow',glSlow);glQuakeFx=recW('glQuakeFx',glQuakeFx);glSmashObs=recW('glSmashObs',glSmashObs);NETCALL.glSmashObs=a=>glSmashObs(...a);NETCALL.glQuakeFx=a=>glQuakeFx(...a);glConqFx=recW('glConqFx',glConqFx);NETCALL.glConqFx=a=>glConqFx(...a);glRewindFx=recW('glRewindFx',glRewindFx);NETCALL.glRewindFx=a=>glRewindFx(...a);NETCALL.glSlow=a=>glSlow(...a);glInvert=recW('glInvert',glInvert);NETCALL.glInvert=a=>glInvert(...a);glShards=recW('glShards',glShards);NETCALL.glShards=a=>glShards(...a);glGamma=recW('glGamma',glGamma);NETCALL.glGamma=a=>glGamma(...a);glGammaHold=recW('glGammaHold',glGammaHold);NETCALL.glGammaHold=a=>glGammaHold(...a);glOniTrail=recW('glOniTrail',glOniTrail);NETCALL.glOniTrail=a=>glOniTrail(...a);glSlashMark=recW('glSlashMark',glSlashMark);NETCALL.glSlashMark=a=>glSlashMark(...a);glArcs=recW('glArcs',glArcs);NETCALL.glArcs=a=>glArcs(...a);
 function netPlay(e){const f=NETCALL[e[0]];if(!f)return;const A=e.slice(1).map(a=>a&&typeof a==='object'&&'p' in a?players.find(q=>q.id===a.p)||null:a);if(A.includes(null))return;f(A)}
 
 /* snapshots: players and shots, 20 times a second */
@@ -2956,7 +2971,7 @@ let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.033,Math.max(0,(now-last)/1000));last=now;audioTick();let sdt=dt;if(slow>0){slow-=dt;sdt*=0.2}time+=dt;rewT=Math.max(0,rewT-dt);
  if(state!=='paused'&&state!=='loadout')MAP.update(sdt);
  simT+=sdt;if(NET.role==='guest')netGuestFrame(sdt);else if(inGame()){NET.rec=NET.role==='host';update(sdt);NET.rec=false}if(state==='draft')updDraft(dt);if(NET.role)netTick(dt);
- updParts(sdt);updFx(sdt);for(const p of players)if(p.qcCr&&(!(p.qc>0)||!p.alive||!p.root.visible))chargeCrack(p,0,false);
+ updParts(sdt);updFx(sdt);
  hurtA=Math.max(0,hurtA-dt*2.5);hitA=Math.max(0,hitA-dt*5);$('#hurt').style.opacity=hurtA*0.7;
  if(state==='draft'||state==='reveal')glRevealTick(dt);if(CUT){}else updCam(dt);updPreview();updAimPoint();updAim();updTags();updHud();drawMini();renderFx()}
 requestAnimationFrame(frame);
