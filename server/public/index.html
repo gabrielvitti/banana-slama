@@ -1461,7 +1461,7 @@ const glBelly=p=>p.rollT>0&&p.fruit==='sube'&&GL();
 const fruitOn=p=>GL()&&p.fruit&&!(p.sealT>0);
 function glAimDir(p,mt){let dx=(mt?mt[0]:p.x+p.fx)-p.x,dz=(mt?mt[2]:p.z+p.fz)-p.z,d=Math.hypot(dx,dz);if(d<0.3){[dx,dz]=glFace(p);d=1}return[dx/d,dz/d,d]}
 function glRayFoe(p,ux,uz,range,cosMin){let best=null,bd=range;for(const q of players){if(!q.alive||q.ghost||q.team===p.team||q.invisT>0&&!q.decoy)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);
- if(d>bd||d<0.2||(dx*ux+dz*uz)/d<cosMin||losBlocked(p.x,p.y+1.2,p.z,q.x,q.y+1,q.z))continue;bd=d;best=q}return best}
+ const c=(dx*ux+dz*uz)/d,lat=Math.abs(dx*uz-dz*ux);if(d>bd||d<0.2||c<0.5||lat>1.2||(c<1-(1-cosMin)*0.5&&lat>0.7)||losBlocked(p.x,p.y+1.2,p.z,q.x,q.y+1,q.z))continue;bd=d;best=q}return best}
 function glPower(p,mt){if(!fruitOn(p)||p.ecd>0)return;const f=p.fruit,h=handPos(p),[ux,uz,d]=glAimDir(p,mt),gr=p.y<=groundH(p.x,p.z,p.y+0.35)+0.08;
  if(f==='bane'&&!gr)return;
  p.ecd=p.s.eCd;p.fx=ux;p.fz=uz;p.throwA=1;if(f!=='suke'&&p.invisT>0&&!p.cloak)p.invisT=0;
@@ -1589,7 +1589,7 @@ function nfTick(p,dt){const host=NET.role!=='guest';if(host){const mx=hgMax(p);i
   if(host)for(const q of nfFoes(p,p.x,p.z,1.9*p.s.scale,1.9))if(!p.phHit.has(q)){p.phHit.add(q);const l=Math.hypot(p.kx,p.kz)||1;hurt(q,13*p.s.dmg,15,p.kx/l,p.kz/l,p,{up:3});p.pct=Math.max(0,p.pct-7);glPhoenixBurst(q.x,q.y,q.z);sfx('phoenix')}}
  if(p.yasT>0){p.yasT-=dt;p.yasK=(p.yasK||0)+dt;p.throwA=1;
   if(host)while(p.yasK>0.045){p.yasK-=0.045;const [fx,fz]=glFace(p),h=handPos(p),a=rand(-0.42,0.42),c=Math.cos(a),s=Math.sin(a),ux=fx*c-fz*s,uz=fz*c+fx*s;let best=null,bd=24;
-   for(const q of players){if(!q.alive||q.ghost||q.team===p.team||(q.invisT>0&&!q.decoy))continue;const dx=q.x-h.x,dz=q.z-h.z,dd=Math.hypot(dx,dz);if(dd<bd&&dd>0.3&&(dx*ux+dz*uz)/dd>0.975&&Math.abs(q.y+1-h.y)<4){bd=dd;best=q}}
+   for(const q of players){if(!q.alive||q.ghost||q.team===p.team||(q.invisT>0&&!q.decoy))continue;const dx=q.x-h.x,dz=q.z-h.z,dd=Math.hypot(dx,dz);if(dd<bd&&dd>0.3&&(dx*ux+dz*uz)/dd>0.992&&Math.abs(q.y+1-h.y)<4){bd=dd;best=q}}
    if(best){glLightBullet(h.x,h.y,h.z,best.x+rand(-0.3,0.3),best.y+rand(0.5,1.6),best.z+rand(-0.3,0.3),1);if(!(p.yasHit.get(best)>time)){p.yasHit.set(best,time+0.09);hurt(best,2.5*p.s.dmg,3,ux,uz,p)}}
    else{const L=rand(7,24),ex=h.x+ux*L,ez=h.z+uz*L,fy=floorY(ex,ez,h.y+2);glLightBullet(h.x,h.y,h.z,ex,fy>-1e8?fy+0.1:WATER,ez,0);if(Math.random()<0.25)glSmashAt(ex,ez,1,ux,uz,fy>-1e8?fy:null)}
    if(Math.random()<0.35)sfx('light')}}
@@ -1603,7 +1603,7 @@ NF.hie={e(p,h,ux,uz){const R=15,q=glRayFoe(p,ux,uz,R,0.97),ex=q?q.x:h.x+ux*R,ez=
    p.queue.push({t:al/56,f:()=>{if(!q.alive||q.ghost)return;if(q.swim){q.swim=false;q.y=WATER+0.9;q.vy=0;q.kx=q.kz=0}if(hurt(q,10*p.s.dmg,0,ux,uz,p,{nob:1})||q.decoy){q.frozenT=Math.max(q.frozenT,2.8);q.charging=false;q.blockT=0;puff(q.x,q.y+1,q.z,0xdff6ff,12,3,0.2,0.5,1)}}})}}};
 NFB.hie={e:(b,t,td)=>td<14,q:(b,t,td)=>td<22};
 NF.yami={e(p,h,ux,uz){glDarkHole(h.x+ux*0.4,h.y,h.z+uz*0.4,0.55,0.7);sfx('dark');const tg=[];
-  for(const q of nfFoes(p,p.x,p.z,13,5)){const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)||1;if((dx*ux+dz*uz)/d<0.55||d<1.6)continue;tg.push(q);glDarkPull(h.x,h.y,h.z,q.x,q.y+1,q.z,0.55);if(q.decoy){popDecoy(q,p);continue}if(hgBlocks(q,p,22))continue;q.pullT=0.5;q.pullBy=p;q.pullV=26;q.stunT=Math.max(q.stunT||0,0.9);q.charging=false;q.blockT=0}
+  for(const q of nfFoes(p,p.x,p.z,13,5)){const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)||1;if((dx*ux+dz*uz)/d<0.8||d<1.6)continue;tg.push(q);glDarkPull(h.x,h.y,h.z,q.x,q.y+1,q.z,0.55);if(q.decoy){popDecoy(q,p);continue}if(hgBlocks(q,p,22))continue;q.pullT=0.5;q.pullBy=p;q.pullV=26;q.stunT=Math.max(q.stunT||0,0.9);q.charging=false;q.blockT=0}
   if(!tg.length){p.ecd=Math.min(p.ecd,2);return}
   p.queue.push({t:0.5,f:()=>{for(const q of tg)if(q.alive&&!q.ghost&&Math.hypot(q.x-p.x,q.z-p.z)<3.5){hurt(q,11*p.s.dmg,8,q.x-p.x||0.01,q.z-p.z,p,{nob:1,up:2});puff(q.x,q.y+1,q.z,0x12061e,10,4,0.25,0.5,0.5)}}})},
  q(p,h,ux,uz){const R=14,x=p.x,y=p.y,z=p.z;glDarkField(x,y,z,R,1.7);glDarkHole(x,y+1.6,z,1.3,1.6);sfx('dark');sfx('rumble');bigToast(V({[p.id]:'Black Vortex…'},p.name+': Black Vortex…'));const tg=[];
@@ -1611,7 +1611,7 @@ NF.yami={e(p,h,ux,uz){glDarkHole(h.x+ux*0.4,h.y,h.z+uz*0.4,0.55,0.7);sfx('dark')
   p.queue.push({t:1.35,f:()=>{bigToast(V({[p.id]:'Liberation!'},'…Liberation!'));glLiberation(p.x,p.y,p.z,7);sfx('boom');sfx('dark');glSlow(0.3);shake=Math.min(1,shake+0.6);glSmashAt(p.x,p.z,6,null,null,p.y);
    for(const q of nfFoes(p,p.x,p.z,7,4)){hurt(q,20*p.s.dmg,17,q.x-p.x||0.01,q.z-p.z,p,{up:6,nob:1})}}})}};
 NFB.yami={e:(b,t,td)=>td>3&&td<12,q:(b,t,td)=>td<11};
-NF.pika={e(p,h,ux,uz,d,mt){const D=clamp(mt?Math.hypot(mt[0]-p.x,mt[2]-p.z):12,4,16);let q=null,qa=D+2;for(const o of players){if(!o.alive||o.ghost||o.team===p.team||(o.invisT>0&&!o.decoy))continue;const dx=o.x-p.x,dz=o.z-p.z,al=dx*ux+dz*uz;if(al<0.5||al>D+2)continue;if(Math.abs(dx*uz-dz*ux)<2.2&&Math.abs(o.y-p.y)<3.5&&al<qa){qa=al;q=o}}
+NF.pika={e(p,h,ux,uz,d,mt){const D=clamp(mt?Math.hypot(mt[0]-p.x,mt[2]-p.z):12,4,16);let q=null,qa=D+2;for(const o of players){if(!o.alive||o.ghost||o.team===p.team||(o.invisT>0&&!o.decoy))continue;const dx=o.x-p.x,dz=o.z-p.z,al=dx*ux+dz*uz;if(al<0.5||al>D+2)continue;if(Math.abs(dx*uz-dz*ux)<1.3&&Math.abs(o.y-p.y)<3.5&&al<qa){qa=al;q=o}}
   let L=q?Math.max(0.5,qa-1.2):D,tx=p.x,tz=p.z,ty=p.y;for(;L>0.8;L-=0.5){const x=p.x+ux*L,z=p.z+uz*L,f=floorY(x,z,p.y+4);if(f>-1e8){tx=x;tz=z;ty=f;break}}
   if(L<=0.8){p.ecd=0.6;sfx('empty');if(p.human)toast('No deck to land on there');return}
   const h0=handPos(p);glLightStreak(p.x,p.y+1,p.z,tx,ty+1,tz);sfx('light');sfx('whoosh');p.x=tx;p.z=tz;p.y=ty;p.vy=0;p.kx=p.kz=0;p.vx=ux*4;p.vz=uz*4;p.fx=ux;p.fz=uz;
@@ -1656,7 +1656,7 @@ const SHAM_K={crate:1,barrel:1,cargo:1,cannon:1},SHMK=new Map();
 function opeEnts(p){const L=[];for(const q of players)if(q!==p&&q.alive&&!q.ghost)L.push({t:'p',q});OBS.forEach((o,i)=>{if(!o.dead&&SHAM_K[o.kind])L.push({t:'o',o,i})});return L}
 const entPos=e=>e.t==='p'?[e.q.x,e.q.y,e.q.z]:[e.o.x,obsBase(e.o),e.o.z],entR=e=>e.t==='p'?0.6:e.o.r,entOk=e=>e&&(e.t==='p'?e.q.alive&&!e.q.ghost:!e.o.dead),entSame=(a,b)=>a&&b&&a.t===b.t&&(a.t==='p'?a.q===b.q:a.o===b.o);
 function opePick(p,ux,uz,mt){const h=handPos(p);let dy=0;if(mt){const dx=mt[0]-h.x,dz=mt[2]-h.z,l=Math.hypot(dx,dz);if(l>0.5){ux=dx/l;uz=dz/l;dy=(mt[1]-h.y)/l}}let best=null,bs=1e9;
- for(const e of opeEnts(p)){if(e.t==='p'&&e.q.invisT>0&&!e.q.decoy&&e.q.team!==p.team)continue;const [x,y,z]=entPos(e),dx=x-h.x,dz=z-h.z,al=dx*ux+dz*uz;if(al<0.4||al>20)continue;const lat=Math.abs(dx*uz-dz*ux),ly=Math.abs(y+0.9-(h.y+dy*al));if(lat>1.1+entR(e)||ly>2.6)continue;const sc=lat-entR(e)+al*0.04+ly*0.3;if(sc<bs){bs=sc;best=e}}return best}
+ for(const e of opeEnts(p)){if(e.t==='p'&&e.q.invisT>0&&!e.q.decoy&&e.q.team!==p.team)continue;const [x,y,z]=entPos(e),dx=x-h.x,dz=z-h.z,al=dx*ux+dz*uz;if(al<0.4||al>20)continue;const lat=Math.abs(dx*uz-dz*ux),ly=Math.abs(y+0.9-(h.y+dy*al));if(lat>0.6+entR(e)||ly>2.6)continue;const sc=lat-entR(e)+al*0.04+ly*0.3;if(sc<bs){bs=sc;best=e}}return best}
 function entPut(e,x,y,z){if(e.t==='p'){const q=e.q;q.x=x;q.z=z;q.y=y;q.vy=0;q.kx=q.kz=0;if(q.swim&&floorY(x,z,y+1)>-1e8)q.swim=false;return}glMoveObs(e.i,x,z)}
 function glMoveObs(i,x,z){const o=OBS[i];if(!o)return;const P=floorP(x,z,obsBase(o)+3)||o.P;if(o.hx===undefined){o.hx=o.x;o.hz=o.z;o.hP=o.P}if(P&&P!==o.P&&P.g){P.g.add(o.g);o.P=P}o.x=x;o.z=z;if(o.P){o.lx=x-o.P.x;o.lz=z-o.P.z;o.g.position.x=o.lx;o.g.position.z=o.lz}else{o.g.position.x=x;o.g.position.z=z}}
 function opeHome(){for(let i=0;i<OBS.length;i++){const o=OBS[i];if(o.hx!==undefined){if(o.hP&&o.hP.g&&o.P!==o.hP){o.hP.g.add(o.g);o.P=o.hP}const x=o.hx,z=o.hz;o.hx=undefined;o.x=x;o.z=z;if(o.P){o.lx=x-o.P.x;o.lz=z-o.P.z;o.g.position.x=o.lx;o.g.position.z=o.lz}}}}
@@ -1693,7 +1693,7 @@ function glGoldPower(p,f,h,ux,uz,d,mt,ck=0.5){if(NF[f]){NF[f].e(p,h,ux,uz,d,mt);
   const sc=p.s.scale,L={x:p.x+ux*0.45+uz*0.3*sc,y:p.y+1.25*sc,z:p.z+uz*0.45-ux*0.3*sc};p.lhT=0.35;
   let tx=mt?mt[0]:L.x+ux*22,ty=mt?mt[1]+(H(p)?0:1):L.y,tz=mt?mt[2]:L.z+uz*22,dx=tx-L.x,dy=ty-L.y,dz=tz-L.z,len=Math.hypot(dx,dy,dz)||1;
   if(len<2){dx=ux;dy=0;dz=uz;len=1}const R=Math.min(22,Math.max(len,6)),nx=dx/len,ny=dy/len,nz=dz/len;tx=L.x+nx*R;ty=L.y+ny*R;tz=L.z+nz*R;
-  let best=null,bd=2.6,bt=0;for(const q of players){if(!q.alive||q.ghost||q.team===p.team||(q.invisT>0&&!q.decoy))continue;const t=clamp((q.x-L.x)*nx+(q.y+1-L.y)*ny+(q.z-L.z)*nz,0,R+1),dd=Math.hypot(L.x+nx*t-q.x,L.y+ny*t-q.y-1,L.z+nz*t-q.z);if(dd<bd){bd=dd;best=q;bt=t}}
+  let best=null,bd=1.7,bt=0;for(const q of players){if(!q.alive||q.ghost||q.team===p.team||(q.invisT>0&&!q.decoy))continue;const t=clamp((q.x-L.x)*nx+(q.y+1-L.y)*ny+(q.z-L.z)*nz,0,R+1),dd=Math.hypot(L.x+nx*t-q.x,L.y+ny*t-q.y-1,L.z+nz*t-q.z);if(dd<bd){bd=dd;best=q;bt=t}}
   sfx('zap');
   if(!best){bolt(L.x,L.y,L.z,tx,ty,tz,0.1,0.6,0.25,0xfff27a,0);puff(tx,ty,tz,0xfff27a,8,3,0.12,0.3);lightFlash(tx,ty,tz,0.5);return}
   const q=best,mx=L.x+nx*bt,my=L.y+ny*bt,mz=L.z+nz*bt;bolt(L.x,L.y,L.z,mx,my,mz,0.1,0.6,0.28,0xfff27a,0);if(bd>0.4)bolt(mx,my,mz,q.x,q.y+1,q.z,0.08,0.5,0.28,0xfff27a,0);lightFlash(q.x,q.y+1,q.z,0.8);
