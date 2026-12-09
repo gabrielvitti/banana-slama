@@ -138,6 +138,8 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
 .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.row button{flex:1 1 200px}
 .rar{display:inline-block;align-self:flex-start;font-size:12px;font-weight:800;padding:1px 9px;border-radius:999px;background:var(--rc);color:var(--ink)}
 .dcards{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:10px}
+.skipb{display:block;width:100%;margin-top:10px;background:transparent;border:2px dashed rgba(42,29,18,.3);box-shadow:none;color:var(--muted);font-weight:800}
+.skipb:hover{border-color:rgba(42,29,18,.6);color:var(--ink)}
 .dcards.wait .card{opacity:.5;pointer-events:none;filter:grayscale(.35)}
 .dtimer{height:7px;border-radius:5px;background:rgba(0,0,0,.1);overflow:hidden;margin:2px 0 12px}
 .dtimer u{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#ffc531,#ff9a2e);transition:background .3s}
@@ -176,6 +178,37 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
 .overlay.title{place-items:center start;padding-left:clamp(16px,6vw,90px);background:linear-gradient(90deg,rgba(20,40,60,.5),rgba(20,40,60,0) 65%)}
 .overlay.side{place-items:center end;padding-right:clamp(16px,4vw,60px);background:linear-gradient(270deg,rgba(20,40,60,.5),rgba(20,40,60,0) 70%)}
 .panel.narrow{width:min(440px,100%)}
+.campb{background:linear-gradient(135deg,#ffd76a,#ffb02e);color:#2a1d12;font-weight:900;box-shadow:0 4px 0 #b0741a}
+.campb small{display:block;font-size:11.5px;font-weight:800;opacity:.7;margin-top:1px}
+.campp .cphead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.campp h2{margin:0}
+.cplives i{font-style:normal;font-size:26px;color:#e8413a;margin-left:3px;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.cplives i.gone{color:rgba(42,29,18,.15)}
+.cpmap{list-style:none;padding:0;margin:16px 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;counter-reset:none}
+.cpmap li{position:relative;border-radius:14px;padding:9px 11px 10px;background:#efe3c6;box-shadow:inset 0 0 0 2px rgba(42,29,18,.1);font-weight:800;font-size:13px;line-height:1.2;min-height:58px;transition:transform .2s}
+.cpmap li b{display:block;font:22px/1 'Lilita One',sans-serif;font-weight:400;color:rgba(42,29,18,.45);margin-bottom:3px}
+.cpmap li.done{background:#d4efc6}
+.cpmap li.done::after{content:'✓';position:absolute;top:7px;right:10px;color:#2f8a1f;font-size:17px;font-weight:900}
+.cpmap li.cur{background:#fff;box-shadow:inset 0 0 0 3px #ff9a2e,0 5px 0 rgba(42,29,18,.18);transform:translateY(-3px)}
+.cpmap li.cur b{color:#ff7a1a}
+.cpmap li.fell{background:#f6d3cd;box-shadow:inset 0 0 0 3px #e8413a}
+.cpmap li.lock{opacity:.55}
+.cpmap li.boss{box-shadow:inset 0 0 0 2px #e6b33a}
+.cpmap li.boss b::after{content:' ♛';color:#d99a12;font-size:18px}
+.cpmap li.boss.cur{box-shadow:inset 0 0 0 3px #ffb02e,0 0 0 4px rgba(255,197,49,.35),0 5px 0 rgba(42,29,18,.18)}
+.cpfoe{background:linear-gradient(160deg,#2f2238,#1b1420);color:#fff;border-radius:18px;padding:16px 20px;margin:6px 0 14px;box-shadow:0 5px 0 rgba(42,29,18,.3)}
+.cpfoe small{font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#ffc531}
+.cpfoe h3{font:30px/1.1 'Lilita One',sans-serif;font-weight:400;margin:4px 0 4px}
+.cpfoe .crown{color:#ffc531}
+.cpfoe p{margin:0 0 8px;opacity:.85;font-weight:700}
+.cpfoe ul{list-style:none;padding:0;margin:0;font-size:13.5px;font-weight:700;opacity:.9}
+.cpfoe ul b{color:#ffc531;margin-right:4px}
+.cpiq{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cpiq span{font-size:12px;font-weight:800;background:rgba(255,255,255,.1);border-radius:999px;padding:3px 10px}
+.cpiq span:empty{display:none}
+.cpbuild{font-size:14px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.cpbuild b{color:var(--ink)}
+#camp.won .cpmap li{background:#ffe9a8}
 .coins{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:var(--banana);font-weight:800;border-radius:999px;padding:3px 14px 3px 5px;font-size:15px}
 .coins i{width:22px;height:22px;border-radius:50%;background:var(--banana);box-shadow:inset 0 -3px 0 #d9a400;display:grid;place-items:center;font-style:normal;color:var(--ink);font-size:12px}
 .mainbtns{display:grid;gap:10px;margin-top:18px}
@@ -223,6 +256,7 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
   <span class="coins"><i>c</i>∞ coins</span>
   <div class="mainbtns">
     <button class="go" id="mPlay">Play</button>
+    <button class="campb" id="mCamp">Campaign <small>10 islands · boss fights</small></button>
     <button id="mOnline">Play online</button>
     <button id="mPractice">Practice</button>
     <button id="mShop">Shop</button>
@@ -366,6 +400,15 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
   </div>
   <p class="note" id="onMsg" role="status"></p>
   <div class="row"><button id="onBack">Back</button></div>
+</div></div>
+
+<div id="camp" class="overlay" hidden><div class="panel wide campp">
+  <div class="cphead"><h2>Grand Line voyage</h2><span class="cplives" id="cpLives"></span></div>
+  <p id="cpLede" class="lede"></p>
+  <ol id="cpMap" class="cpmap"></ol>
+  <div id="cpFoe" class="cpfoe"></div>
+  <div class="cpbuild"><b>Your build</b> <span id="cpBuild"></span></div>
+  <div class="row"><button class="go" id="cpGo">Set sail</button><button id="cpNew">Start over</button><button id="cpBack">Main menu</button></div>
 </div></div>
 
 <div id="over" class="overlay" hidden><div class="panel">
@@ -1262,7 +1305,7 @@ function recompute(p){const s={pct:10,kb:7,speed:30,minSpeed:14,grav:12,ammo:2,r
  const hid=heldId(p);if(p.heldId!==hid){p.heldId=hid;if(p.held)p.hand.remove(p.held);p.held=heldMesh(hid);p.held.position.set(0,0.12,0.08);p.heldBase=p.held.scale.x;p.hand.add(p.held)}}
 function resetPlayer(p,x,z){recompute(p);const gh=groundH(x,z);
  Object.assign(p,{x,z,y:gh>-1e8?gh:0,vx:0,vz:0,vy:0,kx:0,kz:0,pct:0,alive:true,ghost:false,koT:0,mcd:0,ecd:0,bonkCd:0,bonkT:0,spawnT:0.3,slipT:0,poisonN:0,poisonT:0,dashT:0,rollT:0,rushT:0,rushC:0,cannonT:0,ninjaT:0,invisT:0,cloak:false,frozenT:0,hookLand:false,
-  balloonT:0,balloons:p.s.balloon,fuel:1.5,fuelIdle:1,jetOn:false,jetSnd:0,jumpsLeft:p.s.jumps-1,charging:false,charge:0,ammo:p.s.ammo,reloadT:0,respawnT:0,fx:-x,fz:-z,dx:0,dz:1,flash:0,squash:0,throwA:0,queue:[],hist:[],histT:0,popped:false,lastHit:null,pound:false,gcd:0,ucd:8,g5T:0,gatT:0,gatK:0,burnT:0,burnBy:null,mirCd:0,kiloT:0,noroT:0,sadT:0,grabT:0,waxT:0,stillT:0,swT:0,swDur:0.3,swK:0,swS:1,swCd:0,swN:0,comboT:0,buf:0,hHold:false,holdT:0,blockT:0,guardCd:0,stunT:0,stagT:0,sealT:0,inkT:0,swim:false,swimT:0,downed:false,lastDmgT:-9,hkcd:4,cqT:0,sq:0,sqR:0,phT:0,yasT:0,phK:0,pullT:0,hg:100,hgT:-9,gk:0,opc:0,opMk:null,rpT:0,rp:null,tl:[],sl:[],pc:0});
+  balloonT:0,balloons:p.s.balloon,fuel:1.5,fuelIdle:1,jetOn:false,jetSnd:0,jumpsLeft:p.s.jumps-1,charging:false,charge:0,ammo:p.s.ammo,reloadT:0,respawnT:0,fx:-x,fz:-z,dx:0,dz:1,flash:0,squash:0,throwA:0,queue:[],hist:[],histT:0,popped:false,lastHit:null,pound:false,gcd:0,ucd:8,g5T:0,gatT:0,gatK:0,burnT:0,burnBy:null,bleedT:0,bleedBy:null,mirCd:0,kiloT:0,noroT:0,sadT:0,grabT:0,waxT:0,stillT:0,swT:0,swDur:0.3,swK:0,swS:1,swCd:0,swN:0,comboT:0,buf:0,hHold:false,holdT:0,blockT:0,guardCd:0,stunT:0,stagT:0,sealT:0,inkT:0,swim:false,swimT:0,downed:false,lastDmgT:-9,hkcd:4,cqT:0,sq:0,sqR:0,phT:0,yasT:0,phK:0,pullT:0,hg:100,hgT:-9,gk:0,opc:0,opMk:null,rpT:0,rp:null,tl:[],sl:[],pc:0});
  p.plank=false;p.plankM.visible=false;p.root.visible=true;p.rig.rotation.set(0,0,0);p.rig.position.set(0,0,0);resetRig(p);p.ice.visible=p.barrel.visible=p.balloon.visible=false;if(p.gm)p.gm.visible=false}
 // Cards that don't stack (a second copy would only repeat the downside) are offered once.
 const ONECOPY=new Set(['sticky','vine','ghost','rang','glider','peels']);
@@ -1332,8 +1375,13 @@ Object.assign(GW,{
  yoru:{gold:1,icon:'🗡️',name:'Yoru',blade:1,up:'Black blade. Heavy swings fire a flying slash',dmg:[11,11,16],heavy:30,kb:[3,3,13],hkb:18,reach:3.3,arc:0.95,rate:1.05,slash:1},
  santo:{gold:1,icon:'⚔️',name:'Three-sword style',blade:1,up:'Fast swords that leave slash trails; every combo ends in a tornado. Shift becomes Oni Giri: hold to charge, release to dash through rivals',dmg:[9,9,12],heavy:28,kb:[2.5,2.5,10],hkb:16,reach:3.0,arc:1.1,rate:1.3,tornado:1},
  clima:{gold:1,icon:'⚡',name:'Clima-Tact',ranged:1,up:'Shoots thunder balls that leave a lightning cloud. Hold block for a mirage decoy',ammo:2,reload:1.8,speed:26,grav:10,dmg:8,kb:5,size:0.22,thunder:1,mirage:1},
+ bisento:{gold:1,icon:'🔱',name:'Bisento',up:'Huge-reach polearm. Heavy swings send a shockwave rolling across the deck',dmg:[13,13,19],heavy:34,kb:[4,4,15],hkb:20,reach:4.0,arc:1.15,rate:0.8,quake:1},
+ saw:{gold:1,icon:'🦈',name:'Shark Saw',blade:1,up:'Jagged blade. Every hit makes them bleed for 3 s, which also stops them healing',dmg:[10,10,15],heavy:28,kb:[3,3,12],hkb:16,reach:3.1,arc:1.0,rate:1.15,bleed:1},
+ cannon:{gold:1,icon:'💣',name:'Hand cannon',ranged:1,up:'Fires a cannonball that explodes where it lands',down:'Slow 2.6 s reload',ammo:1,reload:2.6,speed:42,grav:9,dmg:26,kb:14,size:0.28,boom:3.2},
  haki:{gold:1,icon:'✊',name:'Armament Haki',haki:1,up:'Take 40% less damage. Your hits cut through slippery, waxy and heavy fruits'}});
-fruitNames();const GOLDF=Object.keys(GF).filter(k=>GF[k].gold),GOLDW=['yoru','santo','conq','obs'];
+fruitNames();const GOLDF=Object.keys(GF).filter(k=>GF[k].gold),GOLDW=['yoru','santo','clima','bisento','saw','cannon','conq','obs'];
+// Cards for legendary fruits, only offered to whoever knocks out a rival holding one
+const GCLAIM=GOLDF.map(k=>({id:k,type:'Fruit',r:3,rn:'Legendary fruit',rc:'#ffc21a',name:GF[k].name,up:GF[k].jp+'. '+GF[k].up,down:GF[k].down||''}));
 // Legendary haki, used with R.
 const GHAKI={conq:{name:'Conqueror’s Haki',icon:'👑',cd:22,up:'R: a wave of pure willpower stuns every rival within 10 m for 2.5 s'},
  obs:{name:'Observation Haki',icon:'👁️',cd:30,up:'R, any time (even stunned): time goes back 3 seconds. Rivals are locked into replaying their last 3 seconds while you move freely, and your health rewinds too'}};
@@ -1343,7 +1391,7 @@ const GCARD={gfruit:{id:'gfruit',type:'Gold',r:3,rn:'GOLD',rc:'#ffc21a',name:'Go
 GPOOL.push(GCARD.gfruit,GCARD.gweapon);
 const goldW=p=>GOLDW.filter(k=>GHAKI[k]?p.hk!==k:k!==p.weapon);
 let glForce=null;const GQ=[];
-const cardPool=()=>GL()?GPOOL:POOL;
+const cardPool=()=>GL()?[...GPOOL,...GCLAIM]:POOL;
 function glCanTake(p,c){if(c.type==='Gold')return c.id==='gfruit'?true:goldW(p).length>0;if(c.type==='Ability')return p.abil.length<MAXAB&&p.abil.filter(x=>x===c.id).length<2;if(c.type==='Weapon')return c.id!==p.weapon;if(c.type==='Fruit')return c.id!==p.fruit;if(c.type==='Haki')return!p.haki;return false}
 function glTake(p,c){if(c.type==='Gold'){const res=glForce||(c.id==='gfruit'?pickR(GOLDF.filter(k=>k!==p.fruit)):pickR(goldW(p)));glForce=null;p.lastGold=res;
  if(c.id==='gfruit')p.fruit=res;else if(GHAKI[res])p.hk=res;else if(res==='haki')p.haki=true;else p.weapon=res;recompute(p);p.ammo=p.s.ammo;GQ.push({p,kind:c.id,id:res});return}
@@ -1355,10 +1403,10 @@ function glOffers(p,n){const out=[];let guard=0;
  const gc=Math.min(0.25,0.05+0.025*Math.max(0,round-1));for(let i=0;i<out.length;i++)if(Math.random()<gc){const k=Math.random()<0.6?'gfruit':'gweapon';if(glCanTake(p,GCARD[k])){out[i]=GCARD[k];break}}
  if(!out.some(c=>c.type==='Fruit'||c.id==='gfruit')){const fr=pickR(GPOOL.filter(c=>c.type==='Fruit'&&glCanTake(p,c)));if(fr){let i=out.length-1;while(i>0&&out[i].type==='Gold')i--;if(out.length<n)out.push(fr);else out[i]=fr}}
  return out.sort((a,b)=>a.r-b.r)}
-function glStats(p,s){s.hpMax=100;s.dmg=1;s.rate=1;s.regen=0;s.steal=0;s.sea=0;s.move*=1.1;s.kb=0;
+function glStats(p,s){s.hpMax=100+(p.hpBonus||0);s.dmg=1;s.rate=1;s.regen=0;s.steal=0;s.sea=0;s.move*=1.1;s.kb=0;
  for(const a of p.abil)switch(a){case'speed':s.move*=1.12;break;case'swing':s.rate*=1.15;break;case'hp':s.hpMax+=25;break;case'dmg':s.dmg*=1.15;break;case'regen':s.regen+=4;break;case'steal':s.steal+=0.2;break;case'tough':s.kbTake*=0.75;break;case'djump':s.jumps++;break;case'sea':s.sea++;break}
  const W=GW[p.weapon]||GW.banana;s.W=W;s.chargeT=0.85/s.rate;s.eCdF=p.fruit&&GF[p.fruit]?GF[p.fruit].cd:0;s.uCd=p.fruit&&GF[p.fruit]&&GF[p.fruit].ucd||0;s.scale0=s.scale;if(p.fruit==='gomu')s.reachX=1.4;if(p.fruit==='bane')s.jump*=1.45;if(p.fruit==='ito')s.jumps++;
- if(W.ranged){Object.assign(s,{ammo:W.ammo,reload:W.reload/s.rate,speed:W.speed,minSpeed:W.speed*0.85,grav:W.grav,pct:W.dmg*s.dmg,kb:W.kb,size:W.size,lead:W.lead||0,splat:W.splat||0,chargeT:0.12,life:2});s.reach=Math.min(W.speed*0.85,W.lead?30:20)}
+ if(W.ranged){Object.assign(s,{ammo:W.ammo,reload:W.reload/s.rate,speed:W.speed,minSpeed:W.speed*0.85,grav:W.grav,pct:W.dmg*s.dmg,kb:W.kb,size:W.size,lead:W.lead||0,splat:W.splat||0,boom:W.boom||0,chargeT:0.12,life:2});s.reach=Math.min(W.speed*0.85,W.lead?30:20)}
  else{s.ammo=1;s.reload=0;s.reach=W.reach}}
 function glFace(p){const fl=Math.hypot(p.fx,p.fz)||1;return[p.fx/fl,p.fz/fl]}
 // A swing: light swings run a 3-hit combo, a heavy swing is the charged hold.
@@ -1374,10 +1422,16 @@ function glHit(p,heavy,n,c){if(p.s.W&&(p.s.W.blade||p.weapon==='yoru')&&!(heavy&
  {const h=handPos(p);if(W.slash&&heavy){const y0=p.y+1.1*sc,a=p.aimPt;let ax=fx,ay=0,az=fz;if(a){const dx=a[0]-h.x,dy=a[1]-y0,dz=a[2]-h.z,L=Math.hypot(dx,dy,dz)||1;if((dx*fx+dz*fz)/L>0.25){ax=dx/L;ay=Math.max(-0.5,Math.min(0.7,dy/L));az=dz/L}}spawnProj({owner:p,team:p.team,slash:1,pierce:1,x:h.x,y:y0,z:h.z,vx:ax*34,vz:az*34,vy:ay*34,grav:0,size:0.9,pct:22*p.s.dmg,kb:14,life:0.85})}
   if(W.tornado&&!heavy&&n===2)spawnProj({owner:p,team:p.team,tornado:1,pierce:1,x:p.x+fx,y:p.y+1.15,z:p.z+fz,vx:fx*17,vz:fz*17,vy:0,grav:0,size:0.95,pct:12*p.s.dmg,kb:15,life:1.0})}
  for(let i=0;i<5;i++){const a=(i-2)*0.32*p.swS,cx=fx*Math.cos(a)-fz*Math.sin(a),cz=fz*Math.cos(a)+fx*Math.sin(a);puff(p.x+cx*reach*0.8,p.y+1.0*sc,p.z+cz*reach*0.8,heavy?0xfff3b0:0xffffff,1,1.5,heavy?0.2:0.13,0.22,0)}
- let any=false;
+ let any=false;const hitS=new Set();
  for(const q of players){if(!q.alive||q.ghost||q===p||q.team===p.team)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);
-  if(d>reach+0.45*q.s.scale||Math.abs(q.y-p.y)>1.9*sc)continue;if(d>0.35&&(dx*fx+dz*fz)/d<ca)continue;if(losBlocked(p.x,p.y+1,p.z,q.x,q.y+1,q.z))continue;any=true;glStrike(p,q,dmg,kb,heavy,dx||fx,dz||fz)}
+  if(d>reach+0.45*q.s.scale||Math.abs(q.y-p.y)>1.9*sc)continue;if(d>0.35&&(dx*fx+dz*fz)/d<ca)continue;if(losBlocked(p.x,p.y+1,p.z,q.x,q.y+1,q.z))continue;any=true;hitS.add(q);const p0=q.pct;glStrike(p,q,dmg,kb,heavy,dx||fx,dz||fz);if(W.bleed&&q.pct>p0+0.5){q.bleedT=3;q.bleedBy=p}}
+ if(W.quake&&heavy)glBisentoWave(p,fx,fz,sc,c,hitS);
  if(any){shake=Math.min(1,shake+(heavy?0.3:0.1));if(heavy)slow=Math.max(slow,0.08)}}
+// Bisento heavy: a shockwave rolls out ahead and knocks back everyone it reaches.
+function glBisentoWave(p,fx,fz,sc,c,skip){const cx=p.x+fx*3.4*sc,cz=p.z+fz*3.4*sc,f=floorY(cx,cz,p.y+1.2),y=f>-1e8?f:p.y,R=(3.2+1.2*c)*sc;
+ ringFx(cx,y+0.1,cz,R,0xfff0c0);ringFx(cx,y+0.1,cz,R*0.6,0xffc531);for(let i=0;i<10;i++){const a=i/10*6.283;puff(cx+Math.cos(a)*R*0.7,y+0.3,cz+Math.sin(a)*R*0.7,0xd8c39a,2,3,0.22,0.5,2)}
+ if(f>-1e8)glSmashAt(cx,cz,R*0.6,fx,fz,f);sfx('boom');shake=Math.min(1,shake+0.25);
+ for(const q of players){if(!q.alive||q.ghost||q.team===p.team||skip.has(q))continue;const dx=q.x-cx,dz=q.z-cz,d=Math.hypot(dx,dz);if(d>R+0.4||Math.abs(q.y-y)>2)continue;hurt(q,(10+8*c)*p.s.dmg,12+6*c,d>0.3?dx/d:fx,d>0.3?dz/d:fz,p,{up:5})}}
 function glStrike(p,q,dmg,kb,heavy,dx,dz){if(q.decoy){popDecoy(q,p);return}
  if(q.blockT>0){const [qx,qz]=glFace(q),d=Math.hypot(dx,dz)||1;if((-dx*qx-dz*qz)/d>0.15){
   if(q.blockT<0.35&&!heavy){p.stunT=0.9;p.charging=false;p.swCd=Math.max(p.swCd,0.9);q.hitN=(q.hitN||0)+1;if(q.human)hitA=1;sfx('parry');ringFx(q.x,q.y+1,q.z,1.3,0xffffff);
@@ -1452,9 +1506,10 @@ function glThink(b,dt,out,tgt,td,grounded){const ai=b.ai,s=b.s,W=s.W;let mx=0,mz
   else if(f==='kilo')go=(!grounded&&td<3.5&&b.y>tgt.y+1)||(grounded&&td<3&&threat);else if(f==='noro')go=td<16;else if(f==='bomu')go=td<2.8;
   else if(f==='horo')go=td<18;else if(f==='suke')go=td>4&&td<12;else if(f==='hana')go=td>2.5&&td<14;else if(f==='doru')go=(W.ranged||o.ranged)&&td>6;
   else if(f==='gomu')go=b.g5T>0?td<15:td>2&&td<16&&!blockedShot(b,tgt);else if(f==='mera')go=td<18&&!blockedShot(b,tgt);else if(f==='goro')go=td<20;else if(f==='gura')go=td<20;else if(f==='ope')go=grounded&&td>5&&td<17;else if(NFB[f])go=NFB[f].e(b,tgt,td,grounded);
-  if(go&&Math.random()<dt*2.5/(ai.slow||1)){out.e=true;out.mt=[tgt.x,tgt.y,tgt.z]}
-  if(GF[f].gold&&b.ucd<=0){const u=f==='gomu'?td<9:f==='mera'?td<15:f==='goro'?td<20:f==='ope'?td<8:f==='gura'?td<14:NFB[f]?NFB[f].q(b,tgt,td):false;if(u&&Math.random()<dt*1.5){out.item=true;out.mt=[tgt.x+tgt.vx*0.5,tgt.y,tgt.z+tgt.vz*0.5]}}}
- if(grounded&&Math.random()<dt*0.15)out.jump=true;
+  if(go&&Math.random()<dt*2.5*glFin(b,tgt)/(ai.slow||1)){out.e=true;out.mt=[tgt.x,tgt.y,tgt.z]}
+  if(GF[f].gold&&b.ucd<=0){const u=f==='gomu'?td<9:f==='mera'?td<15:f==='goro'?td<20:f==='ope'?td<8:f==='gura'?td<14:NFB[f]?NFB[f].q(b,tgt,td):false;if(u&&Math.random()<dt*1.5*glFin(b,tgt)){out.item=true;out.mt=[tgt.x+tgt.vx*0.5,tgt.y,tgt.z+tgt.vz*0.5]}}}
+ if(ai.iq){const r=glSmart(b,dt,out,tgt,td,dx,dz,grounded,st);mx+=r[0];mz+=r[1]}
+ if(grounded&&Math.random()<dt*(ai.iq>=2?0.05:0.15))out.jump=true;
  return[mx,mz]}
 function glHeld(p){const hid=heldId(p);if(p.heldId!==hid){p.heldId=hid;if(p.held)p.hand.remove(p.held);p.held=heldMesh(hid);p.held.position.set(0,0.12,0.08);p.heldBase=p.held.scale.x;p.hand.add(p.held)}}
 // Weapons point along +z from the fist, tilted up a little.
@@ -1467,6 +1522,12 @@ function glWeaponMesh(id){const g=new T.Group(),w=new T.Group();w.rotation.x=-0.
   const sg=new T.ConeGeometry(0.045,0.13,5);for(let i=0;i<5;i++)for(let k=0;k<6;k++){const a=k/6*6.283+i*0.5,r=0.1+i*0.017,o=new T.Mesh(sg,mat(0x9a9a9a));o.position.set(Math.cos(a)*r,Math.sin(a)*r,0.35+i*0.2);o.rotation.set(Math.sin(a)*R,0,-Math.cos(a)*R);o.lookAt(Math.cos(a)*5,Math.sin(a)*5,0.35+i*0.2);o.rotateX(R);w.add(o)}}
  else if(id==='seastone'){add(new T.CylinderGeometry(0.05,0.05,0.3,6),grip,0,0,0.02,R);add(new T.CylinderGeometry(0.13,0.08,0.95,7),mat(0x5f7d8c,{flatShading:true}),0,0,0.66,R);
   for(const z of[0.38,0.66,0.94])add(new T.TorusGeometry(0.12,0.025,5,12),mat(0x9fe6ff,{emissive:0x2a6a88,emissiveIntensity:0.8}),0,0,z,0)}
+ else if(id==='bisento'){add(new T.CylinderGeometry(0.04,0.045,2.1,7),darkWood,0,0,0.75,R);add(new T.CylinderGeometry(0.065,0.065,0.1,8),mat(0xd9a520),0,0,1.8,R);
+  const bl=add(new T.BoxGeometry(0.035,0.26,0.62),steel,0,0.06,2.1);bl.rotation.x=-0.18;const tip=add(new T.ConeGeometry(0.13,0.3,4),steel,0,0.12,2.45,R);tip.scale.set(0.3,1,1)}
+ else if(id==='saw'){add(new T.CylinderGeometry(0.05,0.05,0.28,6),mat(0x1e4a5a),0,0,0.02,R);add(new T.BoxGeometry(0.06,0.2,0.08),mat(0xd9a520),0,0,0.18);const sm=mat(0x8fb6c4,{emissive:0x1a3a48,emissiveIntensity:0.5,flatShading:true});
+  add(new T.BoxGeometry(0.04,0.2,1.05),sm,0,0.03,0.75);const tg=new T.ConeGeometry(0.045,0.11,4);for(let i=0;i<9;i++){const t=new T.Mesh(tg,sm);t.position.set(0,0.16,0.3+i*0.11);t.castShadow=true;w.add(t)}}
+ else if(id==='cannon'){const iron=mat(0x2a2a30,{flatShading:true}),gold=mat(0xd9a520);add(new T.BoxGeometry(0.1,0.12,0.36),darkWood,0,-0.06,0.0);add(new T.CylinderGeometry(0.11,0.15,0.85,10),iron,0,0.04,0.48,R);
+  for(const z of[0.14,0.5,0.86])add(new T.TorusGeometry(0.14,0.025,5,12),gold,0,0.04,z,0);add(new T.SphereGeometry(0.06,8,6),gold,0,0.16,0.06)}
  else if(id==='yoru'){add(new T.CylinderGeometry(0.05,0.05,0.34,6),mat(0x7a1020),0,0,0.04,R);add(new T.BoxGeometry(0.22,0.04,0.06),mat(0xd9a520),0,0,0.22);for(let i=0;i<5;i++)add(new T.BoxGeometry(0.04,0.12,0.3),mat(0x101014,{emissive:0x2a1048,emissiveIntensity:0.8}),0,0.012*i*i,0.4+i*0.28,-0.07*i)}
  else if(id==='santo'||id==='katanaL'||id==='katanaM'){const gc=id==='santo'?0x2a2a2e:id==='katanaL'?0x8a1020:0xf0f0f0;add(new T.CylinderGeometry(0.04,0.04,0.26,6),mat(gc),0,0,0.02,R);add(new T.CylinderGeometry(0.075,0.075,0.025,10),mat(0xd9a520),0,0,0.17,R);for(let i=0;i<4;i++){const b=add(new T.BoxGeometry(0.03,0.09,0.3),steel,0,0.01*i*i,0.33+i*0.28);b.rotation.x=-0.06*i}}
  else if(id==='clima'){for(let i=0;i<3;i++)add(new T.CylinderGeometry(0.045,0.045,0.42,8),mat([0x3f8cff,0xff5a1a,0x9fd0ff][i]),0,0,0.1+i*0.42,R);for(const z of[0.31,0.73])add(new T.SphereGeometry(0.07,8,6),mat(0xd9a520),0,0,z)}
@@ -1602,7 +1663,8 @@ function nfWorld(dt){const host=NET.role!=='guest';shamMarkTick();
 function oceanBridges(L){for(let i=0;i<2;i++){const B=L[i];if(B&&!B.gone){OCEAN_U.uB.value[i].set(B.ax,B.az,B.ux,B.uz);OCEAN_U.uB2.value[i].set(B.L,B.w+0.6,1,0)}else OCEAN_U.uB2.value[i].z=0}}
 // Bots see a devil fruit power coming and (sometimes) raise their haki guard in time.
 function nfWarn(p,ux,uz,range,win){if(NET.role==='guest'||!GL())return;for(const q of players){if(q===p||q.human||q.decoy||!q.alive||q.ghost||q.team===p.team||!q.ai)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>range||d<0.5)continue;if(ux!=null&&(dx*ux+dz*uz)/d<0.6)continue;
- const ai=q.ai;if((q.hg??100)<25||q.sealT>0||Math.random()>Math.min(0.85,(ai.block||0.5)*1.1))continue;if(Math.random()<0.35*(ai.slow||1))q.queue.push({t:rand(0.05,0.18),f:()=>{if(!q.alive||(q.hg??100)<25)return;ai.blkT=Math.max(ai.blkT||0,win*rand(0.8,1.2));ai.blkFrom=p}});else{ai.blkT=Math.max(ai.blkT||0,win*rand(0.8,1.2));ai.blkFrom=p}}}
+ const ai=q.ai;if((ai.iq||0)>=2&&q.mcd<=0&&q.weapon!=='santo'&&Math.random()<0.4){ai.dodge=rand(0.04,0.12);ai.dodgeS=Math.random()<0.5?1:-1;continue}
+ if((q.hg??100)<25||q.sealT>0||Math.random()>Math.min(0.85,(ai.block||0.5)*1.1))continue;if(Math.random()<0.35*(ai.slow||1))q.queue.push({t:rand(0.05,0.18),f:()=>{if(!q.alive||(q.hg??100)<25)return;ai.blkT=Math.max(ai.blkT||0,win*rand(0.8,1.2));ai.blkFrom=p}});else{ai.blkT=Math.max(ai.blkT||0,win*rand(0.8,1.2));ai.blkFrom=p}}}
 function nfThreat(b,dt){const ai=b.ai;if(!GL()||(ai.blkT||0)>0||(b.hg??100)<25||b.sealT>0)return;for(const q of players){if(q===b||!q.alive||q.ghost||q.team===b.team||!fruitOn(q))continue;const dx=b.x-q.x,dz=b.z-q.z,d=Math.hypot(dx,dz);if(d>22||d<0.5)continue;const [fx,fz]=glFace(q);if((dx*fx+dz*fz)/d<0.6&&!(q.sq>0||q.gk>0))continue;
   const c=q.pc>0.4||q.qc>0.5||q.sq>1.1||q.gk>0.8||q.yasT>0||q.opc>0.2;if(c&&Math.random()<dt*3*(ai.block||0.5)/(ai.slow||1)){ai.blkT=rand(0.6,1.1);ai.blkFrom=q;return}
   // a ready power pointed right at me: sometimes guard early, since lightning and light-speed kicks are too fast to react to
@@ -1746,6 +1808,7 @@ function glGold(p,dt){if(noCd&&practice&&p.human){p.ecd=Math.min(p.ecd,0);p.ucd=
    for(const q of players){if(!q.alive||q.ghost||q.team===p.team)continue;const dx=q.x-h.x,dz=q.z-h.z,along=dx*fx+dz*fz,side=Math.abs(-dx*fz+dz*fx);
     if(along<0.2||along>R+0.5||side>(last?2.2:1.7)||Math.abs(q.y+1-h.y)>3)continue;
     if(last){const gp=p.gatPow??0.5;hurt(q,(12+10*gp)*p.s.dmg,22+10*gp,fx,fz,p,{up:6,nob:1});q.blockT=0}else if(!(p.gatHit.get(q)>time)){p.gatHit.set(q,time+0.11);hurt(q,3*p.s.dmg,3,fx,fz,p)}}}}
+ if(p.bleedT>0){p.bleedT-=dt;if(NET.role!=='guest'){p.pct+=3*dt;p.lastDmgT=time;if(p.bleedBy)p.lastHit={by:p.bleedBy,x:p.x,z:p.z,t:time,knock:0}}if(Math.random()<dt*10)puff(p.x+rand(-0.3,0.3),p.y+rand(0.4,1.4),p.z+rand(-0.3,0.3),0xc0182a,1,0.4,0.1,0.4,4)}
  if(p.burnT>0){p.burnT-=dt;if(NET.role!=='guest'){p.pct+=3.5*dt;p.lastDmgT=time;if(p.burnBy)p.lastHit={by:p.burnBy,x:p.x,z:p.z,t:time,knock:0}}if(Math.random()<dt*14)puff(p.x+rand(-0.3,0.3),p.y+rand(0.2,1.5),p.z+rand(-0.3,0.3),Math.random()<0.5?0xff7a1a:0xffd04a,1,0.5,0.14,0.4,2)}}
 const fistM=new Map();let ownArmT=0;function glArmCol(p){return p.g5T>0?0xf4f1ea:(p.bodyM?p.bodyM.color.getHex():TEAMC[p.team])}
 // A rubber arm shoots from the shoulder to the target and snaps back.
@@ -2079,10 +2142,10 @@ const human=()=>players.find(p=>p.human);
 const inGame=()=>state==='play'||state==='countdown'||state==='roundEnd';
 const fighters=()=>players.filter(p=>!p.decoy);
 const NAMES=[['You',1],['Pip',0],['Bongo',2],['Kiki',3]];
-function roster(m){const pos=MAP.roster(m);if(NET.role==='host')return netRoster(m,pos);const mk=(i,team,human)=>({name:NAMES[i][0],hat:NAMES[i][1],team,human,cos:human?{...wardrobe.eq}:botCos(),sx:pos[i][0],sz:pos[i][1]});
+function roster(m){if(campFight&&!NET.role)return campRoster();const pos=MAP.roster(m);if(NET.role==='host')return netRoster(m,pos);const mk=(i,team,human)=>({name:NAMES[i][0],hat:NAMES[i][1],team,human,cos:human?{...wardrobe.eq}:botCos(),sx:pos[i][0],sz:pos[i][1]});
  if(m==='1v1')return[mk(0,0,1),mk(1,1)];if(m==='2v2')return[mk(0,0,1),{...mk(1,0),name:'Moss',hat:3},{...mk(2,1),name:'Pip',hat:0},mk(3,1)];
  if(m==='practice')return[mk(0,0,1),mk(1,1),mk(2,1)];return[mk(0,0,1),mk(1,1),mk(2,2),mk(3,3)]}
-const teamName=t=>NET.role?netTeamName(t):mode==='2v2'?(t===0?(game==='repair'?'Your crew':'Your team'):(game==='repair'?'Bot crew':'Bot team')):(players.find(p=>p.team===t&&!p.decoy)||{name:'?'}).name;
+const teamName=t=>campFight&&!NET.role&&t===1?campFoeName():NET.role?netTeamName(t):mode==='2v2'?(t===0?(game==='repair'?'Your crew':'Your team'):(game==='repair'?'Bot crew':'Bot team')):(players.find(p=>p.team===t&&!p.decoy)||{name:'?'}).name;
 const faceYaw=(x,z)=>Math.atan2(x,z);
 
 function clearWorld(){nfClear();for(const k of pickups)if(k.m)scene.remove(k.m);pickups=[];projs.forEach(removeProj);projs=[];zones.forEach(z=>scene.remove(z.g));zones=[];peels.forEach(p=>scene.remove(p.m));peels=[];
@@ -2090,20 +2153,98 @@ function clearWorld(){nfClear();for(const k of pickups)if(k.m)scene.remove(k.m);
  for(const d of players.filter(p=>p.decoy)){scene.remove(d.root);d.tag.remove()}players=players.filter(p=>!p.decoy)}
 function removePlayers(){players.forEach(p=>{scene.remove(p.root);if(p.gm)scene.remove(p.gm);p.tag.remove()});players=[]}
 let pracGame='brawl',noCd=false,simT=0;
+/* ---------- Campaign: a voyage of 10 fights against tougher, smarter crews ---------- */
+const CAMP_SAVE='bananaslama.campaign.v1';
+// Bot brains by tier: aim wobble, guard chance, reaction time, aim lead, and iq (which tactics they know)
+const CT=[
+ {n:'Rookie',err:1.8,block:0.2,react:1.8,lead:0.5,iq:0},
+ {n:'Scrapper',err:1.35,block:0.35,react:1.35,lead:0.7,iq:0},
+ {n:'Seasoned',err:1.0,block:0.5,react:1.0,lead:0.9,iq:1},
+ {n:'Veteran',err:0.75,block:0.65,react:0.8,lead:1.0,iq:2},
+ {n:'Elite',err:0.55,block:0.78,react:0.62,lead:1.1,iq:3},
+ {n:'Legendary',err:0.4,block:0.88,react:0.5,lead:1.2,iq:3}];
+const CAMP=[
+ {isle:'Driftwood Cove',name:'Pip the Deckhand',sub:'A nervous rookie with a banana club. Warm up here.',tier:0,foes:[{name:'Pip',w:'banana',hp:-20,cos:{hat:'party'}}]},
+ {isle:'Barnacle Bay',name:'Corporal Clank',sub:'A navy swordsman with quick cutlass swings.',tier:1,foes:[{name:'Clank',w:'cutlass',ab:['speed'],cos:{hat:'top',face:'stache'}}]},
+ {isle:'Fort Coral',name:'Bolo the Sharpshooter',sub:'Keeps his distance and shoots. Close the gap.',tier:1,foes:[{name:'Bolo',w:'flint',ab:['speed','swing'],cos:{hat:'cowboy',face:'shades'}}]},
+ {isle:'Mango Isle',name:'Mimi of the Bloom',sub:'Ate the Flower-Flower Fruit. Arms sprout from the deck.',tier:2,foes:[{name:'Mimi',w:'cutlass',f:'hana',ab:['hp','regen'],cos:{hat:'flower',face:'blush'}}]},
+ {isle:'Skullrock',name:'Captain Kanabō',sub:'Boss. Flame-Flame Fruit and a spiked club, tough as iron.',boss:1,tier:2,foes:[{name:'Cpt. Kanabō',w:'kanabo',f:'mera',ab:['hp','dmg','tough'],hp:40,cos:{hat:'viking',face:'patch'}}]},
+ {isle:'Twin Reefs',name:'The Twin Brawlers',sub:'Two at once: a club and a slingshot. Watch your back.',tier:3,foes:[{name:'Rik',w:'kanabo',ab:['speed','dmg'],cos:{hat:'chef'}},{name:'Rok',w:'sling',ab:['speed','swing'],cos:{hat:'chef',face:'clown'}}]},
+ {isle:'Frostmere',name:'Admiral Frost',sub:'Chilly-Chilly Fruit, a seastone club and Armament Haki.',tier:3,foes:[{name:'Adm. Frost',w:'seastone',f:'hie',haki:1,ab:['hp','tough','regen'],hp:25,cos:{hat:'propeller',face:'monocle',fur:'snow'}}]},
+ {isle:'Sandspire',name:'The Surgeon',sub:'Op-Op Fruit, the black blade Yoru and Observation Haki.',tier:4,foes:[{name:'Surgeon',w:'yoru',f:'ope',hk:'obs',ab:['swing','speed','steal'],hp:20,cos:{hat:'top',face:'shades',fur:'cocoa'}}]},
+ {isle:'Thunder Keep',name:'Two Commanders',sub:'Light-speed kicks and lightning, side by side.',tier:4,foes:[{name:'Kizz',w:'cutlass',f:'pika',ab:['speed','dmg'],hp:10,cos:{hat:'top',face:'shades'}},{name:'Volt',w:'clima',f:'goro',ab:['hp','swing'],hp:10,cos:{hat:'viking',face:'stache'}}]},
+ {isle:'The Emperor’s Throne',name:'The Emperor',sub:'Final boss. Tremor-Tremor Fruit, Conqueror’s Haki and a mountain of health.',boss:1,tier:5,foes:[{name:'The Emperor',w:'kanabo',f:'gura',haki:1,hk:'conq',ab:['hp','hp','dmg','tough','regen'],hp:80,cos:{hat:'crown',face:'stache',fur:'golden'}}]}];
+let camp=null,campFight=false;
+function campLoad(){try{const c=JSON.parse(localStorage.getItem(CAMP_SAVE));if(c&&typeof c.stage==='number'&&c.build)return c}catch(e){}return null}
+const campNew=best=>({stage:0,lives:3,build:{weapon:'banana',fruit:null,abil:[],haki:false,hk:null},best:best||0,won:false});
+function campSave(){try{localStorage.setItem(CAMP_SAVE,JSON.stringify(camp))}catch(e){}}
+const campFoeName=()=>{const C=CAMP[Math.min(camp.stage,CAMP.length-1)];return C.foes.length>1?C.name:C.foes[0].name};
+const campBuild=b=>[GW[b.w||b.weapon]&&GW[b.w||b.weapon].name,(b.f||b.fruit)&&GF[b.f||b.fruit]&&GF[b.f||b.fruit].name,b.haki?'Armament Haki':null,b.hk&&GHAKI[b.hk]?GHAKI[b.hk].name:null,...[...new Set(b.ab||b.abil||[])].map(a=>GA[a].name+((b.ab||b.abil).filter(x=>x===a).length>1?' ×2':'')),b.hp>0?'+'+b.hp+' health':null].filter(Boolean).join(' · ');
+function campRoster(){const C=CAMP[camp.stage],two=C.foes.length>1,pos=MAP.roster(two?'2v2':'1v1'),ps=two?[pos[0],pos[2],pos[3]]:pos;
+ return[{name:'You',hat:1,team:0,human:1,cos:{...wardrobe.eq},sx:ps[0][0],sz:ps[0][1]},...C.foes.map((f,i)=>({name:f.name,hat:i,team:1,human:0,cos:{...botCos(),...(f.cos||{})},sx:ps[i+1][0],sz:ps[i+1][1]}))]}
+function campSetup(){const C=CAMP[camp.stage],T=CT[C.tier],b=camp.build;let i=0;
+ for(const p of players){if(p.human)Object.assign(p,{weapon:b.weapon||'banana',fruit:b.fruit||null,abil:[...b.abil],haki:!!b.haki,hk:b.hk||null});
+  else{const f=C.foes[i++]||C.foes[0],a=p.ai;Object.assign(p,{weapon:f.w||'banana',fruit:f.f||null,abil:[...(f.ab||[])],haki:!!f.haki,hk:f.hk||null,hpBonus:f.hp||0});
+   a.err=T.err*rand(0.9,1.1);a.block=T.block;a.slow=T.react;a.react=0.6*T.react;a.lead=T.lead;a.iq=T.iq}
+  recompute(p);p.ammo=p.s.ammo}}
+function campRoundOver(w){state='over';freeMouse();const C=CAMP[camp.stage],me=human();
+ if(w===0&&me){camp.stage++;camp.best=Math.max(camp.best||0,camp.stage);
+  if(camp.stage>=CAMP.length){camp.won=true;camp.build={weapon:me.weapon,fruit:me.fruit,abil:[...me.abil],haki:!!me.haki,hk:me.hk||null};campSave();sfx('win');campPanel('won');return}
+  campSave();round=camp.stage+1;startDraft([me]);const r=draft.rows[0];
+  if(C.boss){const g=glCanTake(me,GCARD.gfruit)?GCARD.gfruit:GCARD.gweapon;if(glCanTake(me,g)&&!r.offers.includes(g)){r.offers.push(g);r.labels.push(cardLabel(me,g))}}
+  $('#dT').textContent='Spoils of '+C.isle;$('#dS').textContent=(C.boss?'Boss beaten! A gold case is on offer. ':'')+'Pick one upgrade to carry into the next fight. Your build stays with you for the whole voyage.';renderDraft();return}
+ if(w>=0)camp.lives--;campSave();sfx('lose');campPanel(camp.lives<=0?'lost':'retry',w<0)}
+function campAfterDraft(){const me=human();if(me)camp.build={weapon:me.weapon,fruit:me.fruit,abil:[...me.abil],haki:!!me.haki,hk:me.hk||null};campSave();campPanel('next')}
+function campPanel(kind,draw){state='over';freeMouse();const st=Math.min(camp.stage,CAMP.length-1),C=CAMP[st],T=CT[C.tier];
+ for(const id of['#menu','#over','#draft','#pause'])$(id).hidden=true;
+ $('#cpLives').innerHTML=[0,1,2].map(i=>`<i class="${i<camp.lives?'':'gone'}">♥</i>`).join('');
+ $('#cpBuild').textContent=campBuild(camp.build)||'Banana club';
+ $('#cpMap').innerHTML=CAMP.map((c,i)=>`<li class="${i<camp.stage?'done':i===camp.stage&&!camp.won&&camp.lives>0?'cur':i===camp.stage&&camp.lives<=0?'fell':'lock'}${c.boss?' boss':''}"><b>${i+1}</b><span>${c.isle}</span></li>`).join('');
+ const L={start:'Sail from island to island and beat every crew. Win a fight to pick an upgrade you keep for the whole voyage. You have three lives.',
+  next:'Upgrade taken. Next up: island '+(st+1)+' of '+CAMP.length+'.',retry:draw?'A draw. Nobody lost a life, so go again.':'You were knocked out and lost a life. Your build is safe: try again.',
+  lost:'Out of lives. The voyage ends at '+C.isle+'. Your best: island '+Math.min(CAMP.length,(camp.best||0)+1)+'.',won:'You beat the Emperor and conquered the Grand Line!'}[kind];
+ $('#cpLede').textContent=L;
+ $('#cpFoe').hidden=kind==='won'||kind==='lost';
+ if(!$('#cpFoe').hidden)$('#cpFoe').innerHTML=`<small>Island ${st+1} · ${C.isle} · ${T.n} crew</small><h3>${C.boss?'<span class="crown">♛</span> ':''}${C.name}</h3><p>${C.sub}</p><ul>${C.foes.map(f=>`<li><b>${f.name}</b> ${campBuild(f)}</li>`).join('')}</ul><div class="cpiq">${['Swings wildly','Keeps away from the edges and punishes your misses','Flanks your guard and dodges powers with dash','Saves its ultimate to finish you off'].slice(0,T.iq+1).map((t,i)=>i===0&&T.iq>0?'':`<span>${t}</span>`).join('')}</div>`;
+ $('#cpGo').hidden=kind==='won'||kind==='lost';$('#cpGo').textContent=kind==='retry'?'Try again':'Set sail';
+ $('#cpNew').textContent=kind==='won'||kind==='lost'?'New voyage':'Start over';$('#cpNew').dataset.sure='';
+ $('#camp').classList.toggle('won',kind==='won');$('#camp').hidden=false;(kind==='won'||kind==='lost'?$('#cpNew'):$('#cpGo')).focus({preventScroll:true})}
+function campOpen(){audioInit();camp=campLoad()||campNew();campPanel(camp.won?'won':camp.lives<=0?'lost':camp.stage===0?'start':'next')}
+function campGo(){if(!camp||camp.won||camp.lives<=0)return;$('#camp').hidden=true;campFight=true;game='grand';startMatch('1v1');lockMouse()}
+
+// Smarter bots (iq 1+): stay off the edges, punish openings, flank a guard, dodge powers, back off to heal.
+function glSmart(b,dt,out,tgt,td,dx,dz,gr,st){const ai=b.ai,W=b.s.W,reach=(W.ranged?1.8:W.reach)*b.s.scale;let mx=0,mz=0;
+ if(gr){const solid=(x,z)=>floorY(x,z,b.y+1)>b.y-1.5;if(!solid(b.x-dx*2.2,b.z-dz*2.2)){const l=solid(b.x-dz*2,b.z+dx*2),r=solid(b.x+dz*2,b.z-dx*2),s=l&&!r?1:r&&!l?-1:st;mx+=(-dz*s+dx*0.7)*1.1;mz+=(dx*s+dz*0.7)*1.1}}
+ const open=tgt.stunT>0.25||tgt.frozenT>0.25||(tgt.swCd>0.2&&!(tgt.swT>0));
+ if(open&&!W.ranged&&td<reach+2.5&&ai.blkT<=0){mx+=dx*0.8;mz+=dz*0.8;if(td<reach+0.3&&b.swCd<=0){if((tgt.stunT>0.7||tgt.frozenT>0.7)&&b.swN===0&&!(ai.hvT>0)){ai.hvT=0.9;out.atk=true;out.md=true}else{out.atk=true;ai.react=0}}}
+ if(ai.iq>=2){
+  if(tgt.blockT>0&&td<reach+2){mx+=-dz*st*1.3;mz+=dx*st*1.3;ai.react=Math.max(ai.react,0.12)}
+  if(ai.dodge>0){ai.dodge-=dt;if(ai.dodge<=0&&b.mcd<=0&&gr){const s=ai.dodgeS||1;mx+=-dz*s*3;mz+=dx*s*3;out.mv=true;out.mt=null}}
+  const hp=1-b.pct/b.s.hpMax,thp=1-tgt.pct/tgt.s.hpMax;
+  if(!(ai.kite>0)&&hp<0.3&&thp>0.35&&(b.s.regen>0||b.fruit==='tori')&&Math.random()<dt*0.6)ai.kite=rand(1.5,2.6);
+  if(ai.kite>0){ai.kite-=dt;mx-=dx*1.6;mz-=dz*1.6;out.atk=false;out.md=false}}
+ return[mx,mz]}
+// iq 3 times its fruit powers: fire into a stun or freeze, finish off the hurt, don't waste it on a raised guard.
+const glFin=(b,q)=>{if((b.ai.iq||0)<3)return 1;const tw=q.stunT>0.3||q.frozenT>0.3;return q.blockT>0&&!tw?0.25:tw||q.pct>q.s.hpMax*0.65?3:0.7};
+
+// Knock out a rival holding a legendary fruit and that fruit is yours to pick after the round.
+function glClaim(p,fk){if(!GF[fk]||!GF[fk].gold)return;const lh=p.lastHit&&time-p.lastHit.t<6?p.lastHit.by:null;if(!lh||lh===p||lh.team===p.team||lh.decoy)return;(lh.claim||(lh.claim=[])).push({f:fk,from:p.name});if(lh.human)toast('You’ll be offered the '+GF[fk].name+' after this round')}
+function glClaimOffers(){if(!draft)return;for(const r of draft.rows)for(const c of r.p.claim||[]){const card=GCLAIM.find(x=>x.id===c.f);if(card&&r.p.fruit!==c.f&&!r.offers.includes(card)){r.offers.push(card);r.labels.push('Legendary fruit · taken from '+c.from)}}for(const p of players)p.claim=null}
 function startMatch(m){if(m==='practice')game=pracGame;if(game==='race')m='ffa';if(game==='repair'&&m==='ffa')m='2v2';
  mode=m;practice=m==='practice';kos=0;clearWorld();removePlayers();setMap(game==='brawl'?brawlMap:game==='grand'?'ships':game==='repair'?'repair':'tree');players=roster(m).map(makePlayer);players.forEach((p,i)=>{p.id=i;if(p.remote)p.netIn=blankIn()});
  {const D=BOTD[botLvl];for(const p of players)if(!p.human){const a=p.ai;a.err*=D.err;a.block=Math.min(0.95,a.block*D.block);a.lead*=D.lead;a.slow=D.react;a.react=0.6*D.react}}
+ if(campFight)campSetup();
  if(!isBr())for(const p of players){p.inv=[null,null,null];p.sel=0;p.patched=0;p.cp=null;p.ai.seq=-1;p.ai.aggro=Math.random()}
  document.body.dataset.game=game;$('#help').textContent=game==='grand'?HELP_GRAND:game==='brawl'?HELP_BRAWL:'WASD move · Space jump · Click throw · 1-3 or wheel pick item · Right-click or E use · Q drop · Shift dash · Esc pause';
  nTeams=m==='ffa'?4:2;scores=Array(nTeams).fill(0);round=0;document.body.classList.remove('inmenu');
- for(const id of['#menu','#setup','#howto','#shop','#over','#draft','#loadout','#catalog','#pause','#online'])$(id).hidden=true;if(NET.role==='host')netStartMsg();startRound()}
+ for(const id of['#menu','#setup','#howto','#shop','#over','#draft','#loadout','#catalog','#pause','#online','#camp'])$(id).hidden=true;if(NET.role==='host')netStartMsg();startRound()}
 const EVENTS=[{name:'Low gravity',grav:0.5},{name:'Windy',wind:1},{name:'Coconut rain',rain:1},{name:'Bouncy bananas',bouncy:2,kb:1.2}];
 function startRound(){round++;glRevealReset();clearWorld();MAP.reset();restoreSmashed();roundT=0;rainT=2;
  EV=NOEV;if(!practice&&round>=2&&Math.random()<0.5){const e=pickR(EVENTS);EV=Object.assign({},NOEV,e);if(e.wind){const a=rand(0,6.283);EV.wind=[Math.sin(a)*4,Math.cos(a)*4];EV.windA=a}}
  players.forEach(p=>resetPlayer(p,p.sx,p.sz));const me=human();yaw=faceYaw(me.x,me.z);pitch=-0.08;for(const p of players){p.fx=-p.x;p.fz=-p.z}
  state='countdown';freezeT=1.6;
  if(!isBr())setupPickups();
- if(practice)banner('Practice','B opens the loadout');else if(game==='race')banner('Race to the top!','Grab ? boxes for items');else if(game==='repair')banner('Patch your ship!','Grab planks from the raft in the middle');else if(GL()&&round===1)banner('Grand Line','Knock out their crew. Overboard costs health; devil fruit users sink');else banner('Round '+round,EV.name?'Surprise: '+EV.name+'!':round===1?'First to '+WIN+' wins':scoreLine());
+ if(practice)banner('Practice','B opens the loadout');else if(game==='race')banner('Race to the top!','Grab ? boxes for items');else if(game==='repair')banner('Patch your ship!','Grab planks from the raft in the middle');else if(campFight){const C=CAMP[camp.stage];banner(C.name,'Island '+(camp.stage+1)+' · '+C.isle)}else if(GL()&&round===1)banner('Grand Line','Knock out their crew. Overboard costs health; devil fruit users sink');else banner('Round '+round,EV.name?'Surprise: '+EV.name+'!':round===1?'First to '+WIN+' wins':scoreLine());
  if(NET.role==='host')netRoundMsg();renderScore();renderBuild()}
 const scoreLine=()=>scores.map((s,t)=>teamName(t)+' '+s).join('  ·  ');
 
@@ -2197,7 +2338,7 @@ function knockout(p,why){if(NET.role==='guest')return;p.alive=false;p.spinX=rand
   if(lh.knock>12||d>9){bigToast(V({[lh.by.id]:'You launched '+p.name+' '+d+' m!',[p.id]:who+' launched you '+d+' m!'},who+' launched '+p.name+' '+d+' m!'));slow=0.35;sfx('scream')}else toast(V({[lh.by.id]:'You knocked '+p.name+' overboard!',[p.id]:who+' knocked you overboard!'},who+' knocked '+p.name+' overboard!'))}
  else toast(V({[p.id]:'You fell off!'},p.name+' fell off!'));
  shake=Math.min(1,shake+0.3);onDeath(p)}
-function onDeath(p){if(GL()&&!practice&&!p.decoy&&p.fruit&&GF[p.fruit]&&NET.role!=='guest'){const f=GF[p.fruit];p.fruit=null;p.g5T=0;p.gatT=0;recompute(p);toast(V({[p.id]:'You lost the '+f.name},p.name+' lost the '+f.name))}
+function onDeath(p){if(GL()&&!practice&&!p.decoy&&p.fruit&&GF[p.fruit]&&NET.role!=='guest'){const f=GF[p.fruit];glClaim(p,p.fruit);p.fruit=null;p.g5T=0;p.gatT=0;recompute(p);toast(V({[p.id]:'You lost the '+f.name},p.name+' lost the '+f.name))}
  if(practice&&!p.human&&!p.decoy){kos++;renderScore()}if(p.cloak||p.invisT>0)reveal(p);for(const d of players)if(d.decoy&&d.owner===p)popDecoy(d,null)}
 function explode(x,y,z,r,pct,kb,owner,team,frost,col=0xffa94d){blast(x,y,z,r,frost?0x9fe6ff:col);sfx('boom');shake=Math.min(1,shake+0.25+r*0.05);
  for(const q of players){if(!q.alive||q.ghost||(team!=null&&q.team===team))continue;const dx=q.x-x,dz=q.z-z,d=Math.hypot(dx,q.y+0.8-y,dz),R=r+0.6;if(d>=R)continue;const f=1-d/R*0.5;
@@ -2762,26 +2903,26 @@ function update(dt){
  for(let i=peels.length-1;i>=0;i--){const pl=peels[i];pl.t-=dt;if(pl.t<=0||!onPlat(pl.x,pl.z)){scene.remove(pl.m);peels.splice(i,1)}else{const f=floorY(pl.x,pl.z,pl.y+0.5);if(f>-1e8){pl.y=f;pl.m.position.y=f}}}}
 function freeMouse(){mouseDown=false;if(document.pointerLockElement){freeing=true;try{document.exitPointerLock()}catch(e){}}}
 function lockMouse(){if(document.pointerLockElement===canvas)return;try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
-function finishRound(){if(!isBr())return showModeOver();const w=roundWin;if(w>=0)scores[w]++;renderScore();
+function finishRound(){if(campFight)return campRoundOver(roundWin);if(!isBr())return showModeOver();const w=roundWin;if(w>=0)scores[w]++;renderScore();
  if(w>=0&&scores[w]>=WIN)return showOver(w);
  const pickers=GL()?fighters():fighters().filter(p=>!p.alive);if(!pickers.length)return startRound();startDraft(pickers)}
 
 /* ---------- the draft ---------- */
 function startDraft(pickers){state='draft';freeMouse();const next=round+1,t=tierFor(next),lo=Math.min(...scores),hi=Math.max(...scores);
  pickers.sort((a,b)=>scores[a.team]-scores[b.team]);
- draft={next,rows:pickers.map(p=>{const cb=scores[p.team]===lo&&(hi-lo>=2||(nTeams===2&&hi-lo>=1)),o=offers(p,GL()?(cb?4:3):(cb?6:5),next);return{p,cb,offers:o,labels:o.map(c=>cardLabel(p,c)),choice:-1}}),t:1.2,auto:-1};
+ draft={next,rows:pickers.map(p=>{const cb=scores[p.team]===lo&&(hi-lo>=2||(nTeams===2&&hi-lo>=1)),o=offers(p,GL()?(cb?4:3):(cb?6:5),next);return{p,cb,offers:o,labels:o.map(c=>cardLabel(p,c)),choice:-1}}),t:1.2,auto:-1};glClaimOffers();
  $('#dT').textContent='Upgrades before round '+next;
  $('#dS').textContent=GL()?'Everyone picks one: an ability, a new weapon or a devil fruit (there’s always one on offer). Get knocked out and you lose your fruit. Players pick one at a time, 10 seconds each, starting with whoever is furthest behind (they also get 4 choices).':'Everyone knocked out last round picks one. '+(t===1?'Every rarity is in the mix.':'Rare and mythic upgrades show up more often now.')+' Players pick one at a time, 10 seconds each, starting with whoever is furthest behind (they also get 6 choices).';
  if(NET.role==='host')netDraftMsg();renderDraft();$('#draft').hidden=false;const f=$('#dMine .card');if(f)f.focus({preventScroll:true})}
-function cardHTML(c,i,label,choice){return`<button class="card${c.r===3?' r3':''}${c.type==='Gold'?' gold':''}${choice<0?'':i===choice?' chosen':' dim'}" data-i="${i}" style="--rc:${c.rc||RAR[c.r].c}"${choice>=0?' disabled':''}><span class="rar">${c.rn||RAR[c.r].n}</span><span class="kind">${label}${choice<0?' · key '+(i+1):''}</span><strong>${c.name}</strong><span class="d">${c.up}</span>${c.down?`<span class="dn">${c.down}</span>`:''}</button>`}
+function cardHTML(c,i,label,choice){return`<button class="card${c.r===3?' r3':''}${c.type==='Gold'||(c.type==='Fruit'&&GF[c.id]&&GF[c.id].gold)?' gold':''}${choice<0?'':i===choice?' chosen':' dim'}" data-i="${i}" style="--rc:${c.rc||RAR[c.r].c}"${choice>=0?' disabled':''}><span class="rar">${c.rn||RAR[c.r].n}</span><span class="kind">${label}${choice<0?' · key '+(i+1):''}</span><strong>${c.name}</strong><span class="d">${c.up}</span>${c.down?`<span class="dn">${c.down}</span>`:''}</button>`}
 function renderDraft(){const me=human(),mine=draft.rows.find(r=>r.p===me),cur=draftCur(),my=mine&&cur===mine,sec=Math.ceil(draft.pt??PICK_T);
- $('#dMine').innerHTML=mine?`<div class="lbl">${mine.choice<0?(my?'Your pick'+(mine.cb?' · comeback: extra choice':'')+' · <b class="dsec">'+sec+'</b>s left':'Waiting for your turn'+(cur?' · '+cur.p.name+' is picking':'')):'You picked '+mine.offers[mine.choice].name}</div>${my?'<div class="dtimer"><u style="width:'+(sec/PICK_T*100)+'%"></u></div>':''}<div class="dcards${mine.choice<0&&!my?' wait':''}" style="--n:${mine.offers.length}">${mine.offers.map((c,i)=>cardHTML(c,i,mine.labels[i],mine.choice)).join('')}</div>`:'';
- $('#dAll').innerHTML=draft.rows.map(r=>`<li${r===cur?' class="now"':''}><span class="who"><span class="dot" style="background:${TEAMH[r.p.team]}"></span>${r.p.name}</span><span class="minis">${r.offers.map((c,i)=>`<span class="mini${r.choice<0?'':i===r.choice?' on':' off'}" style="--rc:${RAR[c.r].c}" title="${RAR[c.r].n} ${c.type.toLowerCase()}">${c.name}</span>`).join('')}</span><span class="st">${r.choice<0?(r!==cur?'Up next':r.p.human?'Your turn · <b class="dsec">'+sec+'</b>s':r.p.remote?'Choosing… <b class="dsec">'+sec+'</b>s':'Thinking…'):'Took '+r.offers[r.choice].name}</span></li>`).join('');
+ $('#dMine').innerHTML=mine?`<div class="lbl">${mine.choice<0?(my?'Your pick'+(mine.cb?' · comeback: extra choice':'')+' · <b class="dsec">'+sec+'</b>s left':'Waiting for your turn'+(cur?' · '+cur.p.name+' is picking':'')):(mine.offers[mine.choice]?'You picked '+mine.offers[mine.choice].name:'You skipped this pick')}</div>${my?'<div class="dtimer"><u style="width:'+(sec/PICK_T*100)+'%"></u></div>':''}<div class="dcards${mine.choice<0&&!my?' wait':''}" style="--n:${mine.offers.length}">${mine.offers.map((c,i)=>cardHTML(c,i,mine.labels[i],mine.choice)).join('')}</div>${my?'<button class="skipb" data-i="'+mine.offers.length+'">Skip: keep my build as it is</button>':''}`:'';
+ $('#dAll').innerHTML=draft.rows.map(r=>`<li${r===cur?' class="now"':''}><span class="who"><span class="dot" style="background:${TEAMH[r.p.team]}"></span>${r.p.name}</span><span class="minis">${r.offers.map((c,i)=>`<span class="mini${r.choice<0?'':i===r.choice?' on':' off'}" style="--rc:${RAR[c.r].c}" title="${RAR[c.r].n} ${c.type.toLowerCase()}">${c.name}</span>`).join('')}</span><span class="st">${r.choice<0?(r!==cur?'Up next':r.p.human?'Your turn · <b class="dsec">'+sec+'</b>s':r.p.remote?'Choosing… <b class="dsec">'+sec+'</b>s':'Thinking…'):r.offers[r.choice]?'Took '+r.offers[r.choice].name:'Skipped'}</span></li>`).join('');
  updDraftBtn()}
 function updDraftBtn(){if(NET.role==='guest'){const b=$('#dGo');b.disabled=true;b.textContent='The host starts the next round';return}const done=draft.rows.every(r=>r.choice>=0),b=$('#dGo');b.disabled=!done;b.textContent=done?'Start round '+draft.next+(draft.auto>0?' ('+Math.ceil(draft.auto)+')':''):'Waiting for picks…'}
-function botPick(r){const b=r.p;let best=0,bs=-1;r.offers.forEach((c,i)=>{const sc=c.r*1.2+(c.type==='Gold'?9:0)+(c.type==='Fruit'?(b.fruit?-2.5:0.8):0)+(c.type==='Trick'&&!b.trick?2:0)+(c.type==='Card'?0.8:0)+(c.type==='Ability'?1.1:0)+(c.type==='Weapon'&&b.weapon!=='banana'?-1:0)+Math.random()*2.2;if(sc>bs){bs=sc;best=i}});
+function botPick(r){const b=r.p;let best=0,bs=-1;r.offers.forEach((c,i)=>{const sc=c.r*1.2+(c.type==='Gold'||(c.type==='Fruit'&&GF[c.id]&&GF[c.id].gold)?9:0)+(c.type==='Fruit'?(b.fruit?-2.5:0.8):0)+(c.type==='Trick'&&!b.trick?2:0)+(c.type==='Card'?0.8:0)+(c.type==='Ability'?1.1:0)+(c.type==='Weapon'&&b.weapon!=='banana'?-1:0)+Math.random()*2.2;if(sc>bs){bs=sc;best=i}});
  r.choice=best;take(b,r.offers[best]);sfx('tick');netPick(r)}
-function humanPick(i){if(!draft)return;const r=draft.rows.find(r=>r.p.human);if(!r||r.choice>=0||!r.offers[i]||draftCur()!==r)return;if(NET.role==='guest'){netSend({t:'pick',i});return}r.choice=i;take(r.p,r.offers[i]);sfx('pick');netPick(r);renderDraft()}
+function humanPick(i){if(!draft)return;const r=draft.rows.find(r=>r.p.human);if(!r||r.choice>=0||(!r.offers[i]&&i!==r.offers.length)||draftCur()!==r)return;if(NET.role==='guest'){netSend({t:'pick',i});return}r.choice=i;if(r.offers[i])take(r.p,r.offers[i]);sfx('pick');netPick(r);renderDraft()}
 const PICK_T=10,draftCur=()=>draft&&draft.rows.find(r=>r.choice<0);
 function updDraft(dt){if(!draft||GQ.length||SPIN||CUT)return;const cur=draftCur();
  if(cur!==draft.cur){draft.cur=cur;draft.pt=PICK_T;draft.t=rand(0.7,1.3);renderDraft();if(cur&&cur.p.human){sfx('tick');const f=$('#dMine .card');if(f)f.focus({preventScroll:true})}}
@@ -2792,8 +2933,8 @@ function updDraft(dt){if(!draft||GQ.length||SPIN||CUT)return;const cur=draftCur(
   else{draft.t-=dt;if(draft.t<=0){botPick(cur);renderDraft()}}return}
  if(NET.role==='guest')return;
  if(draft.rows.every(r=>r.choice>=0)){if(draft.auto<0){draft.auto=4;updDraftBtn()}else{const before=Math.ceil(draft.auto);draft.auto-=dt;if(draft.auto<=0)endDraft();else if(Math.ceil(draft.auto)!==before)updDraftBtn()}}}
-function endDraft(){if(NET.role==='guest'||!draft||!draft.rows.every(r=>r.choice>=0)||GQ.length||SPIN||CUT)return;$('#draft').hidden=true;draft=null;renderBuild();startRound();lockMouse()}
-$('#dMine').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)humanPick(+b.dataset.i)});
+function endDraft(){if(NET.role==='guest'||!draft||!draft.rows.every(r=>r.choice>=0)||GQ.length||SPIN||CUT)return;$('#draft').hidden=true;draft=null;if(campFight){renderBuild();campAfterDraft();return}renderBuild();startRound();lockMouse()}
+$('#dMine').addEventListener('click',e=>{const b=e.target.closest('.card,.skipb');if(b)humanPick(+b.dataset.i)});
 $('#dGo').addEventListener('click',endDraft);
 const cardList=p=>{const m={};p.cards.forEach(id=>m[id]=(m[id]||0)+1);return Object.entries(m)};
 const buildText=p=>GL()?[p.fruit&&GF[p.fruit]?GF[p.fruit].name:null,GW[p.weapon].name,p.haki?'Armament Haki':null,p.hk?GHAKI[p.hk].name:null,...[...new Set(p.abil)].map(a=>GA[a].name+(p.abil.filter(x=>x===a).length>1?' ×2':''))].filter(Boolean).join(', '):[...cardList(p).map(([id,n])=>CARDS[id].name+(n>1?' ×2':'')),p.trick?TRICKS[p.trick].name:null,MOVES[p.move].name].filter(Boolean).join(', ');
@@ -2812,6 +2953,8 @@ function showPanel(id){for(const q of PANELS)$(q).hidden=q!==id;const f=$(id+' b
 $('#catB').addEventListener('click',()=>showPanel('#catalog'));
 $('#catClose').addEventListener('click',()=>showPanel('#menu'));
 $('#mPlay').addEventListener('click',()=>{audioInit();updSetup();showPanel('#setup')});
+$('#mCamp').addEventListener('click',campOpen);$('#cpGo').addEventListener('click',campGo);$('#cpBack').addEventListener('click',toMenu);
+$('#cpNew').addEventListener('click',()=>{const b=$('#cpNew');if(camp&&camp.stage>0&&!camp.won&&camp.lives>0&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Sure? Click again';return}camp=campNew(camp&&camp.best);campSave();campPanel('start')});
 $('#mPractice').addEventListener('click',()=>{audioInit();startMatch('practice');lockMouse()});
 $('#mShop').addEventListener('click',()=>{audioInit();renderShop();showPanel('#shop')});
 $('#mHow').addEventListener('click',()=>showPanel('#howto'));
@@ -2940,7 +3083,7 @@ function glHud(me){const f=Math.max(0,1-me.pct/me.s.hpMax),hp=Math.ceil(me.s.hpM
  if(hud.cu){hud.cu.style.width=(me.sealT>0?0:1-Math.max(0,me.ucd)/(me.s.uCd||1))*100+'%';hud.cu.style.background=me.ucd<=0&&!(me.sealT>0)?'#ffd23f':'#7ee36b'}
  if(hud.ch&&me.hk){hud.ch.style.width=(1-Math.max(0,me.hkcd||0)/GHAKI[me.hk].cd)*100+'%';hud.ch.style.background=(me.hkcd||0)<=0?'#ffd23f':'#7ee36b'}
  if(hud.ce){hud.ce.style.width=(me.sealT>0?0:1-Math.max(0,me.ecd)/(me.s.eCd||1))*100+'%';hud.ce.style.background=me.sealT>0?'#5f7d8c':'#7ee36b'}
- const st=me.rpT>0?'Time rewound! You’re replaying your last moves…':me.ghost?'Ghost: click to blow wind':me.swim?'Swimming! Find a rope ladder on a hull':me.stunT>0?'Parried! Stunned':me.sadT>0?'Too depressed to fight…':me.grabT>0?'Pinned by sprouting arms!':me.noroT>0?'Slow motion!':me.kiloT>0?'10 tons':me.g5T>0?'Gear 5! '+Math.ceil(me.g5T)+'s':me.burnT>0?'On fire!':me.inkT>0?'Ink in your eyes!':me.sealT>0?'Seastone: powers off':me.blockT>0?(me.blockT<0.35?'Parry window!':GL()?'Haki guard '+Math.round(100*(me.hg??100)/hgMax(me))+'%':'Blocking'):me.fruit==='doru'&&me.waxT<=0?'Wax armour ready':me.fruit==='suke'&&me.invisT>0?'Invisible':'';if(st!==hud.ls){hud.ls=st;hud.st.hidden=!st;hud.st.textContent=st}
+ const st=me.rpT>0?'Time rewound! You’re replaying your last moves…':me.ghost?'Ghost: click to blow wind':me.swim?'Swimming! Find a rope ladder on a hull':me.stunT>0?'Parried! Stunned':me.sadT>0?'Too depressed to fight…':me.grabT>0?'Pinned by sprouting arms!':me.noroT>0?'Slow motion!':me.kiloT>0?'10 tons':me.g5T>0?'Gear 5! '+Math.ceil(me.g5T)+'s':me.burnT>0?'On fire!':me.bleedT>0?'Bleeding!':me.inkT>0?'Ink in your eyes!':me.sealT>0?'Seastone: powers off':me.blockT>0?(me.blockT<0.35?'Parry window!':GL()?'Haki guard '+Math.round(100*(me.hg??100)/hgMax(me))+'%':'Blocking'):me.fruit==='doru'&&me.waxT<=0?'Wax armour ready':me.fruit==='suke'&&me.invisT>0?'Invisible':'';if(st!==hud.ls){hud.ls=st;hud.st.hidden=!st;hud.st.textContent=st}
  inkEl.style.opacity=me.inkT>0&&me.alive?Math.min(0.93,me.inkT*0.7):0;
  let ck=-1,lab='Heavy swing!';if(me.charging&&!W.ranged)ck=me.charge;else if(me.qc>0){ck=Math.min(1,me.qc/1.2);lab='Full power!'}else if(me.onC>0){ck=Math.min(1,me.onC);lab='Oni Giri!'}else if(me.pc>0){ck=Math.min(1,me.pc);lab=me.g5T>0?'Full Gatling!':'Full Pistol!'}else if(me.sq>0){ck=Math.min(1,me.sq/SQT);lab='Let go!'}else if(me.gk>0){ck=Math.min(1,me.gk/GKT);lab='Full power!'}else if(me.opc>0){ck=Math.min(1,me.opc/0.35);lab='Mark!'}
  const charging=ck>=0&&inGame()&&me.alive,full=charging&&ck>=1;
@@ -3066,7 +3209,7 @@ glWax=recW('glWax',glWax);NETCALL.glWax=a=>glWax(...a);glDome=recW('glDome',glDo
 function netPlay(e){const f=NETCALL[e[0]];if(!f)return;const A=e.slice(1).map(a=>a&&typeof a==='object'&&'p' in a?players.find(q=>q.id===a.p)||null:a);if(A.includes(null))return;f(A)}
 
 /* snapshots: players and shots, 20 times a second */
-const PF=['x','y','z','fx','fz','vx','vz','vy','kx','kz','pct','charge','throwA','ammo','reloadT','bonkCd','bonkT','mcd','ecd','fuel','rushC','invisT','frozenT','ninjaT','spawnT','flash','squash','balloons','hitN','poisonN','swT','swDur','swW','qc','lhT','onC','oniT','oniCd','pc','hkcd','cqT','rpT','swK','swS','blockT','stunT','inkT','sealT','kiloT','noroT','sadT','grabT','waxT','ucd','g5T','gatT','burnT','sq','sqR','phT','yasT','phK','pullT','hg','gk','phDive'];
+const PF=['x','y','z','fx','fz','vx','vz','vy','kx','kz','pct','charge','throwA','ammo','reloadT','bonkCd','bonkT','mcd','ecd','fuel','rushC','invisT','frozenT','ninjaT','spawnT','flash','squash','balloons','hitN','poisonN','swT','swDur','swW','qc','lhT','onC','oniT','oniCd','pc','hkcd','cqT','rpT','swK','swS','blockT','stunT','inkT','sealT','kiloT','noroT','sadT','grabT','waxT','ucd','g5T','gatT','burnT','sq','sqR','phT','yasT','phK','pullT','hg','gk','phDive','bleedT'];
 const FL=['alive','ghost','charging','jetOn','gnd','cloak','popped','plank','swim','downed','haki'],FLT=['rollT','cannonT','slipT','balloonT','dashT'],JF=['hook','vball','iron','bee','boom','frost','ghost','homing','boomer','grav','dropped','poop','lead','splat','fist','horo','slash','tornado','fire','thunder','pierce'];
 function pSnap(p){const a=[p.id];for(const k of PF)a.push(r2(+p[k]||0));let b=0;FL.forEach((k,i)=>{if(p[k])b|=1<<i});FLT.forEach((k,i)=>{if(p[k]>0)b|=1<<(i+12)});a.push(b,p.netAck||0,Math.round((p.netAge||0)*1000));return a}
 function jSnap(j){let k=0;JF.forEach((f,i)=>{if(j[f])k|=1<<i});return[j.nid,r2(j.x),r2(j.y),r2(j.z),r2(j.vx||0),r2(j.vy||0),r2(j.vz||0),k,j.size,j.team]}
@@ -3105,7 +3248,7 @@ function netOnHost(m){
  const p=players.find(q=>q.remote&&q.netId===m.from);
  if(m.t==='in'&&p){const I=p.netIn||(p.netIn=blankIn());I.f=clamp(+m.f||0,-1,1);I.r=clamp(+m.r||0,-1,1);I.yaw=Number.isFinite(+m.yaw)?+m.yaw:I.yaw;
   if(Array.isArray(m.aim)&&m.aim.length===3&&m.aim.every(v=>Number.isFinite(v)&&Math.abs(v)<1e4))I.aim=m.aim;I.md=!!m.md;I.mvh=!!m.mvh;I.jh=!!m.jh;I.ih=!!m.ih;I.eh=!!m.eh;I.qh=!!m.qh;for(const k of PRESS)if(m[k])I[k]=true;if((m.sq|0)>(p.netSq||0))p.netSq=m.sq|0;return}
- if(m.t==='pick'&&p&&draft){const r=draft.rows.find(r=>r.p===p),i=m.i|0;if(!r||r.choice>=0||!r.offers[i]||draftCur()!==r)return;r.choice=i;take(p,r.offers[i]);sfx('tick');netPick(r);renderDraft()}}
+ if(m.t==='pick'&&p&&draft){const r=draft.rows.find(r=>r.p===p),i=m.i|0;if(!r||r.choice>=0||(!r.offers[i]&&i!==r.offers.length)||draftCur()!==r)return;r.choice=i;if(r.offers[i])take(p,r.offers[i]);sfx('tick');netPick(r);renderDraft()}}
 function netLobby(){if(NET.role!=='host')return;const names=[NET.name+' (host)',...NET.seats.map(s=>s.name)],slots=NET.mode==='1v1'?2:4;
  netSend({t:'lobby',P:names,mode:NET.mode,map:NET.map});if(NET.inMatch)return;
  $('#onPlayers').innerHTML='';names.forEach(n=>{const li=document.createElement('li');li.textContent=n;$('#onPlayers').append(li)});
@@ -3123,7 +3266,7 @@ function netOnGuest(m){switch(m.t){
  case's':netSnap(m);break;
  case're':{if(!NET.inMatch)return;state='roundEnd';const me=human(),mine=me&&m.w===me.team;banner(m.w<0?'Draw!':mine?'Round won!':teamName(m.w)+(teamName(m.w).includes(' & ')?' take it':' takes it'));sfx(mine?'win':'lose');break}
  case'draft':netGuestDraft(m);break;
- case'dpick':{if(!draft)return;const r=draft.rows.find(r=>r.p.id===m.id);if(r&&r.choice<0&&r.offers[m.i]){r.choice=m.i;glForce=typeof m.g==='string'&&(GF[m.g]||GW[m.g])?m.g:null;take(r.p,r.offers[m.i]);glForce=null;sfx(r.p.human?'pick':'tick');renderDraft()}break}
+ case'dpick':{if(!draft)return;const r=draft.rows.find(r=>r.p.id===m.id);if(r&&r.choice<0&&(r.offers[m.i]||m.i===r.offers.length)){r.choice=m.i;if(r.offers[m.i]){glForce=typeof m.g==='string'&&(GF[m.g]||GW[m.g])?m.g:null;take(r.p,r.offers[m.i]);glForce=null}sfx(r.p.human?'pick':'tick');renderDraft()}break}
  case'over':if(!NET.inMatch)return;scores=m.sc;renderScore();$('#draft').hidden=true;draft=null;showOver(m.w);break;
  case'hostgone':netEnd('The host left the game.');break}}
 function netGuestStart(m){NET.inMatch=true;game=m.map==='grand'?'grand':'brawl';mode=m.mode;practice=false;kos=0;clearWorld();netClearProj();removePlayers();brawlMap=m.map==='jungle'?'jungle':'ships';setMap(brawlMap);
@@ -3256,7 +3399,7 @@ requestAnimationFrame(frame);
 
 /* ---------- input and menus ---------- */
 function setView(v){view=v;document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===view))}
-function toMenu(){netClose();glRevealReset();document.body.dataset.game='';for(const id of['#over','#draft','#loadout','#pause','#setup','#howto','#shop','#catalog','#online'])$(id).hidden=true;draft=null;clearWorld();removePlayers();practice=false;state='menu';EV=NOEV;MAP.reset();freeMouse();document.body.classList.add('inmenu');$('#menu').hidden=false}
+function toMenu(){netClose();glRevealReset();campFight=false;document.body.dataset.game='';for(const id of['#over','#draft','#loadout','#pause','#setup','#howto','#shop','#catalog','#online','#camp'])$(id).hidden=true;draft=null;clearWorld();removePlayers();practice=false;state='menu';EV=NOEV;MAP.reset();freeMouse();document.body.classList.add('inmenu');$('#menu').hidden=false}
 canvas.addEventListener('pointerdown',e=>{audioInit();
  if(inGame())lockMouse();
  if(e.button===0){mouseDown=true;atkPress=true}if(e.button===2){if(game==='brawl')bonkReq=true;else{if(!GL())itemReq=true;rDown=true}}});
