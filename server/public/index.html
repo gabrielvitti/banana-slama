@@ -214,6 +214,10 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
 .cpmap li.cur b{color:#ff7a1a}
 .cpmap li.fell{background:#f6d3cd;box-shadow:inset 0 0 0 3px #e8413a}
 .cpmap li.lock{opacity:.55}
+.cpmap li em{display:block;font-style:normal;font-size:11px;font-weight:800;color:#8a3fc0;margin-top:3px}
+.cptw{margin:8px 0 10px;padding:8px 12px;border-radius:12px;background:rgba(170,90,255,.22);box-shadow:inset 0 0 0 2px rgba(200,140,255,.5);font-size:14px}
+.cptw b{color:#e6c6ff}
+.gauntb{background:linear-gradient(160deg,#6a34a0,#3a1d5a)!important;color:#fff!important;box-shadow:0 4px 0 #1e0f30!important}.gauntb small{color:#e6c6ff!important}
 .cpmap li.boss{box-shadow:inset 0 0 0 2px #e6b33a}
 .cpmap li.boss b::after{content:' ♛';color:#d99a12;font-size:18px}
 .cpmap li.boss.cur{box-shadow:inset 0 0 0 3px #ffb02e,0 0 0 4px rgba(255,197,49,.35),0 5px 0 rgba(42,29,18,.18)}
@@ -280,7 +284,8 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
   <span class="coins"><i>c</i>∞ coins</span>
   <div class="mainbtns">
     <button class="go" id="mPlay">Play</button>
-    <button class="campb" id="mCamp">Campaign <small>11 islands · One Piece bosses</small></button>
+    <button class="campb" id="mCamp">Campaign <small>10 islands · One Piece bosses</small></button>
+    <button class="campb gauntb" id="mGaunt">Gauntlet <small>Roguelike · 10 random fights · one life</small></button>
     <button id="mOnline">Play online</button>
     <button id="mPractice">Practice</button>
     <button id="mShop">Shop</button>
@@ -436,12 +441,12 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
 </div></div>
 
 <div id="camp" class="overlay" hidden><div class="panel wide campp">
-  <div class="cphead"><h2>Grand Line voyage</h2><span class="cplives" id="cpLives"></span></div>
+  <div class="cphead"><h2 id="cpHead">Grand Line voyage</h2><span class="cplives" id="cpLives"></span></div>
   <p id="cpLede" class="lede"></p>
   <ol id="cpMap" class="cpmap"></ol>
   <div id="cpFoe" class="cpfoe"></div>
   <div class="cpbuild"><b>Your build</b> <span id="cpBuild"></span></div>
-  <div class="row"><button class="go" id="cpGo">Set sail</button><button class="go" id="cpCont" hidden>Continue</button><button id="cpNew">Start over</button><button id="cpBack">Main menu</button></div>
+  <div class="row"><button class="go" id="cpGo">Set sail</button><button class="go" id="cpCont" hidden>Continue</button><button id="cpNew">Start over</button><button id="cpDaily" hidden>Daily run</button><button id="cpBack">Main menu</button></div>
 </div></div>
 
 <div id="over" class="overlay" hidden><div class="panel">
@@ -1171,7 +1176,7 @@ function playCalypso(st,t,dt){const bar=Math.floor(st/16),i=st%16,r=CLR[bar%4];m
 Object.assign(STY,{storm:{dt:0.115,play:playStorm},march:{dt:0.14,play:(s,t,d)=>playStorm(s,t,d,{soft:1,tp:-2})},snow:{dt:0.17,play:playSnow},desert:{dt:0.13,play:playDesert},
  wano:{dt:0.16,play:playWano},haunt:{dt:0.22,play:playHaunt},boss:{dt:0.105,play:playBoss},bossB:{dt:0.097,play:(s,t,d)=>playBoss(s,t,d,{tp:3,big:1})},calypso:{dt:0.13,play:playCalypso},calypsoFast:{dt:0.115,play:playCalypso}});
 const LOOK_MUS={sunny:'pirate',town:'pirate',noon:'pirateFast',drizzle:'march',storm:'storm',snow:'snow',desert:'desert',sunset:'wano',haunt:'haunt',volcano:'boss',bubbles:'calypso',sky:'calypso',fiesta:'calypsoFast',jungle:'jungle',emperor:'bossB'};
-const CAMP_MUS=['pirate','march','calypsoFast','pirateFast','storm','desert','jungle','boss','wano','calypso','bossB'];
+const CAMP_MUS=['pirate','pirateFast','storm','desert','jungle','boss','march','wano','calypso','bossB'];
 let MUSIC_OVR=null;
 /* ambient beds and one-off sounds */
 function bedSea(){const g=ac.createGain();g.gain.value=0;g.connect(AU.amb);nsrc(ac.currentTime,0,filt('lowpass',520,0.6,g));
@@ -1217,7 +1222,7 @@ function audioTick(){if(!ac)return;auBus();const n=ac.currentTime,on=!muted;
   for(const L of AU.loops){for(const g of L.nodes){g.gain.cancelScheduledValues(n);g.gain.setTargetAtTime(0,n,0.3)}const old=L;setTimeout(()=>{for(const g of old.nodes)g.disconnect();for(const o of old.osc||[])o.stop()},2000)}
   const A=AMB[MAP.amb||mapId]||AMB.ships;AU.loops=A.beds();AU.ev={};for(const k in A.ev)AU.ev[k]=n+rand(0.5,A.ev[k][1]);
 }
- {const st=MUSIC_OVR||(typeof LOC!=='undefined'&&LOC&&state!=='menu'?(campFight&&camp?CAMP_MUS[Math.min(camp.stage,CAMP_MUS.length-1)]:LOOK_MUS[LOC.look])||auStyle(mapId):auStyle(mapId));if(st!==AU.style){AU.style=st;AU.step=0;AU.next=n+0.35}}
+ {const st=MUSIC_OVR||(typeof LOC!=='undefined'&&LOC&&state!=='menu'?(campFight&&camp?(camp.g?(CL()[camp.stage]||{}).mus:CAMP_MUS[Math.min(camp.stage,CAMP_MUS.length-1)]):LOOK_MUS[LOC.look])||auStyle(mapId):auStyle(mapId));if(st!==AU.style){AU.style=st;AU.step=0;AU.next=n+0.35}}
  for(const L of AU.loops)L.tick(n);
  const A=AMB[MAP.amb||mapId]||AMB.ships;for(const k in A.ev){if(n>=AU.ev[k]){const [lo,hi,fn]=A.ev[k];AU.ev[k]=n+rand(lo,hi);if(on)try{fn(n+0.05)}catch(e){}}}
  const S=STY[AU.style];if(!S)return;if(AU.next<n-0.1){AU.next=n+0.05}
@@ -1268,6 +1273,7 @@ function cosHat(id,color){const g=new T.Group(),A=(geo,m,x,y,z)=>{const o=new T.
  if(id==='bigmom'){curls(14,0.55,1.35,0xff7ab8,0.24);curls(10,0.38,1.62,0xff8cc4,0.22);curls(8,0.5,1.05,0xff7ab8,0.22,0.25);const bk=mat(0x1d1712),bc=A(new T.CylinderGeometry(0.5,0.5,0.32,3),bk,0,1.95,0);bc.rotation.set(Math.PI/2,0,Math.PI/2);bc.scale.set(1,1,0.5);A(new T.SphereGeometry(0.06,6,5),mat(0xffd23f),0,1.98,0.12)}
  if(id==='kaido'){const hw=mat(0xece6da);for(const s of[-1,1]){const h=A(new T.ConeGeometry(0.11,0.75,8),hw,s*0.3,1.82,-0.05);h.rotation.set(-0.35,0,-s*0.35)}const hr=mat(0x1d1712);A(new T.SphereGeometry(0.58,16,8,0,6.283,0,Math.PI/2.2),hr,0,1.12,-0.06).scale.set(1.05,0.8,1.1);
   for(let i=0;i<6;i++){const a=(i-2.5)*0.28,o=A(new T.BoxGeometry(0.16,0.9,0.12),hr,Math.sin(a)*0.5,0.82,-0.45-Math.cos(a)*0.08);o.rotation.x=0.25}A(new T.TorusGeometry(0.5,0.05,4,20),mat(0xffffff),0,1.32,0.02).rotation.x=Math.PI/2}
+ if(id==='newgate'){const bk=mat(0x1d1712);A(new T.SphereGeometry(0.6,16,8,0,6.283,0,Math.PI/2.6),bk,0,1.12,-0.02).scale.set(1.02,0.85,1.05);for(const s of[-1,1]){const t=A(new T.BoxGeometry(0.1,0.4,0.05),bk,s*0.09,1.0,-0.6);t.rotation.z=s*0.35}}
  if(id==='smoker'){const wh=mat(0xf0f0f0);A(new T.CylinderGeometry(0.44,0.5,0.22,14),wh,0,1.56,0);for(let i=0;i<9;i++){const a=i/9*6.283,o=A(new T.ConeGeometry(0.08,0.24,5),wh,Math.sin(a)*0.32,1.74,Math.cos(a)*0.32);o.rotation.set(Math.cos(a)*0.4,0,-Math.sin(a)*0.4)}collar(0x8a6a48,0.64,0.58,14,0.18)}
  if(id==='tashigi'){const h=A(new T.SphereGeometry(0.6,16,8,0,6.283,0,Math.PI/1.9),mat(0x1d2a48),0,1.08,-0.03);h.scale.set(1,1,1)}
  if(id==='halo')A(new T.TorusGeometry(0.33,0.05,8,28),new T.MeshBasicMaterial({color:0xfff3a0}),0,2.05,0).rotation.x=Math.PI/2;
@@ -1282,6 +1288,7 @@ function faceAcc(id){if(!id||id==='none')return null;const g=new T.Group(),A=(ge
  if(id==='sawnose'){const sm=mat(0x8fb6c4,{flatShading:true});A(new T.BoxGeometry(0.16,0.13,1.05),sm,0,1.08,1.05);const tg=new T.ConeGeometry(0.055,0.15,4);for(let i=0;i<8;i++)for(const s of[-1,1]){const t=new T.Mesh(tg,sm);t.position.set(s*0.11,1.08,0.7+i*0.12);t.rotation.z=-s*Math.PI/2;g.add(t)}}
  if(id==='croc'){A(new T.BoxGeometry(0.62,0.04,0.04),mat(0xb06050),0,1.08,0.6).rotation.z=-0.08;const c=A(new T.CylinderGeometry(0.035,0.035,0.32,6),mat(0x6b3e20),0.12,0.95,0.7);c.rotation.x=Math.PI/2;A(new T.SphereGeometry(0.04,6,5),new T.MeshBasicMaterial({color:0xff7a2a}),0.12,0.95,0.87)}
  if(id==='earlobes')for(const s of[-1,1]){const e=A(new T.SphereGeometry(0.11,8,6),mat(0xf3d9b1),s*0.7,0.66,0.2);e.scale.set(0.7,2.6,0.7)}
+ if(id==='crescent'){const w=mat(0xf6f4ee);const m=A(new T.TorusGeometry(0.34,0.055,6,18,Math.PI),w,0,1.06,0.6);m.rotation.z=Math.PI;m.scale.set(1.15,0.7,1)}
  if(id==='beard'){const b=A(new T.ConeGeometry(0.17,0.42,10),mat(0x1d1712),0,0.7,0.5);b.rotation.x=Math.PI;for(const s of[-1,1]){const m=A(new T.CylinderGeometry(0.025,0.012,0.5,6),mat(0x1d1712),s*0.24,0.93,0.58);m.rotation.z=s*1.2}}
  if(id==='cigars')for(const s of[-1,1]){const c=A(new T.CylinderGeometry(0.035,0.035,0.34,6),mat(0x6b3e20),s*0.07,0.96,0.72);c.rotation.x=Math.PI/2;A(new T.SphereGeometry(0.04,6,5),new T.MeshBasicMaterial({color:0xff7a2a}),s*0.07,0.96,0.9)}
  if(id==='glasses'){for(const s of[-1,1])A(new T.TorusGeometry(0.1,0.02,6,16),mat(0xc0303a),s*0.15,1.15,0.63);A(new T.BoxGeometry(0.1,0.02,0.02),mat(0xc0303a),0,1.16,0.64)}
@@ -1439,7 +1446,7 @@ function recompute(p){const s={pct:10,kb:7,speed:30,minSpeed:14,grav:12,ammo:2,r
  const hid=heldId(p);if(p.heldId!==hid){p.heldId=hid;if(p.held)p.hand.remove(p.held);p.held=heldMesh(hid);p.held.position.set(0,0.12,0.08);p.heldBase=p.held.scale.x;p.hand.add(p.held)}}
 function resetPlayer(p,x,z){recompute(p);const gh=groundH(x,z);
  Object.assign(p,{x,z,y:gh>-1e8?gh:0,vx:0,vz:0,vy:0,kx:0,kz:0,pct:0,alive:true,ghost:false,koT:0,mcd:0,ecd:0,bonkCd:0,bonkT:0,spawnT:0.3,slipT:0,poisonN:0,poisonT:0,dashT:0,rollT:0,rushT:0,rushC:0,cannonT:0,ninjaT:0,invisT:0,cloak:false,frozenT:0,hookLand:false,
-  balloonT:0,balloons:p.s.balloon,fuel:1.5,fuelIdle:1,jetOn:false,jetSnd:0,jumpsLeft:p.s.jumps-1,charging:false,charge:0,ammo:p.s.ammo,reloadT:0,respawnT:0,fx:-x,fz:-z,dx:0,dz:1,flash:0,squash:0,throwA:0,queue:[],hist:[],histT:0,popped:false,lastHit:null,pound:false,gcd:0,ucd:(p.s&&p.s.uCd||10)*0.75,g5T:0,formT:0,pkT:0,gatT:0,gatK:0,burnT:0,burnBy:null,bleedT:0,bleedBy:null,goopT:0,goopBy:null,dkT:0,mirCd:0,kiloT:0,noroT:0,sadT:0,grabT:0,waxT:0,stillT:0,swT:0,swDur:0.3,swK:0,swS:1,swCd:0,swN:0,comboT:0,buf:0,hHold:false,holdT:0,blockT:0,guardCd:0,stunT:0,stagT:0,whiffT:0,sealT:0,inkT:0,swim:false,swimT:0,downed:false,lastDmgT:-9,hkcd:4,cqT:0,sq:0,sqR:0,phT:0,yasT:0,phK:0,pullT:0,hg:100,hgT:-9,gk:0,opc:0,opMk:null,rpT:0,rp:null,tl:[],sl:[],pc:0});
+  balloonT:0,balloons:p.s.balloon,fuel:1.5,fuelIdle:1,jetOn:false,jetSnd:0,jumpsLeft:p.s.jumps-1,charging:false,charge:0,ammo:p.s.ammo,reloadT:0,respawnT:0,fx:-x,fz:-z,dx:0,dz:1,flash:0,squash:0,throwA:0,queue:[],hist:[],histT:0,popped:false,lastHit:null,pound:false,gcd:0,ucd:(p.s&&p.s.uCd||10)*0.75,g5T:0,formT:0,pkT:0,gatT:0,gatK:0,burnT:0,burnBy:null,bleedT:0,bleedBy:null,goopT:0,goopBy:null,dkT:0,mirCd:0,kiloT:0,noroT:0,sadT:0,grabT:0,waxT:0,stillT:0,swT:0,swDur:0.3,swK:0,swS:1,swCd:0,swN:0,comboT:0,buf:0,hHold:false,holdT:0,blockT:0,guardCd:0,stunT:0,cqS:0,stagT:0,whiffT:0,sealT:0,inkT:0,swim:false,swimT:0,downed:false,lastDmgT:-9,hkcd:4,cqT:0,sq:0,sqR:0,phT:0,yasT:0,phK:0,pullT:0,hg:100,hgT:-9,gk:0,opc:0,opMk:null,rpT:0,rp:null,tl:[],sl:[],pc:0});
  p.plank=false;p.plankM.visible=false;p.root.visible=true;p.rig.rotation.set(0,0,0);p.rig.position.set(0,0,0);resetRig(p);p.ice.visible=p.barrel.visible=p.balloon.visible=false;if(p.gm)p.gm.visible=false}
 // Cards that don't stack (a second copy would only repeat the downside) are offered once.
 const ONECOPY=new Set(['sticky','vine','ghost','rang','glider','peels']);
@@ -1554,7 +1561,7 @@ fruitNames();const GOLDF=Object.keys(GF).filter(k=>GF[k].gold),GOLDW=['yoru','sa
 // Cards for legendary fruits, only offered to whoever knocks out a rival holding one
 const GCLAIM=GOLDF.map(k=>({id:k,type:'Fruit',r:3,rn:'Legendary fruit',rc:'#ffc21a',name:GF[k].name,up:GF[k].jp+'. '+GF[k].up,down:GF[k].down||''}));
 // Legendary haki, used with R.
-const GHAKI={conq:{name:'Conqueror’s Haki',icon:'👑',cd:22,up:'R: a wave of pure willpower stuns every rival within 10 m for 2.5 s'},
+const GHAKI={conq:{name:'Conqueror’s Haki',icon:'👑',cd:22,up:'R: a wave of pure willpower stuns every rival within 10 m for 2.5 s. They can mash keys to break free sooner, and other Conqueror’s Haki users just clash with you'},
  obs:{name:'Observation Haki',icon:'👁️',cd:30,up:'R, any time (even stunned): time goes back 3 seconds. Rivals are locked into replaying their last 3 seconds while you move freely, and your health rewinds too'}};
 GPOOL.push({id:'haki',type:'Haki',r:2,rn:'Haki',rc:'#6a6a80',name:'Armament Haki',up:'Take 40% less damage. Your hits cut through slippery, waxy and heavy fruits. Your weapon turns black',down:''});
 const GCARD={gfruit:{id:'gfruit',type:'Gold',r:3,rn:'GOLD',rc:'#ffc21a',name:'Gold devil fruit',up:'Spin for a legendary fruit: Gum-Gum, Flame-Flame, Rumble-Rumble, Tremor-Tremor, Op-Op, Chilly-Chilly, Dark-Dark, Glint-Glint, String-String, Magma-Magma, Phoenix, Smoke-Smoke, Sand-Sand, Leopard, Soul-Soul or Dragon',down:'You sink in the sea'},
@@ -2321,7 +2328,8 @@ function glHaki(p){if(p.hk==='conq')glConq(p);else if(p.hk==='obs')glObs(p)}
 // Conqueror's: everyone close enough just... drops.
 function glConq(p){p.hkcd=GHAKI.conq.cd*(p.s.cdr||1);p.cqT=0.9;p.charging=false;glConqFx(p.x,p.y,p.z);sfx('conq');glSlow(0.3);shake=Math.min(1,shake+0.5);toast(V({[p.id]:'Conqueror’s Haki!'},p.name+' unleashed Conqueror’s Haki!'));
  p.queue.push({t:0.22,f:()=>{for(const q of players){if(!q.alive||q.ghost||q.team===p.team)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>10||Math.abs(q.y-p.y)>4)continue;if(q.decoy){popDecoy(q,p);continue}
-  hurt(q,5*p.s.dmg,5,dx||0.01,dz,p,{force:1,nob:1,up:2});q.stunT=Math.max(q.stunT,2.5);q.qc=0;q.pc=0;q.onC=0;q.charging=false;q.blockT=0;bolt(q.x,q.y+2.6,q.z,q.x,q.y+1,q.z,0.06,0.5,0.4,0xc0102a,1);puff(q.x,q.y+1.2,q.z,0x1a0008,10,3,0.16,0.5,0.5)}}})}
+  if(q.hk==='conq'){const l=d||1;q.kx+=dx/l*7;q.kz+=dz/l*7;p.kx-=dx/l*7;p.kz-=dz/l*7;bolt(p.x,p.y+1.4,p.z,q.x,q.y+1.4,q.z,0.08,0.5,0.5,0xc0102a,1);shake=Math.min(1,shake+0.4);toast(V({[q.id]:'Haki clash! Your will held against '+p.name,[p.id]:'Haki clash! '+q.name+' has Conqueror’s Haki too'},'Haki clash!'));continue}
+  hurt(q,5*p.s.dmg,5,dx||0.01,dz,p,{force:1,nob:1,up:2});q.stunT=Math.max(q.stunT,2.5);q.cqS=1;if(q.human)toast('Conqueror’s Haki! Mash keys to break free');q.qc=0;q.pc=0;q.onC=0;q.charging=false;q.blockT=0;bolt(q.x,q.y+2.6,q.z,q.x,q.y+1,q.z,0.06,0.5,0.4,0xc0102a,1);puff(q.x,q.y+1.2,q.z,0x1a0008,10,3,0.16,0.5,0.5)}}})}
 function glConqFx(x,y,z){const g=new T.Group(),dome=new T.Mesh(new T.SphereGeometry(1,24,16),new T.MeshBasicMaterial({color:0x14000a,transparent:true,opacity:0.5,depthWrite:false,side:T.BackSide})),rim=new T.Mesh(new T.SphereGeometry(1,24,16),new T.MeshBasicMaterial({color:0xff1a3a,transparent:true,opacity:0.5,depthWrite:false,blending:T.AdditiveBlending,side:T.BackSide}));
  dome.userData.tmp=rim.userData.tmp=1;g.add(dome,rim);g.position.set(x,y+1,z);const ring=new T.Mesh(new T.RingGeometry(0.9,1,48),new T.MeshBasicMaterial({color:0xff2040,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));ring.userData.tmp=1;ring.rotation.x=-Math.PI/2;ring.position.y=-0.9;g.add(ring);
  addFx(g,1.3,(g,k)=>{const r=0.5+11*(1-Math.pow(1-Math.min(1,k*2.2),3));dome.scale.setScalar(r*0.96);rim.scale.setScalar(r);ring.scale.setScalar(r);dome.material.opacity=0.45*(1-k);rim.material.opacity=0.35*(1-k)*(0.6+Math.random()*0.4);ring.material.opacity=1-k});
@@ -2853,6 +2861,36 @@ ARENA_B.justice=()=>mkArena('justice',{name:'Tower of Justice, Enies Lobby',kill
  tick(M){if(M.fallTex)M.fallTex.offset.y=-M.t*0.6},
  events(M,t){if(t>40&&M.phase<1){M.phase=1;M.next=0;banner('Buster Call!','Ten warships are shelling the island')}if(M.phase>=1&&(M.next-=1/60)<=0){M.next=1.7;const s=pickR(M.ships);puff(s.position.x,4,s.position.z,0xbfbfbf,10,4,0.8,1,3);const p=aTarget(M,3);if(p)aStrike(M,p[0],p[1],{kind:'ball',r:2.6,dmg:14,kb:13,delay:1.5,sx:(s.position.x-p[0])*0.3,sz:(s.position.z-p[1])*0.3})}}});
 
+/* Marineford: the plaza, the execution scaffold, the frozen bay and the Moby Dick */
+ARENA_B.marine=()=>mkArena('marine',{name:'Marineford',water:1,orbit:[40,18],miniW:72,amb:'ships',build(A,M){A.ocean();
+ const stone=am(0xcfcac0),gr=am(0xa8a49a),ice=am(0xd6ecf8),wh=am(0xf2efe8),blue=am(0x2f5fb0);
+ const P=A.floor(0,6,34,18,0.5,{top:stone,side:gr,depth:3,mc:'#cfcac0'});
+ const I=A.floor(0,-8,30,10,0.5,{top:ice,side:am(0xa8d0e8),depth:2.4,mc:'#d6ecf8'});
+ for(let i=0;i<14;i++){const c=A.mesh(new T.BoxGeometry(rand(1.5,4),0.04,0.12),am(0xa8c8dc),rand(-13,13),0.53,rand(-12,-4));c.rotation.y=rand(0,3.14)}
+ // the execution scaffold, the fight's high ground
+ const sc=A.block(0,11.5,10,5,4,{y0:0.5,mat:am(0x7a5a3a),topMat:am(0xa07a4a)});
+ A.ramp(P.i,sc.i,-12.5,11.5,-4.6,11.5,2.2,{mat:am(0x9a7448),rail:darkWood});A.ramp(P.i,sc.i,12.5,11.5,4.6,11.5,2.2,{mat:am(0x9a7448),rail:darkWood});
+ for(const x of[-3,3]){const c=A.cyl(0.25,0.25,3,darkWood,x,6,13,6)}A.box(7,0.4,0.4,darkWood,0,7.6,13);
+ // Marine HQ behind
+ A.wall(-17,15,17,15,12,{vis:false,inside:[0,0]});
+ {const g=new T.Group(),b=new T.Mesh(new T.BoxGeometry(34,16,10),wh);b.position.y=8;g.add(b);for(let r=0;r<3;r++)for(let i=0;i<10;i++){const w=new T.Mesh(new T.BoxGeometry(1.3,2,0.1),am(0x2a3a4a));w.position.set(-14+i*3.1,4+r*4,5.03);g.add(w)}
+  const t=new T.Mesh(new T.BoxGeometry(12,10,8),wh);t.position.y=21;g.add(t);const d=new T.Mesh(new T.SphereGeometry(5.5,18,10,0,6.283,0,Math.PI/2),blue);d.position.y=26;g.add(d);const f=flagMesh(0xffffff,0x2f5fb0);f.scale.setScalar(3);f.position.y=31;g.add(f);A.add(g,0,0,22);
+  const s=signMesh('JUSTICE',7,1.4,'#1d3b8a','#ffffff','bold 64px Georgia,serif');A.add(s,0,13,16.96);const m=signMesh('MARINE',6,1.1);A.add(m,0,19.5,17.96)}
+ // the siege wall towers on the flanks
+ for(const x of[-21,21]){A.cyl(3,3.4,12,wh,x,6,12,14);A.cyl(3.3,3.3,1,blue,x,12.2,12,14)}
+ // the Moby Dick, run aground in the ice
+ {const sh=arenaShip(A,0,-17,26,8,1.6,{hull:am(0xf2efe8),deck:am(0xc8955a),band:am(0x3a7ad0),masts:[[-4,10],[5,8.5]],sail:0xffffff,gaps:[[-6,4],[6,4]]});
+  A.ramp(I.i,sh.i,-6,-12.6,-6,-14.4,2.4,{style:'plank'});A.ramp(I.i,sh.i,6,-12.6,6,-14.4,2.4,{style:'plank'});
+  const head=A.mesh(new T.SphereGeometry(3,14,10),am(0xf2efe8),-14.5,1.2,-17);head.scale.set(1.2,0.8,0.95);for(const s of[-1,1])A.mesh(new T.SphereGeometry(0.35,8,6),am(0x1d1712),-17.2,1.8,-17+s*1.8);
+  {const f=flagMesh(0x1d1712,0xffffff);A.add(f,12,1.6,-17)}
+  for(const [k,x,z,r] of[['cannon',-6,-20.4,Math.PI],['cannon',2,-20.4,Math.PI],['barrel',9,-15],['crate',-9,-15]])A.obs(k,x,z,sh,r||0)}
+ for(const [k,x,z,r] of[['cannon',-15,1,Math.PI/2],['cannon',15,1,-Math.PI/2],['crate',-13,9],['crate',-12.5,7.4],['barrel',13,8],['barrel',12,-0.5]])A.obs(k,x,z,P,r||0);
+ for(const [k,x,z] of[['crate',-10,-9],['barrel',10,-7]])A.obs(k,x,z,I);
+ // Marine warships round the bay
+ for(const [x,z] of[[-48,-30],[48,-34],[-60,10],[60,6]]){const g=new T.Group(),h=new T.Mesh(new T.CapsuleGeometry(3,14,4,10),wh);h.rotation.z=Math.PI/2;h.scale.z=0.8;g.add(h);for(const mx of[-4,3]){const m=mastMesh(11,0xffffff);m.position.set(mx,2,0);g.add(m)}A.add(g,x,-0.4,z);g.rotation.y=Math.atan2(-x,-z)+Math.PI/2}
+ M.S=[[-5,-8],[5,-8],[-4,4],[4,4]]},
+ events(M,t){if(t>35&&M.phase<1){M.phase=1;M.next=0;banner('Magma fists!','An admiral is raining magma on the bay')}if(M.phase>=1&&(M.next-=1/60)<=0){M.next=2.3;const p=aTarget(M);if(p)aStrike(M,p[0],p[1],{kind:'fire',r:2.6,dmg:14,kb:13,delay:1.4,ring:0xff5a1a})}}});
+
 /* 8 · Dressrosa: the royal palace roof, under the Birdcage */
 ARENA_B.palace=()=>mkArena('palace',{name:'Royal Palace roof, Dressrosa',killY:-16,orbit:[40,20],miniW:66,amb:'tree',build(A,M){
  const tile=am(0xd07a4a),pale=am(0xf6ead0),o={top:tile,side:pale,depth:1,r:0.6,mc:'#d07a4a'};const G=A.floor(0,0,26,20,0,o);
@@ -2959,51 +2997,91 @@ const CT=[
  {n:'Legendary',err:0.4,block:0.88,react:0.5,lead:1.2,iq:3}];
 const CAMP=[
  {isle:'Alvida’s Cove',arena:'cove',name:'Ape-vida',sub:'The iron-mace pirate queen. She ate the Slip-Slip Fruit, so some hits slide right off her.',tier:0,foes:[{name:'Ape-vida',w:'mace',f:'sube',hp:-15,cos:{hat:'alvida',face:'blush',fur:'peach'}}]},
- {isle:'Shells Town',arena:'shells',name:'Axe-Hand Morgape',sub:'The Marine captain with an axe for a hand and his spoiled son. Wide swings: stay out of the arc.',tier:1,foes:[{name:'Axe-Hand Morgape',w:'axe',ab:['tough'],hp:5,cos:{hat:'morgan',face:'jaw'}},{name:'Helmeepo',w:'cutlass',hp:-35,cos:{hat:'helmeppo',face:'none'}}]},
- {isle:'Orange Town',arena:'orange',name:'Buggaboon the Clown',sub:'Chop-Chop Fruit: blades go right through him. Chimpbaji the acrobat rides in beside him.',tier:1,foes:[{name:'Buggaboon',w:'cutlass',f:'bara',ab:['swing'],hp:5,cos:{hat:'buggy',face:'clown'}},{name:'Chimpbaji',w:'cutlass',ab:['speed'],hp:-30,cos:{hat:'cabaji',face:'none'}}]},
- {isle:'Arlong Park',arena:'arlong',name:'Arlongutan',sub:'Boss. The fish-man’s Shark Saw makes you bleed, and he hits like a tidal wave.',boss:1,tier:2,foes:[{name:'Arlongutan',w:'saw',ab:['hp','dmg','sea'],hp:30,cos:{hat:'arlong',face:'sawnose',fur:'mint'}}]},
+ {isle:'Arlong Park',arena:'arlong',name:'Arlongutan',sub:'Boss. The fish-man’s Shark Saw makes you bleed, and he hits like a tidal wave.',boss:1,tier:1,foes:[{name:'Arlongutan',w:'saw',ab:['hp','dmg','sea'],hp:20,cos:{hat:'arlong',face:'sawnose',fur:'mint'}}]},
  {isle:'Loguetown',arena:'logue',name:'Captain Smonkey',sub:'The White Hunter. His seastone jitte switches off your devil fruit and his smoke drags you in. Haki still works. Tashigibbon guards his back.',tier:2,foes:[{name:'Captain Smonkey',w:'jitte',f:'moku',ab:['hp','tough'],hp:15,cos:{hat:'smoker',face:'cigars',fur:'classic'}},{name:'Tashigibbon',w:'cutlass',ab:['speed','swing'],hp:-25,cos:{hat:'tashigi',face:'glasses'}}]},
  {isle:'Alabasta',arena:'tomb',name:'Sir Crocodrill',sub:'Boss. Sand-Sand Fruit and a poison hook, deep in the royal tomb.',boss:1,tier:3,foes:[{name:'Sir Crocodrill',w:'hook',f:'suna',ab:['hp','dmg','tough'],hp:35,cos:{hat:'croc',face:'croc',fur:'classic'}}]},
  {isle:'Skypiea',arena:'belfry',name:'God Enape',sub:'Rumble-Rumble Fruit, a golden staff that calls lightning, and Observation Haki to read your moves.',tier:3,foes:[{name:'God Enape',w:'nonosama',f:'goro',hk:'obs',ab:['speed','swing'],hp:25,cos:{hat:'enel',face:'earlobes',fur:'golden'}}]},
  {isle:'Enies Lobby',arena:'justice',name:'Rob Lucchimp',sub:'Six Powers and the Leopard fruit. When he changes form, keep your distance.',tier:4,foes:[{name:'Rob Lucchimp',w:'rokushiki',f:'neko',ab:['speed','dmg','tough'],hp:30,cos:{hat:'lucci',face:'none'}}]},
+ {isle:'Marineford',arena:'marine',name:'Edward Newgibbon',sub:'Boss. The strongest monkey in the world. The Tremor-Tremor Fruit cracks the air itself, and every swing of his bisento shakes the plaza. Conqueror’s Haki too.',boss:1,tier:4,foes:[{name:'Edward Newgibbon',w:'bisento',f:'gura',haki:1,hk:'conq',ab:['hp','hp','dmg','tough'],hp:55,sc:1.4,cos:{hat:'newgate',face:'crescent',fur:'classic'}}]},
  {isle:'Dressrosa',arena:'palace',name:'Doflamonkey',sub:'Boss. String-String Fruit, Conqueror’s Haki, and the Birdcage closing in on the palace roof.',boss:1,tier:4,foes:[{name:'Doflamonkey',w:'rokushiki',f:'ito',haki:1,hk:'conq',ab:['hp','swing','regen'],hp:45,cos:{hat:'doffy',face:'shades'}}]},
  {isle:'Whole Cake Island',arena:'cake',name:'Big Momkey',sub:'An Emperor. Soul-Soul Fruit, the living sword Napoleon, and a body like a fortress.',tier:5,foes:[{name:'Big Momkey',w:'napoleon',f:'soru',haki:1,hk:'conq',ab:['hp','hp','dmg','tough'],hp:65,sc:1.35,cos:{hat:'bigmom',face:'none',fur:'peach'}}]},
  {isle:'Onigashima',arena:'skull',name:'Banaido',sub:'Final boss. The strongest creature alive: Dragon-Dragon Fruit, the Hassaikai, Conqueror’s Haki and a mountain of health.',boss:1,tier:5,foes:[{name:'Banaido',w:'hassai',f:'uo',haki:1,hk:'conq',ab:['hp','hp','dmg','tough','regen'],hp:90,sc:1.45,cos:{hat:'kaido',face:'beard',fur:'cocoa'}}]}];
 let camp=null,campFight=false;
-function campLoad(){try{const c=JSON.parse(localStorage.getItem(CAMP_SAVE));if(c&&typeof c.stage==='number'&&c.build)return c}catch(e){}return null}
-const campNew=best=>({stage:0,lives:3,build:{weapon:'banana',fruit:null,abil:[],haki:false,hk:null},best:best||0,won:false});
-function campSave(){try{localStorage.setItem(CAMP_SAVE,JSON.stringify(camp))}catch(e){}}
-const campFoeName=()=>{const C=CAMP[Math.min(camp.stage,CAMP.length-1)];return C.foes.length>1?C.name:C.foes[0].name};
+const CL=()=>camp&&camp.g?camp.list:CAMP;
+function campLoad(){try{const c=JSON.parse(localStorage.getItem(CAMP_SAVE));if(c&&typeof c.stage==='number'&&c.build){if(!c.v){const m=[0,1,1,1,2,3,4,5,7,8,9,10];c.stage=m[Math.min(c.stage,11)];c.best=m[Math.min(c.best||0,11)];c.v=2}return c}}catch(e){}return null}
+const campNew=best=>({v:2,stage:0,lives:3,build:{weapon:'banana',fruit:null,abil:[],haki:false,hk:null},best:best||0,won:false});
+function campSave(){try{localStorage.setItem(camp.g?GAUNT_SAVE:CAMP_SAVE,JSON.stringify(camp))}catch(e){}}
+
+/* ---------- The Gauntlet: a roguelike run of 10 random fights, each harder, one life ---------- */
+const GAUNT_SAVE='bananaslama.gauntlet.v1',GAUNT_BEST='bananaslama.gauntlet.best';
+const gRng=seed=>{let a=seed>>>0||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const gDaily=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+const GTWIST=[
+ {n:'Low gravity',d:'Everyone floats. Big knockouts off the top.',ev:{grav:0.5,name:'Low gravity'}},
+ {n:'Gale',d:'A gale shoves everyone across the island.',ev:{wind:1,name:'Windy'}},
+ {n:'Coconut rain',d:'Coconuts pelt the island the whole fight.',ev:{rain:1,name:'Coconut rain'}},
+ {n:'Bouncy',d:'Every hit flings further.',ev:{bouncy:2,kb:1.2,name:'Bouncy'}},
+ {n:'Giant',d:'Your rival is huge, with extra health.',f:f=>{f.sc=Math.max(f.sc||1,1)+0.3;f.hp+=25}},
+ {n:'Devil fruit',d:'Your rival ate a devil fruit.',f:(f,R,i)=>{const ks=Object.keys(GF).filter(k=>(i>=5||!GF[k].gold)&&k!==f.f);f.f=ks[Math.floor(R()*ks.length)]}},
+ {n:'Armament Haki',d:'Your rival’s hits cut through you, and it takes less damage.',f:f=>{f.haki=1}},
+ {n:'Glass cannon',d:'Your rival hits much harder but has less health.',f:f=>{f.ab.push('dmg','dmg');f.hp-=25}},
+ {n:'Reinforcements',d:'A deckhand joins your rival.',add:1},
+ {n:'Regeneration',d:'Your rival heals over time.',f:f=>{f.ab.push('regen','regen')}},
+ {n:'Speedster',d:'Your rival is fast and swings fast.',f:f=>{f.ab.push('speed','speed','swing')}}];
+function gauntGen(seed){const R=gRng(seed),pick=a=>a[Math.floor(R()*a.length)],shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ const isles=shuf(CAMP.map((c,i)=>({arena:c.arena,isle:c.isle,look:CAMP_LOOK[i],mus:CAMP_MUS[i]})));
+ const leads=CAMP.map((c,i)=>({...c.foes[0],sub:c.sub,rank:i})),used=new Set(),TI=[0,1,1,2,2,3,3,4,4,5],MATES=['Deckhand Dibs','Bilge Bonzo','Swabby Chip','Lookout Lulu','Cabin Boy Pip','Gunner Grit'],BASIC=['banana','cutlass','mace','kanabo','axe'];
+ const take=(lo,hi)=>{const c=leads.filter(l=>!used.has(l.rank)&&l.rank>=lo&&l.rank<=hi);const fr=leads.filter(l=>!used.has(l.rank)),L=c.length?pick(c):fr.length?pick(fr):pick(leads.filter(l=>l.rank>=lo&&l.rank<=hi));used.add(L.rank);return L};
+ const mk=(L,i)=>{const f={name:L.name,w:L.w,f:L.f||null,ab:[...(L.ab||[])].slice(0,1+Math.floor(i/2)),hp:-25+i*10+(L.sc?10:0),sc:L.sc?Math.min(L.sc,1.2+i*0.03):0,haki:i>=5&&L.haki?1:0,hk:i>=6?L.hk||null:null,cos:L.cos};
+  for(let k=0;k<i-6;k++)f.ab.push(pick(['hp','dmg','speed','swing','tough','regen']));return f};
+ const list=[],FIN=take(6,9);let last=-1;
+ for(let i=0;i<10;i++){const I=isles[i],boss=i===4||i===9;let L,foes;
+  if(i===9){L=FIN;foes=[mk(L,i)];foes[0].hp+=20;if(!foes[0].hk)foes[0].hk='conq';foes[0].haki=1}
+  else if(i===4){L=take(2,6);const L2=pick(leads.filter(l=>l.rank<=5&&l.rank!==L.rank));foes=[mk(L,i),Object.assign(mk(L2,i-2),{hp:-20+i*4})]}
+  else{L=take(Math.max(0,i-3),i+1);foes=[mk(L,i)]}
+  let tw=null;if(i>=1&&(R()<0.65||i>=7)){let k;do k=Math.floor(R()*GTWIST.length);while(k===last);last=k;tw=GTWIST[k]}
+  if(tw&&tw.f)tw.f(foes[0],R,i);if(tw&&tw.add)foes.push({name:pick(MATES),w:pick(BASIC),ab:i>=5?['hp']:[],hp:-35+i*3});
+  list.push({isle:I.isle,arena:I.arena,look:I.look,mus:I.mus,name:foes.length>1?foes.map(f=>f.name).join(' & '):foes[0].name,sub:(i===9?'Final boss. ':i===4?'Double trouble. ':'')+L.sub.replace(/^(Boss|Final boss)\. /,''),boss:boss?1:0,tier:TI[i],foes,tw:tw?{n:tw.n,d:tw.d,ev:tw.ev||null}:null})}
+ return list}
+const gauntNew=(seed,daily)=>({g:1,v:2,seed,daily:!!daily,list:gauntGen(seed),stage:0,lives:1,build:{weapon:'banana',fruit:null,abil:[],haki:false,hk:null},best:0,won:false});
+function gauntLoad(){try{const c=JSON.parse(localStorage.getItem(GAUNT_SAVE));if(c&&c.g&&c.list&&c.list.length===10&&c.build)return c}catch(e){}return null}
+function gBest(){try{return JSON.parse(localStorage.getItem(GAUNT_BEST))||{best:0,wins:0}}catch(e){return{best:0,wins:0}}}
+function gBestSave(cleared,won){const b=gBest();b.best=Math.max(b.best,cleared);if(won)b.wins++;try{localStorage.setItem(GAUNT_BEST,JSON.stringify(b))}catch(e){}}
+function gauntOpen(){audioInit();camp=gauntLoad()||gauntNew(Math.floor(Math.random()*1e9));campPanel(camp.won?'won':camp.lives<=0?'lost':camp.stage===0?'start':'next')}
+const campFoeName=()=>{const C=CL()[Math.min(camp.stage,CL().length-1)];return C.foes.length>1?C.name:C.foes[0].name};
 const campBuild=b=>[GW[b.w||b.weapon]&&GW[b.w||b.weapon].name,(b.f||b.fruit)&&GF[b.f||b.fruit]&&GF[b.f||b.fruit].name,b.haki?'Armament Haki':null,b.hk&&GHAKI[b.hk]?GHAKI[b.hk].name:null,...[...new Set(b.ab||b.abil||[])].map(a=>{const n=(b.ab||b.abil).filter(x=>x===a).length;return GA[a].name+(n>1?' '+ROM[n-1]:'')}),b.hp>0?'+'+b.hp+' health':null,stSum(b.su)||null].filter(Boolean).join(' · ');
-function campRoster(){const C=CAMP[camp.stage],two=C.foes.length>1,pos=MAP.roster(two?'2v2':'1v1'),ps=two?[pos[0],pos[2],pos[3]]:pos;
+function campRoster(){const C=CL()[camp.stage],two=C.foes.length>1,pos=MAP.roster(two?'2v2':'1v1'),ps=two?[pos[0],pos[2],pos[3]]:pos;
  return[{name:'You',hat:1,team:0,human:1,cos:{...wardrobe.eq},sx:ps[0][0],sz:ps[0][1]},...C.foes.map((f,i)=>({name:f.name,hat:i,team:1,human:0,cos:{...botCos(),...(f.cos||{})},sx:ps[i+1][0],sz:ps[i+1][1]}))]}
-function campSetup(){const C=CAMP[camp.stage],T=CT[C.tier],b=camp.build;let i=0;
+function campSetup(){const C=CL()[camp.stage],T=CT[C.tier],b=camp.build;let i=0;
  for(const p of players){if(p.human)Object.assign(p,{weapon:b.weapon||'banana',fruit:b.fruit||null,abil:[...b.abil],haki:!!b.haki,hk:b.hk||null,su:(b.su||[]).filter(k=>STK.includes(k))});
   else{const f=C.foes[i++]||C.foes[0],a=p.ai;Object.assign(p,{weapon:f.w||'banana',fruit:f.f||null,abil:[...(f.ab||[])],haki:!!f.haki,hk:f.hk||null,hpBonus:f.hp||0,bigSc:f.sc||0});
    a.err=T.err*rand(0.9,1.1);a.block=T.block;a.slow=T.react;a.react=0.6*T.react;a.lead=T.lead;a.iq=T.iq}
   recompute(p);p.ammo=p.s.ammo}}
-function campRoundOver(w){state='over';freeMouse();const C=CAMP[camp.stage],me=human();
+function campRoundOver(w){state='over';freeMouse();const C=CL()[camp.stage],me=human();
  if(w===0&&me){camp.stage++;camp.best=Math.max(camp.best||0,camp.stage);
-  if(camp.stage>=CAMP.length){camp.won=true;camp.build={weapon:me.weapon,fruit:me.fruit,abil:[...me.abil],haki:!!me.haki,hk:me.hk||null,su:[...(me.su||[])]};campSave();sfx('win');campPanel('won');return}
+  if(camp.stage>=CL().length){camp.won=true;if(camp.g)gBestSave(10,1);camp.build={weapon:me.weapon,fruit:me.fruit,abil:[...me.abil],haki:!!me.haki,hk:me.hk||null,su:[...(me.su||[])]};campSave();sfx('win');campPanel('won');return}
   campSave();round=camp.stage+1;startDraft([me]);const r=draft.rows[0];
   if(C.boss){const g=glCanTake(me,GCARD.gfruit)?GCARD.gfruit:GCARD.gweapon;if(glCanTake(me,g)&&!r.offers.includes(g)){r.offers.push(g);r.labels.push(cardLabel(me,g))}}
-  $('#dT').textContent='Spoils of '+C.isle;$('#dS').textContent=(C.boss?'Boss beaten! A gold case is on offer. ':'')+'Pick one upgrade to carry into the next fight. Your build stays with you for the whole voyage.';renderDraft();return}
- if(w>=0)camp.lives--;campSave();sfx('lose');campPanel(camp.lives<=0?'lost':'retry',w<0)}
+  $('#dT').textContent=(camp.g?'Fight '+camp.stage+' cleared':'Spoils of '+C.isle);$('#dS').textContent=(C.boss?'Boss beaten! A gold case is on offer. ':'')+(camp.g?'Pick one upgrade. Fights get harder from here, so build well.':'Pick one upgrade to carry into the next fight. Your build stays with you for the whole voyage.');renderDraft();return}
+ if(w>=0)camp.lives--;if(camp.g&&camp.lives<=0)gBestSave(camp.stage,0);campSave();sfx('lose');campPanel(camp.lives<=0?'lost':'retry',w<0)}
 function campAfterDraft(){const me=human();if(me)camp.build={weapon:me.weapon,fruit:me.fruit,abil:[...me.abil],haki:!!me.haki,hk:me.hk||null,su:[...(me.su||[])]};if(camp.starting){camp.starting=false;camp.start=true;campSave();campGo();return}campSave();campPanel('next')}
-function campPanel(kind,draw){state='over';freeMouse();const st=Math.min(camp.stage,CAMP.length-1),C=CAMP[st],T=CT[C.tier];
+function campPanel(kind,draw){state='over';freeMouse();const st=Math.min(camp.stage,CL().length-1),C=CL()[st],T=CT[C.tier];
  for(const id of['#menu','#over','#draft','#pause'])$(id).hidden=true;
- $('#cpLives').innerHTML=[0,1,2].map(i=>`<i class="${i<camp.lives?'':'gone'}">♥</i>`).join('');
+ $('#cpHead').textContent=camp.g?'The Gauntlet'+(camp.daily?' · Daily run':''):'Grand Line voyage';$('#cpDaily').hidden=!camp.g;
+ $('#cpLives').innerHTML=(camp.g?[0]:[0,1,2]).map(i=>`<i class="${i<camp.lives?'':'gone'}">♥</i>`).join('');
  $('#cpBuild').textContent=campBuild(camp.build)||'Banana club';
- $('#cpMap').innerHTML=CAMP.map((c,i)=>`<li class="${i<camp.stage?'done':i===camp.stage&&!camp.won&&camp.lives>0?'cur':i===camp.stage&&camp.lives<=0?'fell':'lock'}${c.boss?' boss':''}"><b>${i+1}</b><span>${c.isle}</span></li>`).join('');
+ $('#cpMap').innerHTML=CL().map((c,i)=>`<li class="${i<camp.stage?'done':i===camp.stage&&!camp.won&&camp.lives>0?'cur':i===camp.stage&&camp.lives<=0?'fell':'lock'}${c.boss?' boss':''}"><b>${i+1}</b><span>${c.isle}</span>${c.tw?`<em>${c.tw.n}</em>`:''}</li>`).join('');
  const L={start:'Sail from island to island and beat every crew. You pick a starting upgrade when you set sail, then one more after every win, and you keep them all for the whole voyage. You have three lives.',
-  next:'Upgrade taken. Next up: island '+(st+1)+' of '+CAMP.length+'.',retry:draw?'A draw. Nobody lost a life, so go again.':'You were knocked out and lost a life. Your build is safe: try again.',
-  lost:'Out of lives at '+C.isle+'. Continue to try this island again with your build and three new lives, or start a new voyage. Your best: island '+Math.min(CAMP.length,(camp.best||0)+1)+'.',won:'You beat Banaido on Onigashima and conquered the Grand Line!'}[kind];
- $('#cpLede').textContent=L;
+  next:'Upgrade taken. Next up: island '+(st+1)+' of '+CL().length+'.',retry:draw?'A draw. Nobody lost a life, so go again.':'You were knocked out and lost a life. Your build is safe: try again.',
+  lost:'Out of lives at '+C.isle+'. Continue to try this island again with your build and three new lives, or start a new voyage. Your best: island '+Math.min(CL().length,(camp.best||0)+1)+'.',won:'You beat Banaido on Onigashima and conquered the Grand Line!'}[kind];
+ const GB=gBest(),GL2={start:'Ten random fights on random islands, and each one is harder than the last. Random rivals, random twists, and a random build from the cards you pick. One life: lose once and the run is over. Fights 5 and 10 are bosses.'+(camp.daily?' Everyone gets the same fights on today’s daily run.':''),
+  next:'Upgrade taken. Next up: fight '+(st+1)+' of 10.',retry:'A draw. Nobody won, so go again.',lost:'Knocked out in fight '+(st+1)+' at '+C.isle+'. The run is over. You cleared '+camp.stage+' of 10. Your best: '+GB.best+' of 10.',won:'You cleared all 10 fights of the Gauntlet! Runs won: '+GB.wins+'.'};
+ $('#cpLede').textContent=camp.g?GL2[kind]:L;
  $('#cpFoe').hidden=kind==='won'||kind==='lost';
- if(!$('#cpFoe').hidden)$('#cpFoe').innerHTML=`<small>Island ${st+1} · ${C.isle} · ${T.n} crew</small><h3>${C.boss?'<span class="crown">♛</span> ':''}${C.name}</h3><p>${C.sub}</p><ul>${C.foes.map(f=>`<li><b>${f.name}</b> ${campBuild(f)}</li>`).join('')}</ul><div class="cpiq">${['Swings wildly','Keeps away from the edges and punishes your misses','Flanks your guard and dodges powers with dash','Saves its ultimate to finish you off'].slice(0,T.iq+1).map((t,i)=>i===0&&T.iq>0?'':`<span>${t}</span>`).join('')}</div>`;
- $('#cpGo').hidden=kind==='won'||kind==='lost';$('#cpCont').hidden=kind!=='lost';$('#cpGo').textContent=kind==='retry'?'Try again':'Set sail';
- $('#cpNew').textContent=kind==='won'||kind==='lost'?'New voyage':'Start over';$('#cpNew').dataset.sure='';
- $('#camp').classList.toggle('won',kind==='won');$('#camp').hidden=false;(kind==='won'?$('#cpNew'):kind==='lost'?$('#cpCont'):$('#cpGo')).focus({preventScroll:true})}
+ if(!$('#cpFoe').hidden)$('#cpFoe').innerHTML=`<small>${camp.g?'Fight '+(st+1)+' of 10':'Island '+(st+1)} · ${C.isle} · ${T.n} crew</small><h3>${C.boss?'<span class="crown">♛</span> ':''}${C.name}</h3><p>${C.sub}</p>${C.tw?`<div class="cptw"><b>Twist: ${C.tw.n}</b> ${C.tw.d}</div>`:''}<ul>${C.foes.map(f=>`<li><b>${f.name}</b> ${campBuild(f)}</li>`).join('')}</ul><div class="cpiq">${['Swings wildly','Keeps away from the edges and punishes your misses','Flanks your guard and dodges powers with dash','Saves its ultimate to finish you off'].slice(0,T.iq+1).map((t,i)=>i===0&&T.iq>0?'':`<span>${t}</span>`).join('')}</div>`;
+ $('#cpGo').hidden=kind==='won'||kind==='lost';$('#cpCont').hidden=kind!=='lost'||!!camp.g;$('#cpGo').textContent=kind==='retry'?'Try again':camp.g?'Fight':'Set sail';
+ $('#cpNew').textContent=camp.g?'New run':kind==='won'||kind==='lost'?'New voyage':'Start over';$('#cpNew').dataset.sure='';
+ $('#camp').classList.toggle('won',kind==='won');$('#camp').hidden=false;(kind==='won'||(kind==='lost'&&camp.g)?$('#cpNew'):kind==='lost'?$('#cpCont'):$('#cpGo')).focus({preventScroll:true})}
 function campOpen(){audioInit();camp=campLoad()||campNew();campPanel(camp.won?'won':camp.lives<=0?'lost':camp.stage===0?'start':'next')}
 function campGo(){if(!camp||camp.won||camp.lives<=0)return;$('#camp').hidden=true;campFight=true;game='grand';startMatch('1v1');
  // a fresh voyage starts with one pick before the first fight
@@ -3030,7 +3108,7 @@ const glFin=(b,q)=>{if((b.ai.iq||0)<3)return 1;const tw=q.stunT>0.3||q.frozenT>0
 function glClaim(p,fk){if(!GF[fk]||!GF[fk].gold)return;const lh=p.lastHit&&time-p.lastHit.t<6?p.lastHit.by:null;if(!lh||lh===p||lh.team===p.team||lh.decoy)return;(lh.claim||(lh.claim=[])).push({f:fk,from:p.name});if(lh.human)toast('You’ll be offered the '+GF[fk].name+' after this round')}
 function glClaimOffers(){if(!draft)return;for(const r of draft.rows)for(const c of r.p.claim||[]){const card=GCLAIM.find(x=>x.id===c.f);if(card&&r.p.fruit!==c.f&&!r.offers.includes(card)){r.offers.push(card);r.labels.push('Legendary fruit · taken from '+c.from)}}for(const p of players)p.claim=null}
 function startMatch(m){if(m==='practice')game=pracGame;if(game==='race')m='ffa';if(game==='repair'&&m==='ffa')m='2v2';
- mode=m;practice=m==='practice';kos=0;clearWorld();removePlayers();setMap(game==='brawl'?brawlMap:game==='grand'?(campFight&&camp&&CAMP[camp.stage]&&CAMP[camp.stage].arena?arenaMap(CAMP[camp.stage].arena):'ships'):game==='repair'?'repair':'tree');applyPlace(null);players=roster(m).map(makePlayer);players.forEach((p,i)=>{p.id=i;if(p.remote)p.netIn=blankIn()});
+ mode=m;practice=m==='practice';kos=0;clearWorld();removePlayers();setMap(game==='brawl'?brawlMap:game==='grand'?(campFight&&camp&&CL()[camp.stage]&&CL()[camp.stage].arena?arenaMap(CL()[camp.stage].arena):'ships'):game==='repair'?'repair':'tree');applyPlace(null);players=roster(m).map(makePlayer);players.forEach((p,i)=>{p.id=i;if(p.remote)p.netIn=blankIn()});
  {const D=BOTD[botLvl];for(const p of players)if(!p.human){const a=p.ai;a.err*=D.err;a.block=Math.min(0.95,a.block*D.block);a.lead*=D.lead;a.slow=D.react;a.react=0.6*D.react}}
  if(campFight)campSetup();
  if(!isBr())for(const p of players){p.inv=[null,null,null];p.sel=0;p.patched=0;p.cp=null;p.ai.seq=-1;p.ai.aggro=Math.random()}
@@ -3039,12 +3117,12 @@ function startMatch(m){if(m==='practice')game=pracGame;if(game==='race')m='ffa';
  for(const id of['#menu','#setup','#howto','#shop','#over','#draft','#loadout','#catalog','#pause','#online','#camp'])$(id).hidden=true;if(NET.role==='host')netStartMsg();startRound()}
 const EVENTS=[{name:'Low gravity',grav:0.5},{name:'Windy',wind:1},{name:'Coconut rain',rain:1},{name:'Bouncy bananas',bouncy:2,kb:1.2}];
 function startRound(){round++;glRevealReset();clearWorld();MAP.reset();restoreSmashed();roundT=0;rainT=2;
- if(GL()&&!practice)applyPlace(campFight?{name:CAMP[camp.stage].isle,look:CAMP_LOOK[camp.stage]||'sunny'}:pickPlace());
- EV=NOEV;if(!practice&&round>=2&&Math.random()<0.5){const e=pickR(EVENTS);EV=Object.assign({},NOEV,e);if(e.wind){const a=rand(0,6.283);EV.wind=[Math.sin(a)*4,Math.cos(a)*4];EV.windA=a}}
+ if(GL()&&!practice)applyPlace(campFight?{name:CL()[camp.stage].isle,look:(camp.g?CL()[camp.stage].look:CAMP_LOOK[camp.stage])||'sunny'}:pickPlace());
+ EV=NOEV;if(campFight&&camp&&camp.g){const tw=CL()[camp.stage].tw;if(tw&&tw.ev){EV=Object.assign({},NOEV,tw.ev);if(tw.ev.wind){const a=rand(0,6.283);EV.wind=[Math.sin(a)*4,Math.cos(a)*4];EV.windA=a}}}else if(!practice&&round>=2&&Math.random()<0.5){const e=pickR(EVENTS);EV=Object.assign({},NOEV,e);if(e.wind){const a=rand(0,6.283);EV.wind=[Math.sin(a)*4,Math.cos(a)*4];EV.windA=a}}
  players.forEach(p=>resetPlayer(p,p.sx,p.sz));const me=human();yaw=faceYaw(me.x,me.z);pitch=-0.08;for(const p of players){p.fx=-p.x;p.fz=-p.z}
  state='countdown';freezeT=1.6;
  if(!isBr())setupPickups();
- if(practice)banner('Practice','B opens the loadout');else if(game==='race')banner('Race to the top!','Grab ? boxes for items');else if(game==='repair')banner('Patch your ship!','Grab planks from the raft in the middle');else if(campFight){const C=CAMP[camp.stage];banner(C.name,'Island '+(camp.stage+1)+' · '+C.isle+' · '+placeCap(LOC))}else if(GL()&&LOC)banner(LOC.name,(round===1?'First to '+WIN+' wins':'Round '+round)+' · '+placeCap(LOC)+(EV.name?' · Surprise: '+EV.name+'!':''));else banner('Round '+round,EV.name?'Surprise: '+EV.name+'!':round===1?'First to '+WIN+' wins':scoreLine());
+ if(practice)banner('Practice','B opens the loadout');else if(game==='race')banner('Race to the top!','Grab ? boxes for items');else if(game==='repair')banner('Patch your ship!','Grab planks from the raft in the middle');else if(campFight){const C=CL()[camp.stage];banner(C.name,(camp.g?'Fight '+(camp.stage+1)+' of 10':'Island '+(camp.stage+1))+' · '+C.isle+(C.tw?' · Twist: '+C.tw.n:' · '+placeCap(LOC)))}else if(GL()&&LOC)banner(LOC.name,(round===1?'First to '+WIN+' wins':'Round '+round)+' · '+placeCap(LOC)+(EV.name?' · Surprise: '+EV.name+'!':''));else banner('Round '+round,EV.name?'Surprise: '+EV.name+'!':round===1?'First to '+WIN+' wins':scoreLine());
  if(campFight&&!practice&&!NET.role&&camp&&(camp.start||camp.stage>0)&&camp.introAt!==camp.stage&&introStart())$('#banner').classList.remove('show');
  if(NET.role==='host')netRoundMsg();renderScore();renderBuild()}
 
@@ -3056,7 +3134,7 @@ function introPlan(b){const W=GW[b.weapon]||b.s.W,f=b.fruit,F=f&&GF[f],L=[];
  if(F&&F.gold&&F.ult)L.push({cap:'Q: '+F.ult,d:3.2,at:[[0.1,'q']]});
  if(b.hk&&GHAKI[b.hk])L.push({cap:GHAKI[b.hk].name,d:1.8,at:[[0.1,'bonk']]});else if(b.haki)L.push({cap:'Armament Haki',d:1.3,at:[[0.1,'arm']]});
  return L}
-function introStart(){const C=CAMP[camp.stage],foes=players.filter(p=>!p.human&&p.alive);if(!foes.length)return false;
+function introStart(){const C=CL()[camp.stage],foes=players.filter(p=>!p.human&&p.alive);if(!foes.length)return false;
  const segs=[];foes.forEach((p,i)=>{const pl=introPlan(p);segs.push({p,f:C.foes[i]||{},steps:pl})});
  INTRO={segs,si:0,k:0,t:0,st:0,out:null,C,boss:!!C.boss,cam:null};state='intro';freeMouse();document.body.classList.add('incut');
  $('#intro').hidden=false;$('#inT').textContent=(C.boss?'Boss · ':'')+'Island '+(camp.stage+1)+' · '+C.isle;sfx('reveal');introSeg();return true}
@@ -3078,7 +3156,7 @@ function introTick(dt){const I=INTRO;if(!I)return;const S=I.segs[I.si],p=S.p,me=
 function introClean(){clearWorld();restoreSmashed();slow=0;for(const p of players){p.introSafe=false;if(p.alive)resetPlayer(p,p.sx,p.sz)}}
 function introEnd(){if(!INTRO)return;for(const o of INTRO.hid||[])o.g.visible=true;INTRO=null;introClean();$('#intro').hidden=true;document.body.classList.remove('incut');
  camp.introAt=camp.stage;campSave();const me=human();if(me){yaw=faceYaw(me.x,me.z);pitch=-0.08}for(const p of players){p.fx=-p.x;p.fz=-p.z}
- state='countdown';freezeT=1.6;const C=CAMP[camp.stage];banner(C.name,'Island '+(camp.stage+1)+' · '+C.isle+' · '+placeCap(LOC));lockMouse()}
+ state='countdown';freezeT=1.6;const C=CL()[camp.stage];banner(C.name,(camp.g?'Fight '+(camp.stage+1)+' of 10':'Island '+(camp.stage+1))+' · '+C.isle+(C.tw?' · Twist: '+C.tw.n:' · '+placeCap(LOC)));lockMouse()}
 // side-on shot of the boss with you standing in as the target; cargo in the way is hidden
 function introCamPos(I,p,t){const sd=I.si%2?-1:1,mx=p.x+I.ux*2.6,mz=p.z+I.uz*2.6,a=Math.atan2(I.ux,I.uz)+sd*(1.35-Math.min(t,8)*0.05),d=t<0.8?11-t*3:8.6;return[mx+Math.sin(a)*d,p.y+4+(t<0.8?(0.8-t)*2.5:0),mz+Math.cos(a)*d,mx,mz]}
 function introHide(I,p){for(const o of I.hid||[])o.g.visible=true;I.hid=[];const me=human(),pts=[[p.x,p.z]];if(me)pts.push([me.x,me.z]);
@@ -3086,6 +3164,7 @@ function introHide(I,p){for(const o of I.hid||[])o.g.visible=true;I.hid=[];const
   for(const o of OBS){if(!o.g||!o.g.visible||o.dead)continue;const u=Math.max(0,Math.min(1,((o.x-c[0])*dx+(o.z-c[2])*dz)/L));if(u<0.97&&Math.hypot(o.x-(c[0]+dx*u),o.z-(c[2]+dz*u))<(o.r||0.8)+0.8){o.g.visible=false;I.hid.push(o)}}}}}
 function introCam(dt){const I=INTRO,p=I.p;if(!p)return;camD=4.2;const [cx,cy,cz,mx,mz]=introCamPos(I,p,I.t);
  if(!I.cam)I.cam=new T.Vector3(cx,cy,cz);else I.cam.lerp(new T.Vector3(cx,cy,cz),Math.min(1,dt*6));cam.position.copy(I.cam);cam.lookAt(mx,p.y+1.1,mz);if(MAP.walls)wallFade(p,dt)}
+let mashN=0;addEventListener('keydown',e=>{if(!e.repeat&&state==='play')mashN++},true);addEventListener('pointerdown',()=>{if(state==='play')mashN++},true);
 addEventListener('keydown',e=>{if(INTRO&&state==='intro'&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){e.preventDefault();introEnd()}},true);
 const scoreLine=()=>scores.map((s,t)=>teamName(t)+' '+s).join('  ·  ');
 
@@ -3561,6 +3640,10 @@ function updPlayer(p,dt){if(p.ghost){updGhost(p,dt);return}
  const g0=groundH(p.x,p.z,p.y+0.35),grounded=p.y<=g0+0.08&&p.vy<=0.01;p.gnd=grounded;
  if(grounded)p.jumpsLeft=p.s.jumps-1;
  const can=(state==='play'||(state==='intro'&&INTRO&&INTRO.p===p))&&p.slipT<=0&&p.frozenT<=0&&p.cannonT<=0&&!(p.stunT>0)&&!(p.sadT>0)&&!(p.grabT>0)&&!(p.rpT>0)&&!(p.cqT>0);let gAtk=false,gHold=false,gAim=null,mx=0,mz=0,wantE=false,eHold=false,wantMv=false,mvHold=false,wantBonk=false,wantJump=false,jumpHold=false,mt=null,wantItem=false,itemHold=false,wantDrop=false,qHold=false;
+ // struggling out of Conqueror's Haki: every key or click shaves the stun down
+ if(GL()&&p.cqS&&p.stunT>0&&!p.decoy&&state==='play'){let n=0;if(p.human){n=mashN;mashN=0}else if(p.remote){const I=p.netIn;if(I)n=(I.atk?1:0)+(I.jump?1:0)+(I.mv?1:0)+(I.e?1:0)+(I.item?1:0)+(I.bonk?1:0)}else if(p.ai)n=Math.random()<dt*(2.5+(p.ai.iq||0)*1.2)?1:0;
+  if(n){p.stunT-=0.14*n;p.squash=Math.max(p.squash||0,0.14);puff(p.x,p.y+1.2,p.z,0xff4a6a,2,2,0.12,0.3,0.3);if(p.stunT<=0){p.cqS=0;sfx('whoosh');puff(p.x,p.y+1,p.z,0xffffff,10,4,0.2,0.4,0.5);toast(V({[p.id]:'You broke free!'},p.name+' broke free!'))}}}
+ if(!(p.stunT>0))p.cqS=0;
  if(GL()&&p.hk==='obs'&&!can&&!p.decoy&&!(p.hkcd>0)&&H(p)&&state==='play'&&!(p.rpT>0)){const I=p.human?localIn():p.netIn;if(I&&I.bonk)glHaki(p)}
  if(can){
   if(H(p)){const I=p.human?localIn():p.netIn,f=I.f,r=I.r,sy=Math.sin(I.yaw),cy=Math.cos(I.yaw);
@@ -3801,7 +3884,9 @@ $('#mPlay').addEventListener('click',()=>{audioInit();updSetup();showPanel('#set
 $('#mCamp').addEventListener('click',campOpen);$('#cpGo').addEventListener('click',campGo);
 // Out of lives: keep the island and the build, refill the hearts, and go again.
 $('#cpCont').addEventListener('click',()=>{if(!camp||camp.won)return;camp.lives=3;camp.conts=(camp.conts||0)+1;campSave();campGo()});$('#cpBack').addEventListener('click',toMenu);
-$('#cpNew').addEventListener('click',()=>{const b=$('#cpNew');if(camp&&camp.stage>0&&!camp.won&&camp.lives>0&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Sure? Click again';return}camp=campNew(camp&&camp.best);campSave();campPanel('start')});
+$('#cpNew').addEventListener('click',()=>{const b=$('#cpNew');if(camp&&camp.stage>0&&!camp.won&&camp.lives>0&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Sure? Click again';return}camp=camp&&camp.g?gauntNew(Math.floor(Math.random()*1e9)):campNew(camp&&camp.best);campSave();campPanel('start')});
+$('#mGaunt').addEventListener('click',gauntOpen);
+$('#cpDaily').addEventListener('click',()=>{const b=$('#cpDaily');if(camp&&camp.g&&camp.stage>0&&!camp.won&&camp.lives>0&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Sure? Click again';return}b.dataset.sure='';b.textContent='Daily run';camp=gauntNew(gDaily(),1);campSave();campPanel('start')});
 $('#mPractice').addEventListener('click',()=>{audioInit();startMatch('practice');lockMouse()});
 $('#mShop').addEventListener('click',()=>{audioInit();renderShop();showPanel('#shop')});
 $('#mHow').addEventListener('click',()=>showPanel('#howto'));
@@ -4096,7 +4181,7 @@ const PLACES=[
  {name:'Sabaody Archipelago',look:'bubbles'},{name:'Punk Hazard',look:'volcano'},{name:'Dressrosa',look:'fiesta'},
  {name:'Wano Country',look:'sunset'},{name:'Marineford',look:'drizzle'},{name:'Little Garden',look:'jungle'},{name:'Onigashima',look:'emperor'}];
 const ISLE_W=['Whispers','Lost Bananas','Broken Masts','Gulls','Mirrors','Thunder','Coconuts','Driftwood','Bones','Tides','Monkeys','Sleeping Giants'];
-const CAMP_LOOK=['a_cove','a_shells','a_orange','a_arlong','a_logue','a_tomb','a_belfry','a_justice','a_palace','a_cake','a_skull'];
+const CAMP_LOOK=['a_cove','a_arlong','a_logue','a_tomb','a_belfry','a_justice','a_marine','a_palace','a_cake','a_skull'];
 let LOC=null,lastLoc='';
 function pickPlace(){if(Math.random()<0.25){const ks=Object.keys(LOOKS).filter(k=>k!=='sunny');return{name:'Isle of '+pickR(ISLE_W),look:pickR(ks)}}
  let P;do P=pickR(PLACES);while(P.name===lastLoc&&PLACES.length>1);return P}
@@ -4120,6 +4205,7 @@ Object.assign(LOOKS,{
  a_arlong:{cap:'Fish-Man territory',sky:'linear-gradient(#3f8fd8,#a8d8f4 60%,#e8f6fb)',fog:0xbfe0f0,far:140,sun:[0xfff0d4,0.9],hemi:[0xe0f0ff,0x4a6a5a,0.7],sea:[[.01,.18,.36],[.05,.46,.74],[.06,.8,.74]],isle:0xf0d9a0,palm:0},
  a_tomb:{cap:'Torchlight under the desert capital',sky:'linear-gradient(#2a1a10,#4a3020)',fog:0x2a1c12,far:70,sun:[0xffc890,0.28],hemi:[0xd09060,0x3a2410,0.55],sea:SEA0,isle:0xf0d9a0,palm:0},
  a_belfry:{cap:'Ten thousand metres up',sky:'linear-gradient(#2f8ff0,#9fd4ff 55%,#ffffff)',fog:0xeaf6ff,far:180,sun:[0xffffff,1.05],hemi:[0xffffff,0xb8d8ff,0.8],sea:SEA0,isle:0xf0d9a0,palm:0},
+ a_marine:{cap:'The Paramount War, the bay frozen solid',sky:'linear-gradient(#5a6878,#9aa8b4 55%,#d8dee2)',fog:0xa8b4be,far:130,sun:[0xe8eef4,0.7],hemi:[0xdce6f0,0x4a5058,0.75],sea:SEA0,isle:0xf0d9a0,palm:0},
  a_justice:{cap:'The island where the sun never sets',sky:'linear-gradient(#3f9ff0,#b8e4ff 60%,#fffaf0)',fog:0xd8ecf8,far:170,sun:[0xfff6e0,1.05],hemi:[0xffffff,0x6a7a8a,0.7],sea:SEA0,isle:0xf0d9a0,palm:0},
  a_palace:{cap:'Love, passion and toys',sky:'linear-gradient(#ff9ac0,#ffd8b0 55%,#fff4e0)',fog:0xffe0d0,far:170,sun:[0xfff0d8,1.0],hemi:[0xfff0f4,0x8a5a4a,0.7],sea:SEA0,isle:0xf0d9a0,palm:0},
  a_cake:{cap:'Totland, the land of sweets',sky:'linear-gradient(#ffb8d8,#ffe4f0 55%,#fff8e8)',fog:0xffe8f2,far:170,sun:[0xfff4e8,1.0],hemi:[0xfff0f8,0x8a6a7a,0.75],sea:[[.02,.2,.4],[.1,.5,.8],[.3,.85,.85]],isle:0xf0d9a0,palm:0},
