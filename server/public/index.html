@@ -816,6 +816,7 @@ function sfx(k){if(!ac||muted)return;try{switch(k){
  case'hit':tone(230,70,0.15,'square',0.1);noise(0.1,1300,0.25);break;
  case'hitmark':tone(1400,1200,0.05,'square',0.05);break;
  case'swish':noise(0.12,3500,0.12);break;
+ case'windup':tone(900,1500,0.12,'triangle',0.03);break;
  case'zap':noise(0.25,6000,0.3);tone(1800,300,0.2,'sawtooth',0.07);break;
  case'fire':noise(0.4,1200,0.3);tone(200,90,0.3,'sawtooth',0.06);break;
  case'quake':noise(0.9,280,0.6);tone(70,35,0.8,'sine',0.35);break;
@@ -1053,13 +1054,20 @@ function animRig(p,dt,gr,ch){const J=p.J;if(!J||p.frozenT>0)return;
  toward(J.torso,mv*0.2-ch*0.15+p.throwA*0.25,0,k);J.torso.rotation.y=sw*0.15;J.torso.position.y=0.4+Math.abs(Math.sin(p.walkT||0))*0.06*mv;
  toward(J.head,-mv*0.12+Math.sin(T0*1.7)*0.04,Math.sin(T0*1.1)*0.05,k);
  J.tail.forEach((g,i)=>toward(g,g.userData.b[0]+(i?0:-mv*0.4)+(gr?0:0.3),Math.sin(T0*(4+mv*4)-i*0.9)*(0.35+i*0.08),k));if(GL())glPose(p,dt,ch)}
-function glPose(p,dt,ch){const J=p.J,f=Math.min(1,dt*28),W=p.s.W||GW.banana;
+// A glint on the weapon tip while a swing winds up.
+const glintM=new T.MeshBasicMaterial({color:0xfffbe0,transparent:true,depthWrite:false,depthTest:false});
+function glGlint(p,k){if(k<0){if(p.glint)p.glint.visible=false;return}if(!p.glint){const g=new T.Group();for(const [sx,sy] of[[1,0.12],[0.12,1]]){const b=new T.Mesh(boxGeo,glintM);b.scale.set(sx*0.5,sy*0.5,0.02);g.add(b)}g.add(new T.Mesh(new T.SphereGeometry(0.09,8,6),glintM));g.traverse(o=>o.renderOrder=20);p.glint=g;p.hand.add(g)}
+ if(p.glintFor!==p.heldId&&p.held){p.glintFor=p.heldId;p.hand.updateMatrixWorld(true);const inv=p.hand.matrixWorld.clone().invert(),bx=new T.Box3().setFromObject(p.held),v=new T.Vector3();let best=-1;
+  for(let i=0;i<8;i++){v.set(i&1?bx.max.x:bx.min.x,i&2?bx.max.y:bx.min.y,i&4?bx.max.z:bx.min.z).applyMatrix4(inv);const d=v.length();if(d>best){best=d;p.glintPos=v.clone()}}}
+ if(p.glintPos)p.glint.position.copy(p.glintPos);p.glint.visible=true;p.glint.rotation.z=time*9;p.glint.scale.setScalar(0.6+Math.sin(k*Math.PI)*1.3);glintM.opacity=0.95}
+function glPose(p,dt,ch){if(p.glint&&!(p.swT>0))p.glint.visible=false;const J=p.J,f=Math.min(1,dt*28),W=p.s.W||GW.banana;
  if(p.sadT>0){p.rig.rotation.x=1.35;p.rig.position.y=0.25;toward(J.head,0.7,0,f);toward(J.armL,0.2,-0.3,f);toward(J.armR,0.2,0.3,f);if(Math.random()<dt*4)puff(p.x,p.y+1.2,p.z,0xb8b8ff,1,0.2,0.12,0.8,0.4);return}
  if(p.grabT>0){toward(J.armL,-0.2,-0.2,f);toward(J.armR,-0.2,0.2,f);if(Math.random()<dt*10)puff(p.x+rand(-0.5,0.5),p.y+rand(0.4,1.6),p.z+rand(-0.5,0.5),0xff8fb0,1,0.4,0.12,0.4,0.2)}
  if(p.kiloT>0)p.rig.scale.set(1.35,0.78,1.35);
  {const s0=p.s.scale0||1,want=p.g5T>0?1.8*s0:s0,cur=p.root.scale.x;if(Math.abs(cur-want)>0.01)p.root.scale.setScalar(cur+(want-cur)*Math.min(1,dt*6));if(p.g5T>0)p.bodyM.emissive.setRGB(0.4,0.4,0.4)}
- if(p.swT>0&&!W.ranged){const u=1-p.swT/p.swDur,s=p.swS||1,big=p.swK>0?1.25:1,e=u<0.22?0:Math.min(1,(u-0.22)/0.5);
-  J.armR.rotation.x=-2.9*big+e*(2.6*big);J.armR.rotation.z=0.2+s*(0.7-e*1.3);J.torso.rotation.y=s*(0.55-e*1.1)*big;J.torso.rotation.x=e*0.25*big;toward(J.armL,-0.6,-0.5,f)}
+ if(p.swT>0&&!W.ranged){const u=1-p.swT/p.swDur,s=p.swS||1,big=p.swK>0?1.25:1,w=p.swW||0.22,e=u<w?0:Math.min(1,(u-w)/((1-w)*0.6)),a=u<w?Math.min(1,u/w*1.6):1;
+  glGlint(p,u<w&&p.swK<2?u/w:-1);
+  J.armR.rotation.x=-0.6-(2.3*big-0.6)*a+e*(2.6*big);J.armR.rotation.z=0.2+s*(0.7*a-e*1.3);J.torso.rotation.y=s*(0.55*a-e*1.1)*big;J.torso.rotation.x=e*0.25*big;toward(J.armL,-0.6,-0.5,f)}
  else if(p.blockT>0){toward(J.armR,-1.55,0.95,f);toward(J.armL,-1.4,-0.7,f);J.torso.rotation.y=0.15}
  else if(p.charging&&!W.ranged){toward(J.armR,-3.0-ch*0.25,0.5+ch*0.3,f);J.torso.rotation.y=0.45*ch;J.torso.rotation.x=-0.1*ch}
  else if(W.ranged&&(p.charging||p.throwA>0)){toward(J.armR,-1.55-p.throwA*0.7,0.05,f)}
@@ -1207,10 +1215,12 @@ function glStats(p,s){s.hpMax=100;s.dmg=1;s.rate=1;s.regen=0;s.steal=0;s.sea=0;s
 function glFace(p){const fl=Math.hypot(p.fx,p.fz)||1;return[p.fx/fl,p.fz/fl]}
 // A swing: light swings run a 3-hit combo, a heavy swing is the charged hold.
 function glSwing(p,heavy,c){const W=p.s.W,n=heavy?2:(W.ranged?0:p.swN),rate=p.s.rate*(W.rate||1);
- p.swDur=heavy?0.42:0.3/Math.min(1.4,rate);p.swT=p.swDur;p.swK=heavy?2:n===2?1:0;p.swS=heavy?1:n===1?-1:1;
- p.swCd=heavy?0.6:(n===2?0.55:0.3)/rate;p.swN=heavy?0:(n+1)%3;p.comboT=0.95/Math.min(1.3,rate);p.throwA=1;p.squash=Math.max(p.squash,0.1);endStealth(p);if(p.invisT>0&&!p.cloak){p.invisT=0;p.stillT=0}
- const [fx,fz]=glFace(p);p.kx+=fx*(heavy?6+5*c:n===2?4:1.5);p.kz+=fz*(heavy?6+5*c:n===2?4:1.5);sfx(heavy?'whoosh':'swish');
- p.queue.push({t:heavy?0.09:0.06,f:()=>{if(p.alive&&p.stunT<=0)glHit(p,heavy,n,c)}})}
+ // A light swing winds up (weapon raised, glinting) before it lands, so there's time to block or parry it.
+ const wind=heavy?0.1:clamp(0.17/rate,0.12,0.26),strike=heavy?0.32:0.17/Math.min(1.4,rate);
+ p.swDur=wind+strike;p.swW=wind/p.swDur;p.swT=p.swDur;p.swK=heavy?2:n===2?1:0;p.swS=heavy?1:n===1?-1:1;
+ p.swCd=heavy?0.6:wind+(n===2?0.5:0.22)/rate;p.swN=heavy?0:(n+1)%3;p.comboT=wind+0.95/Math.min(1.3,rate);p.throwA=1;endStealth(p);if(p.invisT>0&&!p.cloak){p.invisT=0;p.stillT=0}
+ if(!heavy)sfx('windup');
+ p.queue.push({t:wind,f:()=>{if(!p.alive||p.stunT>0)return;const [fx,fz]=glFace(p);p.kx+=fx*(heavy?6+5*c:n===2?4:1.5);p.kz+=fz*(heavy?6+5*c:n===2?4:1.5);p.squash=Math.max(p.squash,0.1);sfx(heavy?'whoosh':'swish');glHit(p,heavy,n,c)}})}
 function glHit(p,heavy,n,c){const W=p.s.W,[fx,fz]=glFace(p),sc=p.s.scale,reach=((W.ranged?1.9:W.reach)+(fruitOn(p)&&p.s.reachX||0))*sc*(heavy?1.15:1),ca=Math.cos(heavy?1.15:W.arc||1);
  let dmg=W.ranged?5:heavy?W.heavy*(0.55+0.45*c):W.dmg[n],kb=W.ranged?4:heavy?W.hkb*(0.5+0.5*c):W.kb[n];dmg*=p.s.dmg;if(p.g5T>0){dmg*=1.35;kb*=1.6}
  {const h=handPos(p);if(W.slash&&heavy)spawnProj({owner:p,team:p.team,slash:1,pierce:1,x:h.x,y:p.y+1.1*sc,z:h.z,vx:fx*34,vz:fz*34,vy:0,grav:0,size:0.9,pct:22*p.s.dmg,kb:14,life:0.85});
@@ -1222,7 +1232,7 @@ function glHit(p,heavy,n,c){const W=p.s.W,[fx,fz]=glFace(p),sc=p.s.scale,reach=(
  if(any){shake=Math.min(1,shake+(heavy?0.3:0.1));if(heavy)slow=Math.max(slow,0.08)}}
 function glStrike(p,q,dmg,kb,heavy,dx,dz){if(q.decoy){popDecoy(q,p);return}
  if(q.blockT>0){const [qx,qz]=glFace(q),d=Math.hypot(dx,dz)||1;if((-dx*qx-dz*qz)/d>0.15){
-  if(q.blockT<0.25&&!heavy){p.stunT=0.9;p.charging=false;p.swCd=Math.max(p.swCd,0.9);q.hitN=(q.hitN||0)+1;if(q.human)hitA=1;sfx('parry');ringFx(q.x,q.y+1,q.z,1.3,0xffffff);
+  if(q.blockT<0.35&&!heavy){p.stunT=0.9;p.charging=false;p.swCd=Math.max(p.swCd,0.9);q.hitN=(q.hitN||0)+1;if(q.human)hitA=1;sfx('parry');ringFx(q.x,q.y+1,q.z,1.3,0xffffff);
    toast(V({[q.id]:'Parried! '+p.name+' is stunned',[p.id]:q.name+' parried you!'},q.name+' parried '+p.name+'!'));hurt(p,0,7,p.x-q.x||0.01,p.z-q.z,q,{nob:1});return}
   if(!heavy){dmg*=0.2;kb*=0.15;sfx('clang');puff(q.x+(p.x-q.x)*0.4,q.y+1.1,q.z+(p.z-q.z)*0.4,0xffe9a0,6,4,0.1,0.25);hurt(q,dmg,kb,dx,dz,p,{nob:1});return}
   dmg*=0.65;kb*=0.85;q.blockT=0;q.guardCd=1.4;toast(V({[p.id]:'Guard broken!',[q.id]:'Your guard broke!'},''))}}
@@ -1274,8 +1284,8 @@ function glThink(b,dt,out,tgt,td,grounded){const ai=b.ai,s=b.s,W=s.W;let mx=0,mz
  const dx=(tgt.x-b.x)/(td||1),dz=(tgt.z-b.z)/(td||1);b.fx=tgt.x-b.x;b.fz=tgt.z-b.z;ai.react-=dt;ai.blkT=(ai.blkT||0)-dt;
  const t=td/Math.max(10,s.speed*0.75),e=ai.err*(0.3+td*0.05);ai.ax=tgt.x+(tgt.vx+tgt.kx)*(W.ranged?t*ai.lead:0)+rand(-e,e)*0.4;ai.az=tgt.z+(tgt.vz+tgt.kz)*(W.ranged?t*ai.lead:0)+rand(-e,e)*0.4;ai.ay=tgt.y+0.9*tgt.s.scale;out.aim=[ai.ax,ai.ay,ai.az];
  // see a swing coming? raise the guard
- const [tfx,tfz]=glFace(tgt),facing=-(dx*tfx+dz*tfz)>0.5,threat=facing&&td<tgt.s.W.reach*tgt.s.scale+1.2&&(tgt.swT>tgt.swDur*0.55||(tgt.charging&&!tgt.s.W.ranged));
- if(threat&&ai.blkT<=-0.6&&b.swT<=0&&Math.random()<ai.block*(tgt.charging?0.5:1))ai.blkT=tgt.charging?rand(0.3,0.6):rand(0.25,0.45);
+ const [tfx,tfz]=glFace(tgt),facing=-(dx*tfx+dz*tfz)>0.5,threat=facing&&td<tgt.s.W.reach*tgt.s.scale+1.2&&((tgt.swT>0&&1-tgt.swT/tgt.swDur<(tgt.swW||0.3))||(tgt.charging&&!tgt.s.W.ranged));
+ if(threat&&ai.blkT<=-0.6&&b.swT<=0&&Math.random()<ai.block*(tgt.charging?0.5:1)){const d=rand(0.06,0.3)*(ai.slow||1),L=tgt.charging?rand(0.3,0.6):rand(0.3,0.5);ai.blkT=-0.01;b.queue.push({t:d,f:()=>{ai.blkT=L}})}
  if(ai.blkT>0){out.itemHold=true;mx-=dx*0.3;mz-=dz*0.3}
  const st=Math.sin(time*0.9+ai.seed*20)>0?1:-1;
  if(W.ranged&&b.ammo>0){const keep=W.lead?13:10;if(td>keep+2){const g=navTo(b,tgt.x,tgt.z);mx+=g[0];mz+=g[1]}else if(td<keep-3){mx-=dx;mz-=dz}mx+=-dz*st*0.6;mz+=dx*st*0.6;
@@ -1380,29 +1390,74 @@ function glSpinTick(dt){const S=SPIN;S.t+=dt;if(S.hold>0){S.hold-=dt;if(S.hold<=
  const k=Math.min(1,S.t/S.dur),e=1-Math.pow(1-k,4),x=S.end*e;$('#spTrack').style.transform=`translateX(${x.toFixed(1)}px)`;
  const idx=Math.floor((-x+S.sw/2)/S.TW);if(idx!==S.last){S.last=idx;sfx('tick')}
  if(k>=1){const t=$('#spTrack').children[32];if(t)t.classList.add('win');const g=goldInfo(S.r.kind,S.r.id);$('#spR').innerHTML='';$('#spR').append(g.name);const sm=document.createElement('small');sm.textContent=g.sub;$('#spR').append(sm);sfx('reveal');S.hold=S.r.kind==='gfruit'?1.6:2.2}}
-function glSpinDone(){const r=SPIN.r;SPIN=null;$('#spin').hidden=true;if(r.kind==='gfruit')glCutStart(r);else{sfx('g5');banner(GW[r.id].name,(r.p.human?'You':r.p.name)+' drew a gold weapon!')}}
+function glSpinDone(){const r=SPIN.r;SPIN=null;$('#spin').hidden=true;if(r.kind==='gfruit')glCutStart(r);else glDrawStart(r)}
 function glSkip(){if(SPIN){SPIN.t=SPIN.dur;SPIN.hold=0.01;glSpinTick(0)}else if(CUT)CUT.t=99}
 function glFruitMesh(id){const f=GF[id],g=new T.Group(),b=new T.Mesh(new T.SphereGeometry(0.26,16,12),mat(f.col,{emissive:f.col,emissiveIntensity:0.25}));b.scale.set(1,1.1,1);g.add(b);
  for(let i=0;i<3;i++){const t=new T.Mesh(new T.TorusGeometry(0.12+i*0.06,0.022,6,16,Math.PI*1.4),mat(f.col2));t.rotation.set(rand(-0.5,0.5),rand(0,6),0);t.position.z=0.2-i*0.03;t.scale.z=0.4;g.add(t)}
  const st=new T.Mesh(new T.CylinderGeometry(0.025,0.03,0.18,5),mat(0x3f7a2a));st.position.y=0.32;st.rotation.z=0.3;g.add(st);const lf=new T.Mesh(new T.SphereGeometry(0.08,6,4),mat(0x4fae45));lf.scale.set(1.4,0.3,0.7);lf.position.set(0.09,0.37,0);g.add(lf);return g}
 function glCutStart(r){const p=r.p,P=PL[p.team%2]||PL[0],sg=P.z<0?1:-1,x=-3,z=P.z+sg*2.2,y=Math.max(0,groundH(x,z,3));
  const MR=monkeyRig(TEAMC[p.team],p.cos||{},p.hat),g=new T.Group();g.add(MR.rig);g.position.set(x,y,z);g.rotation.y=sg>0?0:Math.PI;scene.add(g);
- const fr=glFruitMesh(r.id);fr.position.set(0,0.12,0.18);MR.hand.add(fr);
+ const fr=glFruitMesh(r.id);fr.position.set(0,0.6,0.8);MR.rig.add(fr);
  CUT={r,t:0,g,MR,fr,x,y,z,sg,bites:0,burst:false,banner:false};$('#draft').hidden=true;document.body.classList.add('incut');
  const me=human();if(me){me.tag.style.display='none'}}
+// Gold weapon: it comes down in a beam of light, the monkey grabs it and shows it off.
+function glDrawStart(r){const p=r.p,P=PL[p.team%2]||PL[0],sg=P.z<0?1:-1,x=-3,z=P.z+sg*2.2,y=Math.max(0,groundH(x,z,3));
+ const MR=monkeyRig(TEAMC[p.team],p.cos||{},p.hat),g=new T.Group();g.add(MR.rig);g.position.set(x,y,z);g.rotation.y=sg>0?0:Math.PI;scene.add(g);
+ const bm=new T.MeshBasicMaterial({color:0xffd75a,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),beam=new T.Mesh(new T.CylinderGeometry(0.55,0.75,14,18,1,true),bm);beam.position.set(0,7,1.1);g.add(beam);
+ const it=r.id==='haki'?new T.Mesh(new T.SphereGeometry(0.22,14,10),hakiMat):glWeaponMesh(r.id);it.position.set(0,4.5,1.1);g.add(it);
+ CUT={r,w:1,t:0,g,MR,beam,bm,it,x,y,z,sg,grab:false,fx:false,banner:false};$('#draft').hidden=true;document.body.classList.add('incut');sfx('reveal');
+ const me=human();if(me){me.tag.style.display='none'}}
+function glDrawTick(C,t,dt,k){const J=C.MR.J,id=C.r.id,W=GW[id],fwd=C.sg,wp=new T.Vector3();let ar=-0.25,az=0.2,al=-0.25,head=0;
+ // beam fades in, the item floats down spinning, the monkey looks up at it
+ C.bm.opacity=t<0.3?t/0.3*0.45:t<1.25?0.45:Math.max(0,0.45-(t-1.25)*0.9);C.beam.visible=C.bm.opacity>0.01;
+ if(!C.grab){C.it.position.y=Math.max(1.25,4.5-t*3.1);C.it.rotation.y=t*7;C.it.rotation.z=Math.sin(t*3)*0.3;head=-0.45*Math.min(1,t/0.5)+0.35*Math.min(1,Math.max(0,t-0.7)/0.4);
+  if(Math.random()<dt*25){C.it.getWorldPosition(wp);puff(wp.x+rand(-0.4,0.4),wp.y+rand(-0.3,0.3),wp.z+rand(-0.4,0.4),0xffd75a,1,0.6,0.09,0.6,0.5)}
+  if(t>0.85){ar=-1.7;az=-0.35}
+  if(t>1.15){C.grab=true;C.g.remove(C.it);sfx('clang');if(id==='haki'){C.it=null}else{C.it=heldMesh('w_'+id);C.it.position.set(0,0.12,0.08);C.MR.hand.add(C.it)}C.MR.hand.getWorldPosition(wp);puff(wp.x,wp.y,wp.z,0xffd75a,10,2.5,0.1,0.5,1)}}
+ else if(id==='yoru'){ // raise the black blade overhead, then one huge slash
+  if(t<1.95){ar=-3.0;az=-0.1;head=-0.15}else{ar=-0.5;az=-0.3;head=0.2;J.torso.rotation.x=0.3}
+  if(t>1.95&&!C.fx){C.fx=1;sfx('whoosh');sfx('boom');shake=0.5;lightFlash(C.x,C.y+2,C.z,0.8);const cm=new T.Group();
+   for(const [rr,col,op,tb] of[[1.27,0x1a0f24,0.95,0.11],[1.15,0x9b4dff,0.85,0.07]]){const m=new T.Mesh(new T.TorusGeometry(rr,tb,6,28,Math.PI*0.7),new T.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false}));m.position.set(-0.9,0.9,0);m.rotation.z=-Math.PI*0.6;m.scale.z=0.3;cm.add(m)}
+   cm.position.set(0,1.05,0.95);cm.scale.setScalar(0.5);C.g.add(cm);C.slash=cm;C.MR.hand.getWorldPosition(wp);ringFx(wp.x,C.y+0.1,wp.z,3,0x9b4dff)}
+  if(C.slash){const a=t-1.95;C.slash.position.z=0.95+a*0.8;C.slash.scale.setScalar(0.5+Math.min(1,a*5)*0.7+a*0.3);C.slash.children.forEach(m=>m.material.opacity=Math.max(0,m.material.opacity-dt*(a>0.5?1.6:0.25)))}}
+ else if(id==='santo'){ // arms out, spin into a tornado
+  ar=-1.5;az=-1.0;al=-1.5;const a=Math.max(0,Math.min(1,(t-1.5)/0.9));C.MR.rig.rotation.y=(1-Math.pow(1-a,3))*Math.PI*4;
+  if(t>1.5&&t<2.4){if(!C.fx){C.fx=1;sfx('whoosh')}if(Math.random()<dt*50){const q=rand(0,6.283),R=rand(0.9,1.6);puff(C.x+Math.cos(q)*R,C.y+rand(0.2,2.4),C.z+Math.sin(q)*R,Math.random()<0.6?0xffffff:0x7fd48a,1,2,0.12,0.5,2)}}
+  if(t>2.4&&C.fx===1){C.fx=2;sfx('whoosh');ringFx(C.x,C.y+0.1,C.z,3.5,0xd9f5dd);shake=0.3}}
+ else if(id==='clima'){ // raise the staff; lightning strikes it
+  ar=-3.0;az=-0.15;head=-0.3;
+  if(t>1.85&&!C.fx){C.fx=1;C.MR.hand.getWorldPosition(wp);bolt(wp.x+rand(-1,1),wp.y+11,wp.z+rand(-1,1),wp.x,wp.y+0.5,wp.z,0.16,0.7,0.35);lightFlash(wp.x,wp.y,wp.z,1.4);sfx('zap');sfx('boom');shake=0.45;ringFx(C.x,C.y+0.1,C.z,3,0xfff27a)}
+  if(C.fx&&t<3.2&&Math.random()<dt*9){C.MR.hand.getWorldPosition(wp);bolt(wp.x,wp.y+0.6,wp.z,wp.x+rand(-1.3,1.3),wp.y+rand(-0.6,0.9),wp.z+rand(-1.3,1.3),0.05,0.4,0.12)}}
+ else { // haki: the arms turn black and crackle, then a punch
+  ar=-1.25;az=-0.5;al=-1.25;head=0.1;
+  if(t>1.55&&!C.fx){C.fx=1;for(const a of[J.armL,J.armR])a.traverse(o=>{if(o.isMesh)o.material=hakiMat});sfx('g5');for(const a of[J.armL,J.armR]){a.children[1].getWorldPosition(wp);ringFx(wp.x,wp.y,wp.z,1,0x9b4dff)}}
+  if(C.fx&&Math.random()<dt*14){const a=Math.random()<0.5?J.armL:J.armR;a.children[1].getWorldPosition(wp);bolt(wp.x,wp.y,wp.z,wp.x+rand(-0.6,0.6),wp.y+rand(-0.5,0.6),wp.z+rand(-0.6,0.6),0.035,0.35,0.1,0xb27cff)}
+  if(t>2.15&&t<2.6){ar=-1.65;az=0.05;J.torso.rotation.x=0.2;C.MR.rig.position.z=Math.min(0.5,(t-2.15)*3);if(C.fx===1){C.fx=2;sfx('boom');shake=0.5;C.MR.hand.getWorldPosition(wp);blast(wp.x,wp.y,wp.z,2,0x6a2bb5);lightFlash(wp.x,wp.y,wp.z,0.9)}}
+  else if(t>=2.6)C.MR.rig.position.z*=0.9}
+ if(t<2.6&&id!=='yoru'&&id!=='haki')J.torso.rotation.x*=0.85;else if(t>2.8)J.torso.rotation.x*=0.85;
+ if(t>2.55&&!C.banner){C.banner=true;banner(W.name,W.up+' · '+(C.r.p.human?'yours!':C.r.p.name));$('#banner').classList.add('long')}
+ toward(J.armR,ar,-az,k);toward(J.armL,al,id==='santo'?-1.0:-0.2,k);toward(J.head,head,0,k);
+ if(t>4.6)glCutEnd()}
 function glCutTick(dt){const C=CUT,t=C.t+=dt,J=C.MR.J,f=GF[C.r.id],fwd=C.sg,k=Math.min(1,dt*10);
  // camera: a slow dolly in front of the monkey
  const ang=0.35-Math.min(t,6)*0.07,dist=t<0.6?4.2-t*2:3;cam.position.set(C.x+Math.sin(ang)*dist,C.y+1.45+(t>2.9&&t<3.6?Math.sin(t*60)*0.04:0),C.z+fwd*Math.cos(ang)*dist);cam.lookAt(C.x,C.y+1.15,C.z);
- const bitesAt=[0.8,1.4,2.0];let arm=-1.0,head=0;
- for(let i=0;i<3;i++){const d=t-bitesAt[i];if(d>-0.25&&d<0.2){arm=-2.35;head=0.25}if(d>=0&&C.bites===i){C.bites++;sfx('crunch');C.fr.scale.setScalar(1-C.bites*0.31);const wp=new T.Vector3();C.fr.getWorldPosition(wp);puff(wp.x,wp.y,wp.z,f.col,6,2,0.07,0.4,1)}}
- if(C.bites>=3)C.fr.visible=false;
- if(t>2.25&&t<2.95){if(!C.gag){C.gag=1;sfx('blech')}J.head.rotation.z=Math.sin(t*40)*0.3;J.torso.rotation.x=0.35;arm=-0.3;if(Math.random()<dt*20)puff(C.x,C.y+1.6,C.z+fwd*0.4,0x7ac943,1,1,0.12,0.5,0.5)}
+ // hide cargo between the camera and the monkey
+ if(!C.hid){C.hid=[];for(const o of OBS){if(!o.g||!o.g.visible)continue;const ax=C.x,az=C.z,bx=C.x+Math.sin(0.35)*4.4,bz=C.z+fwd*4.4,dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz,u=Math.max(0,Math.min(1,((o.x-ax)*dx+(o.z-az)*dz)/L));
+  if(u>0.12&&Math.hypot(o.x-(ax+dx*u),o.z-(az+dz*u))<(o.r||0.8)+0.9){o.g.visible=false;C.hid.push(o.g)}}}
+ // Both hands hold the fruit in front of the chest; each bite lifts it to the mouth while the head leans in.
+ if(C.w){glDrawTick(C,t,dt,k);return}
+ const bitesAt=[0.8,1.4,2.0];let arm=-1.05,az=0.55,head=0,lift=0;
+ for(let i=0;i<3;i++){const d=t-bitesAt[i];if(d>-0.3&&d<0.22){const q=d<0?1-Math.pow(-d/0.3,2):1-d/0.22;lift=Math.max(lift,q);arm=-1.05-0.4*q;head=0.32*q}
+  if(d>=0&&C.bites===i){C.bites++;sfx('crunch');C.fr.scale.setScalar(1-C.bites*0.28);const wp=new T.Vector3();C.fr.getWorldPosition(wp);puff(wp.x,wp.y+0.1,wp.z,f.col,6,2,0.07,0.4,1)}}
+ C.fr.position.set(0,0.6+0.28*lift,0.8-0.12*lift);C.fr.rotation.y=C.bites*0.9;
+ if(C.bites>=3&&t>2.12)C.fr.visible=false;
+ if(t>2.25&&t<2.95){if(!C.gag){C.gag=1;sfx('blech')}J.head.rotation.z=Math.sin(t*40)*0.3;J.torso.rotation.x=0.35;arm=-0.5;az=0.1;if(Math.random()<dt*20)puff(C.x,C.y+1.6,C.z+fwd*0.4,0x7ac943,1,1,0.12,0.5,0.5)}
  else{J.head.rotation.z*=0.8;J.torso.rotation.x*=0.85}
  if(t>2.95&&!C.burst){C.burst=true;blast(C.x,C.y+1,C.z,3.5,f.col);ringFx(C.x,C.y,C.z,5,f.col2);lightFlash(C.x,C.y+2,C.z,1.6);sfx('g5');sfx('boom');shake=0.6;banner(f.name,f.en+' · '+(C.r.p.human?'yours!':C.r.p.name));$('#banner').classList.add('long')}
- if(t>2.95){arm=-3.0;toward(J.armL,-3.0,-0.3,k);C.g.position.y=C.y+Math.min(0.5,(t-2.95)*1.5);if(Math.random()<dt*30){const a=rand(0,6.283);puff(C.x+Math.cos(a)*rand(0.5,1.4),C.y+rand(0,2.6),C.z+Math.sin(a)*rand(0.5,1.4),Math.random()<0.5?f.col:f.col2,1,1.5,0.15,0.6,2.5)}}
- toward(J.armR,arm,0.25,k);toward(J.head,head,J.head.rotation.z,k);
+ if(t>2.95){arm=-3.0;az=-0.3;C.g.position.y=C.y+Math.min(0.5,(t-2.95)*1.5);if(Math.random()<dt*30){const a=rand(0,6.283);puff(C.x+Math.cos(a)*rand(0.5,1.4),C.y+rand(0,2.6),C.z+Math.sin(a)*rand(0.5,1.4),Math.random()<0.5?f.col:f.col2,1,1.5,0.15,0.6,2.5)}}
+ toward(J.armR,arm,-az,k);toward(J.armL,arm,az,k);toward(J.head,head,J.head.rotation.z,k);
  if(t>5.4)glCutEnd()}
-function glCutEnd(){if(!CUT)return;scene.remove(CUT.g);CUT=null;document.body.classList.remove('incut');if(draft&&state==='draft'){$('#draft').hidden=false;renderDraft()}}
+function glCutEnd(){if(!CUT)return;scene.remove(CUT.g);for(const g of CUT.hid||[])g.visible=true;CUT=null;document.body.classList.remove('incut');if(draft&&state==='draft'){$('#draft').hidden=false;renderDraft()}}
 function glRevealReset(){GQ.length=0;if(SPIN){SPIN=null;$('#spin').hidden=true}glCutEnd()}
 function glWax(x,z,y0){const g=new T.Group(),m=mat(0xf5f1e6,{flatShading:true});for(let i=0;i<3;i++){const b=new T.Mesh(new T.CylinderGeometry(0.62-i*0.12,0.72-i*0.12,0.85,9),m);b.position.y=0.42+i*0.8;b.castShadow=true;g.add(b)}
  scene.add(g);OBS.push({kind:'wall',x,z,r:0.75,h:2.4,temp:6,g,dead:false,P:null,lx:x,lz:z,y0});ringFx(x,y0,z,1.2,0xf5f1e6)}
@@ -2251,7 +2306,7 @@ function glHud(me){const f=Math.max(0,1-me.pct/me.s.hpMax),hp=Math.ceil(me.s.hpM
  hud.cm.style.width=(me.s.mCd?1-Math.max(0,me.mcd)/me.s.mCd:1)*100+'%';hud.cm.style.background='#7ee36b';
  if(hud.cu){hud.cu.style.width=(me.sealT>0?0:1-Math.max(0,me.ucd)/(me.s.uCd||1))*100+'%';hud.cu.style.background=me.ucd<=0&&!(me.sealT>0)?'#ffd23f':'#7ee36b'}
  if(hud.ce){hud.ce.style.width=(me.sealT>0?0:1-Math.max(0,me.ecd)/(me.s.eCd||1))*100+'%';hud.ce.style.background=me.sealT>0?'#5f7d8c':'#7ee36b'}
- const st=me.ghost?'Ghost: click to blow wind':me.swim?'Swimming! Find a rope ladder on a hull':me.stunT>0?'Parried! Stunned':me.sadT>0?'Too depressed to fight…':me.grabT>0?'Pinned by sprouting arms!':me.noroT>0?'Slow motion!':me.kiloT>0?'10 tons':me.g5T>0?'Gear 5! '+Math.ceil(me.g5T)+'s':me.burnT>0?'On fire!':me.inkT>0?'Ink in your eyes!':me.sealT>0?'Seastone: powers off':me.blockT>0?(me.blockT<0.25?'Parry window!':'Blocking'):me.fruit==='doru'&&me.waxT<=0?'Wax armour ready':me.fruit==='suke'&&me.invisT>0?'Invisible':'';if(st!==hud.ls){hud.ls=st;hud.st.hidden=!st;hud.st.textContent=st}
+ const st=me.ghost?'Ghost: click to blow wind':me.swim?'Swimming! Find a rope ladder on a hull':me.stunT>0?'Parried! Stunned':me.sadT>0?'Too depressed to fight…':me.grabT>0?'Pinned by sprouting arms!':me.noroT>0?'Slow motion!':me.kiloT>0?'10 tons':me.g5T>0?'Gear 5! '+Math.ceil(me.g5T)+'s':me.burnT>0?'On fire!':me.inkT>0?'Ink in your eyes!':me.sealT>0?'Seastone: powers off':me.blockT>0?(me.blockT<0.35?'Parry window!':'Blocking'):me.fruit==='doru'&&me.waxT<=0?'Wax armour ready':me.fruit==='suke'&&me.invisT>0?'Invisible':'';if(st!==hud.ls){hud.ls=st;hud.st.hidden=!st;hud.st.textContent=st}
  inkEl.style.opacity=me.inkT>0&&me.alive?Math.min(0.93,me.inkT*0.7):0;
  const charging=me.charging&&inGame()&&me.alive&&!W.ranged,full=charging&&me.charge>=1;
  chargeEl.style.setProperty('--k',charging?me.charge:0);chargeEl.classList.toggle('on',charging);chargeEl.classList.toggle('full',full);chargeL.classList.toggle('on',full);chargeL.textContent=full?'Heavy swing!':'';if(full&&!wasFull)sfx('full');wasFull=full;
@@ -2320,12 +2375,12 @@ function updCam(dt){const me=human();vm.visible=false;vmStaff.visible=false;
   vm.visible=inGame()&&me.alive&&!me.ghost&&(me.ammo>0||vid==='dagger'||bk>0);vm.position.set(0.3-bk*0.25,-0.24+me.throwA*0.06+ch*0.05,-0.72+me.throwA*0.1+ch*0.15);vm.rotation.set(-0.2-me.throwA*0.5+ch*0.4,bk*1.6,bk*0.6);if(GL())glVm(me,dt)}}
 const _vp=new T.Vector3(),_vr=new T.Vector3();
 function glVm(me,dt){vm.visible=inGame()&&me.alive&&!me.ghost&&!me.swim;const W=me.s.W||GW.banana,s=me.swS||1;let P=[0.36,-0.32,-0.7],R=[-0.1,0,-0.15];
- if(me.swT>0&&!W.ranged){const u=1-me.swT/me.swDur,e=u<0.22?u/0.22:1-(Math.min(1,(u-0.22)/0.45)),big=me.swK>0?1.3:1;
-  if(u<0.22){P=[0.36+0.12*e*s,-0.32+0.36*e,-0.7+0.1*e];R=[-0.1+0.9*e,0,-0.15-0.5*e*s]}else{const k=Math.min(1,(u-0.22)/0.4);P=[0.48*s-0.85*k*s*big,0.04-0.5*k,-0.6-0.15*k];R=[0.8-2.3*k*big,0,-0.65*s+1.1*k*s]}}
+ if(me.swT>0&&!W.ranged){const u=1-me.swT/me.swDur,w=me.swW||0.22,e=u<w?u/w:1,big=me.swK>0?1.3:1;
+  if(u<w){P=[0.36+0.12*e*s,-0.32+0.36*e,-0.7+0.1*e];R=[-0.1+0.9*e,0,-0.15-0.5*e*s]}else{const k=Math.min(1,(u-w)/((1-w)*0.55));P=[0.48*s-0.85*k*s*big,0.04-0.5*k,-0.6-0.15*k];R=[0.8-2.3*k*big,0,-0.65*s+1.1*k*s]}}
  else if(me.blockT>0){P=[0.06,-0.2,-0.62];R=[0.2,0,1.4]}
  else if(me.charging&&!W.ranged){const c=me.charge;P=[0.5,-0.05+0.08*c,-0.5];R=[0.9+0.3*c,0,-0.5]}
  else if(W.ranged){P=[0.3,-0.26,-0.62];R=[-1.0-me.throwA*0.6,0,0]}
- const k=me.swT>0?1:Math.min(1,dt*14);_vp.set(...P);_vr.set(...R);vm.position.lerp(_vp,k);vm.rotation.set(vm.rotation.x+(_vr.x-vm.rotation.x)*k,vm.rotation.y+(_vr.y-vm.rotation.y)*k,vm.rotation.z+(_vr.z-vm.rotation.z)*k)}
+ const k=me.swT>0?Math.min(1,dt*30):Math.min(1,dt*14);_vp.set(...P);_vr.set(...R);vm.position.lerp(_vp,k);vm.rotation.set(vm.rotation.x+(_vr.x-vm.rotation.x)*k,vm.rotation.y+(_vr.y-vm.rotation.y)*k,vm.rotation.z+(_vr.z-vm.rotation.z)*k)}
 
 /* ---------- menu preview monkey ---------- */
 const preview=new T.Group();cam.add(preview);let prevKey='';
@@ -2366,7 +2421,7 @@ glWax=recW('glWax',glWax);NETCALL.glWax=a=>glWax(...a);glDome=recW('glDome',glDo
 function netPlay(e){const f=NETCALL[e[0]];if(!f)return;const A=e.slice(1).map(a=>a&&typeof a==='object'&&'p' in a?players.find(q=>q.id===a.p)||null:a);if(A.includes(null))return;f(A)}
 
 /* snapshots: players and shots, 20 times a second */
-const PF=['x','y','z','fx','fz','vx','vz','vy','kx','kz','pct','charge','throwA','ammo','reloadT','bonkCd','bonkT','mcd','ecd','fuel','rushC','invisT','frozenT','ninjaT','spawnT','flash','squash','balloons','hitN','poisonN','swT','swDur','swK','swS','blockT','stunT','inkT','sealT','kiloT','noroT','sadT','grabT','waxT','ucd','g5T','gatT','burnT'];
+const PF=['x','y','z','fx','fz','vx','vz','vy','kx','kz','pct','charge','throwA','ammo','reloadT','bonkCd','bonkT','mcd','ecd','fuel','rushC','invisT','frozenT','ninjaT','spawnT','flash','squash','balloons','hitN','poisonN','swT','swDur','swW','swK','swS','blockT','stunT','inkT','sealT','kiloT','noroT','sadT','grabT','waxT','ucd','g5T','gatT','burnT'];
 const FL=['alive','ghost','charging','jetOn','gnd','cloak','popped','plank','swim','downed','haki'],FLT=['rollT','cannonT','slipT','balloonT','dashT'],JF=['hook','vball','iron','bee','boom','frost','ghost','homing','boomer','grav','dropped','poop','lead','splat','fist','horo','slash','tornado','fire','thunder','pierce'];
 function pSnap(p){const a=[p.id];for(const k of PF)a.push(r2(+p[k]||0));let b=0;FL.forEach((k,i)=>{if(p[k])b|=1<<i});FLT.forEach((k,i)=>{if(p[k]>0)b|=1<<(i+12)});a.push(b,p.netAck||0,Math.round((p.netAge||0)*1000));return a}
 function jSnap(j){let k=0;JF.forEach((f,i)=>{if(j[f])k|=1<<i});return[j.nid,r2(j.x),r2(j.y),r2(j.z),r2(j.vx||0),r2(j.vy||0),r2(j.vz||0),k,j.size,j.team]}
