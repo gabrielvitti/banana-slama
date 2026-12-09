@@ -1594,10 +1594,10 @@ function invBolt(x1,y1,z1,x2,y2,z2,th,dur,delay){const g=new T.Group(),m=invBM()
 const CLV=`attribute vec3 aDir;attribute float aSide,aU,aW;uniform float W;varying float vS,vU,vDist;varying vec2 vN,vT;
 void main(){vec3 wp=position,pr=normalize(cross(aDir,normalize(cameraPosition-wp))+1e-5);mat4 VP=projectionMatrix*viewMatrix;vec4 c0=VP*vec4(wp,1.),c1=VP*vec4(wp+pr*.1,1.),c2=VP*vec4(wp+aDir*.1,1.);vec2 s0=c0.xy/c0.w;
  vN=normalize(c1.xy/c1.w-s0+1e-6)*aSide;vT=normalize(c2.xy/c2.w-s0+1e-6);vS=aSide;vU=aU;vDist=length(cameraPosition-wp);gl_Position=VP*vec4(wp+pr*aSide*W*aW,1.);}`;
-const CLF_V=`uniform float rev,op;varying float vS,vU,vDist;varying vec2 vN,vT;void main(){if(vU>rev)discard;float s=abs(vS),cw=max(.22,fwidth(vS)*2.2),core=1.-smoothstep(cw*.45,cw,s),glow=exp(-s*4.)*.42,tip=smoothstep(.1,0.,rev-vU)*(1.-s)*.7;
+const CLF_V=`uniform float rev,op;varying float vS,vU,vDist;varying vec2 vN,vT;void main(){if(vU>rev)discard;float s=abs(vS),cw=max(.22,fwidth(vS)*2.2),core=1.-smoothstep(cw*.45,cw,s),glow=exp(-s*6.)*.32,tip=smoothstep(.1,0.,rev-vU)*(1.-s)*.7;
  gl_FragColor=vec4(mix(vec3(.3,.62,1.)*1.3,vec3(1.75,2.15,2.6),core),clamp(core+glow+tip,0.,1.)*op*clamp(vDist/2.5,.35,1.));}`;
 const CLF_W=`uniform float rev,op,amp,inv,tm;varying float vS,vU,vDist;varying vec2 vN,vT;void main(){if(vU>rev)discard;float s=abs(vS),f=op*smoothstep(.05,.3,s)*(1.-s)*(1.-s)*1.6*smoothstep(-.03,.06,rev-vU);vec2 n=normalize(vN+1e-6);
- vec2 o=(n*.8+vT*sign(vS)*.6+n*sin(tm*35.+vU*60.)*.3)*amp*f;float iv=step(.1,s)*step(s,.3)*inv*clamp((vDist-3.)/3.,0.,1.)*smoothstep(.25,0.,rev-vU);gl_FragColor=vec4(o,iv,1.);}`;
+ vec2 o=(n*.8+vT*sign(vS)*.6)*amp*f;float iv=step(.1,s)*step(s,.3)*inv*clamp((vDist-3.)/3.,0.,1.)*smoothstep(.25,0.,rev-vU);gl_FragColor=vec4(o,iv,1.);}`;
 function crackGeo(lines){const pos=[],dir=[],side=[],uu=[],ww=[],idx=[];let v=0;
  for(const L of lines){const P=L.pts,n=P.length-1;for(let i=0;i<n;i++){const a=P[i],b=P[i+1];let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];const l=Math.hypot(dx,dy,dz)||1,e=0.03;dx/=l;dy/=l;dz/=l;
   const ends=[[[a[0]-dx*e,a[1]-dy*e,a[2]-dz*e],L.u0+(L.u1-L.u0)*i/n,L.w0+(L.w1-L.w0)*i/n],[[b[0]+dx*e,b[1]+dy*e,b[2]+dz*e],L.u0+(L.u1-L.u0)*(i+1)/n,L.w0+(L.w1-L.w0)*(i+1)/n]];
@@ -1605,13 +1605,17 @@ function crackGeo(lines){const pos=[],dir=[],side=[],uu=[],ww=[],idx=[];let v=0;
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('aDir',new T.Float32BufferAttribute(dir,3));g.setAttribute('aSide',new T.Float32BufferAttribute(side,1));
  g.setAttribute('aU',new T.Float32BufferAttribute(uu,1));g.setAttribute('aW',new T.Float32BufferAttribute(ww,1));g.setIndex(idx);return g}
 // A jagged, mostly straight crack: small sideways kinks, never curling like lightning.
-function crackPts(a,ux,uy,uz,len,kink){const n=Math.max(2,Math.round(len/0.7)),px=-uz,pz=ux,pl=Math.hypot(px,pz)||1,P=[a.slice()];let o1=0,o2=0;
- for(let i=1;i<=n;i++){const t=len*i/n;if(i<n){o1=clamp(o1+rand(-kink,kink),-kink*3,kink*3);o2=clamp(o2+rand(-kink,kink)*0.7,-kink*2,kink*2)}P.push([a[0]+ux*t+px/pl*o1,a[1]+uy*t+o2,a[2]+uz*t+pz/pl*o1])}return P}
+function crackPts(a,ux,uy,uz,len,kink){// fracture: short straight runs with abrupt zig-zag turns and tiny sub-kinks
+ const px=-uz,pz=ux,pl=Math.hypot(px,pz)||1,P=[a.slice()],at=(t,o1,o2)=>[a[0]+ux*t+px/pl*o1,a[1]+uy*t+o2,a[2]+uz*t+pz/pl*o1];let t=0,o1=0,o2=0,sg=Math.random()<0.5?-1:1;
+ while(t<len){const st=Math.min(len-t,rand(0.18,0.6)),n1=clamp(sg*rand(0.4,1.6)*kink+o1*0.35,-kink*3,kink*3),n2=clamp(o2+rand(-1,1)*kink*0.8,-kink*2,kink*2);
+  if(st>0.3&&Math.random()<0.6){const m=t+st*rand(0.35,0.65),f=(m-t)/st;P.push(at(m,o1+(n1-o1)*f+rand(-1,1)*kink*0.45,o2+(n2-o2)*f+rand(-1,1)*kink*0.3))}
+  t+=st;o1=t>=len?o1*0.3:n1;o2=n2;if(Math.random()<0.8)sg=-sg;P.push(at(t,o1,o2))}return P}
+
 const _cf=new T.Vector3(),_cr=new T.Vector3(),_cu=new T.Vector3();
 // A crack lying in a flat pane (direction d, sideways p): straight-ish with small kinks.
 function planePts(a,d,p,len,kink){const n=Math.max(3,Math.round(len/0.3)),P=[a.slice()];let o=0;for(let i=1;i<=n;i++){const t=len*i/n;if(i<n)o=clamp(o+rand(-kink,kink),-kink*2.5,kink*2.5);P.push([a[0]+d[0]*t+p[0]*o,a[1]+d[1]*t+p[1]*o,a[2]+d[2]*t+p[2]*o])}return P}
 function glQuakeFx(ax,ay,az,ex,ey,ez,k){const L=Math.hypot(ex-ax,ey-ay,ez-az)||1,ux=(ex-ax)/L,uy=(ey-ay)/L,uz=(ez-az)/L,a=[ax,ay,az],lines=[];
- const main=crackPts(a,ux,uy,uz,L,0.14);lines.push({pts:main,u0:0,u1:1,w0:1.4,w1:0.35});
+ const main=crackPts(a,ux,uy,uz,L,0.2);lines.push({pts:main,u0:0,u1:1,w0:1.0,w1:0.3});
  // the pane of air the fist hits shatters: long jagged cracks radiating from the fist, facing the viewer
  cam.getWorldDirection(_cf);_cr.crossVectors(_cf,cam.up).normalize();_cu.crossVectors(_cr,_cf).normalize();
  const BL=[];const nR=10+Math.round(4*k);for(let i=0;i<nR;i++){const g=i/nR*6.283+rand(-0.22,0.22),c=Math.cos(g),sn=Math.sin(g),d=[_cr.x*c+_cu.x*sn,_cr.y*c+_cu.y*sn,_cr.z*c+_cu.z*sn],pp=[-_cr.x*sn+_cu.x*c,-_cr.y*sn+_cu.y*c,-_cr.z*sn+_cu.z*c],len=rand(1.1,2.7)*(0.75+0.5*k),P=planePts(a,d,pp,len,0.07);
