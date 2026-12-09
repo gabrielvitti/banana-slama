@@ -2209,13 +2209,13 @@ function campRoundOver(w){state='over';freeMouse();const C=CAMP[camp.stage],me=h
   if(C.boss){const g=glCanTake(me,GCARD.gfruit)?GCARD.gfruit:GCARD.gweapon;if(glCanTake(me,g)&&!r.offers.includes(g)){r.offers.push(g);r.labels.push(cardLabel(me,g))}}
   $('#dT').textContent='Spoils of '+C.isle;$('#dS').textContent=(C.boss?'Boss beaten! A gold case is on offer. ':'')+'Pick one upgrade to carry into the next fight. Your build stays with you for the whole voyage.';renderDraft();return}
  if(w>=0)camp.lives--;campSave();sfx('lose');campPanel(camp.lives<=0?'lost':'retry',w<0)}
-function campAfterDraft(){const me=human();if(me)camp.build={weapon:me.weapon,fruit:me.fruit,abil:[...me.abil],haki:!!me.haki,hk:me.hk||null};campSave();campPanel('next')}
+function campAfterDraft(){const me=human();if(me)camp.build={weapon:me.weapon,fruit:me.fruit,abil:[...me.abil],haki:!!me.haki,hk:me.hk||null};if(camp.starting){camp.starting=false;camp.start=true;campSave();campGo();return}campSave();campPanel('next')}
 function campPanel(kind,draw){state='over';freeMouse();const st=Math.min(camp.stage,CAMP.length-1),C=CAMP[st],T=CT[C.tier];
  for(const id of['#menu','#over','#draft','#pause'])$(id).hidden=true;
  $('#cpLives').innerHTML=[0,1,2].map(i=>`<i class="${i<camp.lives?'':'gone'}">♥</i>`).join('');
  $('#cpBuild').textContent=campBuild(camp.build)||'Banana club';
  $('#cpMap').innerHTML=CAMP.map((c,i)=>`<li class="${i<camp.stage?'done':i===camp.stage&&!camp.won&&camp.lives>0?'cur':i===camp.stage&&camp.lives<=0?'fell':'lock'}${c.boss?' boss':''}"><b>${i+1}</b><span>${c.isle}</span></li>`).join('');
- const L={start:'Sail from island to island and beat every crew. Win a fight to pick an upgrade you keep for the whole voyage. You have three lives.',
+ const L={start:'Sail from island to island and beat every crew. You pick a starting upgrade when you set sail, then one more after every win, and you keep them all for the whole voyage. You have three lives.',
   next:'Upgrade taken. Next up: island '+(st+1)+' of '+CAMP.length+'.',retry:draw?'A draw. Nobody lost a life, so go again.':'You were knocked out and lost a life. Your build is safe: try again.',
   lost:'Out of lives. The voyage ends at '+C.isle+'. Your best: island '+Math.min(CAMP.length,(camp.best||0)+1)+'.',won:'You beat the Emperor and conquered the Grand Line!'}[kind];
  $('#cpLede').textContent=L;
@@ -2225,7 +2225,11 @@ function campPanel(kind,draw){state='over';freeMouse();const st=Math.min(camp.st
  $('#cpNew').textContent=kind==='won'||kind==='lost'?'New voyage':'Start over';$('#cpNew').dataset.sure='';
  $('#camp').classList.toggle('won',kind==='won');$('#camp').hidden=false;(kind==='won'||kind==='lost'?$('#cpNew'):$('#cpGo')).focus({preventScroll:true})}
 function campOpen(){audioInit();camp=campLoad()||campNew();campPanel(camp.won?'won':camp.lives<=0?'lost':camp.stage===0?'start':'next')}
-function campGo(){if(!camp||camp.won||camp.lives<=0)return;$('#camp').hidden=true;campFight=true;game='grand';startMatch('1v1');lockMouse()}
+function campGo(){if(!camp||camp.won||camp.lives<=0)return;$('#camp').hidden=true;campFight=true;game='grand';startMatch('1v1');
+ // a fresh voyage starts with one pick before the first fight
+ if(camp.stage===0&&!camp.start){const me=human();camp.starting=true;startDraft([me]);const r=draft.rows[0];r.offers=offers(me,4,draft.next);r.labels=r.offers.map(c=>cardLabel(me,c));
+  $('#dT').textContent='Pick your starting upgrade';$('#dS').textContent='Choose one thing to set sail with: an ability, a new weapon or a devil fruit. You keep it for the whole voyage.';renderDraft();return}
+ lockMouse()}
 
 // Smarter bots (iq 1+): stay off the edges, punish openings, flank a guard, dodge powers, back off to heal.
 function glSmart(b,dt,out,tgt,td,dx,dz,gr,st){const ai=b.ai,W=b.s.W,reach=(W.ranged?1.8:W.reach)*b.s.scale;let mx=0,mz=0;
@@ -2932,17 +2936,17 @@ function startDraft(pickers){state='draft';freeMouse();const next=round+1,t=tier
  if(NET.role==='host')netDraftMsg();renderDraft();$('#draft').hidden=false;const f=$('#dMine .card');if(f)f.focus({preventScroll:true})}
 function cardHTML(c,i,label,choice){return`<button class="card${c.r===3?' r3':''}${c.type==='Gold'||(c.type==='Fruit'&&GF[c.id]&&GF[c.id].gold)?' gold':''}${choice<0?'':i===choice?' chosen':' dim'}" data-i="${i}" style="--rc:${c.rc||RAR[c.r].c}"${choice>=0?' disabled':''}><span class="rar">${c.rn||RAR[c.r].n}</span><span class="kind">${label}${choice<0?' · key '+(i+1):''}</span><strong>${c.name}</strong><span class="d">${c.up}</span>${c.down?`<span class="dn">${c.down}</span>`:''}</button>`}
 function renderDraft(){const me=human(),mine=draft.rows.find(r=>r.p===me),cur=draftCur(),my=mine&&cur===mine,sec=Math.ceil(draft.pt??PICK_T);
- $('#dMine').innerHTML=mine?`<div class="lbl">${mine.choice<0?(my?'Your pick'+(mine.cb?' · comeback: extra choice':'')+' · <b class="dsec">'+sec+'</b>s left':'Waiting for your turn'+(cur?' · '+cur.p.name+' is picking':'')):(mine.offers[mine.choice]?'You picked '+mine.offers[mine.choice].name:'You skipped this pick')}</div>${my?'<div class="dtimer"><u style="width:'+(sec/PICK_T*100)+'%"></u></div>':''}<div class="dcards${mine.choice<0&&!my?' wait':''}" style="--n:${mine.offers.length}">${mine.offers.map((c,i)=>cardHTML(c,i,mine.labels[i],mine.choice)).join('')}</div>${my?'<button class="skipb" data-i="'+mine.offers.length+'">Skip: keep my build as it is</button>':''}`:'';
- $('#dAll').innerHTML=draft.rows.map(r=>`<li${r===cur?' class="now"':''}><span class="who"><span class="dot" style="background:${TEAMH[r.p.team]}"></span>${r.p.name}</span><span class="minis">${r.offers.map((c,i)=>`<span class="mini${r.choice<0?'':i===r.choice?' on':' off'}" style="--rc:${RAR[c.r].c}" title="${RAR[c.r].n} ${c.type.toLowerCase()}">${c.name}</span>`).join('')}</span><span class="st">${r.choice<0?(r!==cur?'Up next':r.p.human?'Your turn · <b class="dsec">'+sec+'</b>s':r.p.remote?'Choosing… <b class="dsec">'+sec+'</b>s':'Thinking…'):r.offers[r.choice]?'Took '+r.offers[r.choice].name:'Skipped'}</span></li>`).join('');
+ $('#dMine').innerHTML=mine?`<div class="lbl">${mine.choice<0?(my?'Your pick'+(mine.cb?' · comeback: extra choice':'')+(noTime()?'':' · <b class="dsec">'+sec+'</b>s left'):'Waiting for your turn'+(cur?' · '+cur.p.name+' is picking':'')):(mine.offers[mine.choice]?'You picked '+mine.offers[mine.choice].name:'You skipped this pick')}</div>${my&&!noTime()?'<div class="dtimer"><u style="width:'+(sec/PICK_T*100)+'%"></u></div>':''}<div class="dcards${mine.choice<0&&!my?' wait':''}" style="--n:${mine.offers.length}">${mine.offers.map((c,i)=>cardHTML(c,i,mine.labels[i],mine.choice)).join('')}</div>${my?'<button class="skipb" data-i="'+mine.offers.length+'">Skip: keep my build as it is</button>':''}`:'';
+ $('#dAll').innerHTML=draft.rows.map(r=>`<li${r===cur?' class="now"':''}><span class="who"><span class="dot" style="background:${TEAMH[r.p.team]}"></span>${r.p.name}</span><span class="minis">${r.offers.map((c,i)=>`<span class="mini${r.choice<0?'':i===r.choice?' on':' off'}" style="--rc:${RAR[c.r].c}" title="${RAR[c.r].n} ${c.type.toLowerCase()}">${c.name}</span>`).join('')}</span><span class="st">${r.choice<0?(r!==cur?'Up next':r.p.human?(noTime()?'Your turn':'Your turn · <b class="dsec">'+sec+'</b>s'):r.p.remote?'Choosing… <b class="dsec">'+sec+'</b>s':'Thinking…'):r.offers[r.choice]?'Took '+r.offers[r.choice].name:'Skipped'}</span></li>`).join('');
  updDraftBtn()}
 function updDraftBtn(){if(NET.role==='guest'){const b=$('#dGo');b.disabled=true;b.textContent='The host starts the next round';return}const done=draft.rows.every(r=>r.choice>=0),b=$('#dGo');b.disabled=!done;b.textContent=done?'Start round '+draft.next+(draft.auto>0?' ('+Math.ceil(draft.auto)+')':''):'Waiting for picks…'}
 function botPick(r){const b=r.p;let best=0,bs=-1;r.offers.forEach((c,i)=>{const sc=c.r*1.2+(c.type==='Gold'||(c.type==='Fruit'&&GF[c.id]&&GF[c.id].gold)?9:0)+(c.type==='Fruit'?(b.fruit?-2.5:0.8):0)+(c.type==='Trick'&&!b.trick?2:0)+(c.type==='Card'?0.8:0)+(c.type==='Ability'?1.1:0)+(c.type==='Weapon'&&b.weapon!=='banana'?-1:0)+Math.random()*2.2;if(sc>bs){bs=sc;best=i}});
  r.choice=best;take(b,r.offers[best]);sfx('tick');netPick(r)}
 function humanPick(i){if(!draft)return;const r=draft.rows.find(r=>r.p.human);if(!r||r.choice>=0||(!r.offers[i]&&i!==r.offers.length)||draftCur()!==r)return;if(NET.role==='guest'){netSend({t:'pick',i});return}r.choice=i;if(r.offers[i])take(r.p,r.offers[i]);sfx('pick');netPick(r);renderDraft()}
-const PICK_T=10,draftCur=()=>draft&&draft.rows.find(r=>r.choice<0);
+const PICK_T=10,noTime=()=>campFight&&!NET.role,draftCur=()=>draft&&draft.rows.find(r=>r.choice<0);
 function updDraft(dt){if(!draft||GQ.length||SPIN||CUT)return;const cur=draftCur();
  if(cur!==draft.cur){draft.cur=cur;draft.pt=PICK_T;draft.t=rand(0.7,1.3);renderDraft();if(cur&&cur.p.human){sfx('tick');const f=$('#dMine .card');if(f)f.focus({preventScroll:true})}}
- if(cur){draft.pt=Math.max(0,draft.pt-dt);const sec=Math.ceil(draft.pt)+'';for(const e of document.querySelectorAll('#draft .dsec'))if(e.textContent!==sec){e.textContent=sec;if(cur.p.human&&draft.pt<=3.01&&draft.pt>0)sfx('tick')}
+ if(cur){draft.pt=noTime()?PICK_T:Math.max(0,draft.pt-dt);const sec=Math.ceil(draft.pt)+'';for(const e of document.querySelectorAll('#draft .dsec'))if(e.textContent!==sec){e.textContent=sec;if(cur.p.human&&draft.pt<=3.01&&draft.pt>0)sfx('tick')}
   const u=$('#dMine .dtimer u');if(u){u.style.width=(draft.pt/PICK_T*100).toFixed(1)+'%';u.classList.toggle('low',draft.pt<=3)}
   if(NET.role==='guest')return;
   if(H(cur.p)){if(draft.pt<=0){botPick(cur);if(cur.p.human)toast('Time’s up! You got '+cur.offers[cur.choice].name);renderDraft()}}
