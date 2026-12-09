@@ -3023,29 +3023,38 @@ const GTWIST=[
  {n:'Coconut rain',d:'Coconuts pelt the island the whole fight.',ev:{rain:1,name:'Coconut rain'}},
  {n:'Bouncy',d:'Every hit flings further.',ev:{bouncy:2,kb:1.2,name:'Bouncy'}},
  {n:'Giant',d:'Your rival is huge, with extra health.',f:f=>{f.sc=Math.max(f.sc||1,1)+0.3;f.hp+=25}},
- {n:'Devil fruit',d:'Your rival ate a devil fruit.',f:(f,R,i)=>{const ks=Object.keys(GF).filter(k=>(i>=5||!GF[k].gold)&&k!==f.f);f.f=ks[Math.floor(R()*ks.length)]}},
+ {n:'Legendary fruit',d:'Your rival ate a legendary devil fruit.',f:(f,R,i)=>{const ks=Object.keys(GF).filter(k=>GF[k].gold&&k!==f.f);f.f=ks[Math.floor(R()*ks.length)]}},
  {n:'Armament Haki',d:'Your rival’s hits cut through you, and it takes less damage.',f:f=>{f.haki=1}},
  {n:'Glass cannon',d:'Your rival hits much harder but has less health.',f:f=>{f.ab.push('dmg','dmg');f.hp-=25}},
  {n:'Reinforcements',d:'A deckhand joins your rival.',add:1},
  {n:'Regeneration',d:'Your rival heals over time.',f:f=>{f.ab.push('regen','regen')}},
  {n:'Speedster',d:'Your rival is fast and swings fast.',f:f=>{f.ab.push('speed','speed','swing')}}];
+// Every rival is a random pirate monkey with a random build that gets stronger fight by fight.
+const GN1=['Mango','Kiwi','Coco','Papaya','Bongo','Chimpy','Kong','Peanut','Gibbs','Mojo','Tamarind','Plantain','Baboo','Guava','Lychee','Durian','Nutmeg','Cashew','Rambo','Tiki','Zuzu','Momo','Bobo','Grapple'],
+ GN2=['Iron Tail','Red Fang','the Howler','Bone Crusher','Grinning','Thunder Paw','the Unsinkable','Black Banana','Six Fingers','Storm Eye','Big Ears','Barrel Belly','Mad Dog','Sea Snake','Hammerhand','Quickdraw','Gold Tooth','the Ghost','Sunburn','Cannonball'],
+ GBASICW=['banana','cutlass','kanabo','mace','axe','seastone','flint','sling'],GGOLDW=['yoru','santo','clima','bisento','saw','cannon','jitte','hook','nonosama','rokushiki','napoleon','hassai'],
+ GABIL=['speed','swing','hp','dmg','regen','steal','tough','djump','cdr','ult','power','crit','thorns','guard'],GBOSSHAT=['crown','viking','top','cowboy','halo'];
 function gauntGen(seed){const R=gRng(seed),pick=a=>a[Math.floor(R()*a.length)],shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
- const isles=shuf(CAMP.map((c,i)=>({arena:c.arena,isle:c.isle,look:CAMP_LOOK[i],mus:CAMP_MUS[i]})));
- const leads=CAMP.map((c,i)=>({...c.foes[0],sub:c.sub,rank:i})),used=new Set(),TI=[0,1,1,2,2,3,3,4,4,5],MATES=['Deckhand Dibs','Bilge Bonzo','Swabby Chip','Lookout Lulu','Cabin Boy Pip','Gunner Grit'],BASIC=['banana','cutlass','mace','kanabo','axe'];
- const take=(lo,hi)=>{const c=leads.filter(l=>!used.has(l.rank)&&l.rank>=lo&&l.rank<=hi);const fr=leads.filter(l=>!used.has(l.rank)),L=c.length?pick(c):fr.length?pick(fr):pick(leads.filter(l=>l.rank>=lo&&l.rank<=hi));used.add(L.rank);return L};
- const mk=(L,i)=>{const f={name:L.name,w:L.w,f:L.f||null,ab:[...(L.ab||[])].slice(0,1+Math.floor(i/2)),hp:-25+i*10+(L.sc?10:0),sc:L.sc?Math.min(L.sc,1.2+i*0.03):0,haki:i>=5&&L.haki?1:0,hk:i>=6?L.hk||null:null,cos:L.cos};
-  for(let k=0;k<i-6;k++)f.ab.push(pick(['hp','dmg','speed','swing','tough','regen']));return f};
- const list=[],FIN=take(6,9);let last=-1;
- for(let i=0;i<10;i++){const I=isles[i],boss=i===4||i===9;let L,foes;
-  if(i===9){L=FIN;foes=[mk(L,i)];foes[0].hp+=20;if(!foes[0].hk)foes[0].hk='conq';foes[0].haki=1}
-  else if(i===4){L=take(2,6);const L2=pick(leads.filter(l=>l.rank<=5&&l.rank!==L.rank));foes=[mk(L,i),Object.assign(mk(L2,i-2),{hp:-20+i*4})]}
-  else{L=take(Math.max(0,i-3),i+1);foes=[mk(L,i)]}
+ const isles=shuf(CAMP.map((c,i)=>({arena:c.arena,isle:c.isle,look:CAMP_LOOK[i],mus:CAMP_MUS[i]}))),TI=[0,1,1,2,2,3,3,4,4,5],names=new Set();
+ const FR=Object.keys(GF).filter(k=>!GF[k].gold),FG=Object.keys(GF).filter(k=>GF[k].gold);
+ const nm=t=>{let n;do{const a=pick(GN1),e=pick(GN2);n=(t?t+' ':'')+(R()<0.5?'“'+e+'” '+a:a+' '+(e.startsWith('the ')?e:'“'+e+'”'))}while(names.has(n));names.add(n);return n};
+ // i = how far into the run (0-9): everything about the rival scales with it
+ const mk=(i,boss,fin)=>{const f={name:nm(fin?'Emperor':boss?'Captain':''),ab:[],hp:-25+i*10+(boss?20:0)};
+  f.w=i>=9||R()<[0,0,0,0.3,0.35,0.45,0.6,0.65,0.75,1][i]?pick(GGOLDW):pick(GBASICW);
+  if(fin||R()<[0.15,0.25,0.35,0.45,0.6,0.65,0.75,0.85,0.9,1][i])f.f=(fin||R()<Math.max(0,(i-2)*0.13))?pick(FG):pick(FR);
+  const n=[0,1,1,2,3,4,5,6,7,9][i]+(boss?2:0);for(let k=0;k<n;k++){const c=GABIL.filter(a=>f.ab.filter(x=>x===a).length<3);f.ab.push(pick(c))}
+  f.haki=fin||R()<Math.max(0,(i-3)*0.15)?1:0;if(fin)f.hk=R()<0.6?'conq':'obs';else if(i>=6&&R()<(i-5)*0.2)f.hk=R()<0.5?'conq':'obs';
+  if(boss)f.sc=fin?1.35:1.2;if(boss)f.cos={hat:fin?'crown':pick(GBOSSHAT)};return f};
+ const desc=f=>{const w=GW[f.w],F=f.f&&GF[f.f];return(F?'Ate the '+F.en+(F.gold?' (legendary)':'')+' and fights with ':'Fights with ')+(w?(w.gold?'the legendary '+w.name:'a '+w.name.toLowerCase()):'bare fists')+'.'+(f.hk==='conq'?' Has Conqueror’s Haki.':f.hk==='obs'?' Has Observation Haki.':f.haki?' Uses Armament Haki.':'')+(f.ab.length?' '+f.ab.length+' upgrade'+(f.ab.length>1?'s':'')+'.':'')};
+ const list=[];let last=-1;
+ for(let i=0;i<10;i++){const I=isles[i],boss=i===4||i===9,fin=i===9;const foes=[mk(i,boss,fin)];
+  if(i===4){const m=mk(2,false,false);m.hp=-15;if(m.f===foes[0].f)m.f=null;foes.push(m)}
   let tw=null;if(i>=1&&(R()<0.65||i>=7)){let k;do k=Math.floor(R()*GTWIST.length);while(k===last);last=k;tw=GTWIST[k]}
-  if(tw&&tw.f)tw.f(foes[0],R,i);if(tw&&tw.add)foes.push({name:pick(MATES),w:pick(BASIC),ab:i>=5?['hp']:[],hp:-35+i*3});
-  list.push({isle:I.isle,arena:I.arena,look:I.look,mus:I.mus,name:foes.length>1?foes.map(f=>f.name).join(' & '):foes[0].name,sub:(i===9?'Final boss. ':i===4?'Double trouble. ':'')+L.sub.replace(/^(Boss|Final boss)\. /,''),boss:boss?1:0,tier:TI[i],foes,tw:tw?{n:tw.n,d:tw.d,ev:tw.ev||null}:null})}
+  if(tw&&tw.f)tw.f(foes[0],R,i);if(tw&&tw.add)foes.push(Object.assign(mk(Math.max(0,i-4),false,false),{hp:-35+i*3}));for(let k=1;k<foes.length;k++)if(foes[k].f&&foes.slice(0,k).some(o=>o.f===foes[k].f))foes[k].f=null;
+  list.push({isle:I.isle,arena:I.arena,look:I.look,mus:I.mus,name:foes.length>1?foes.map(f=>f.name).join(' & '):foes[0].name,sub:(fin?'Final boss. ':boss?'Boss. Two rivals at once. ':'')+desc(foes[0]),boss:boss?1:0,tier:TI[i],foes,tw:tw?{n:tw.n,d:tw.d,ev:tw.ev||null}:null})}
  return list}
-const gauntNew=(seed,daily)=>({g:1,v:2,seed,daily:!!daily,list:gauntGen(seed),stage:0,lives:1,build:{weapon:'banana',fruit:null,abil:[],haki:false,hk:null},best:0,won:false});
-function gauntLoad(){try{const c=JSON.parse(localStorage.getItem(GAUNT_SAVE));if(c&&c.g&&c.list&&c.list.length===10&&c.build)return c}catch(e){}return null}
+const gauntNew=(seed,daily)=>({g:1,gv:2,v:2,seed,daily:!!daily,list:gauntGen(seed),stage:0,lives:1,build:{weapon:'banana',fruit:null,abil:[],haki:false,hk:null},best:0,won:false});
+function gauntLoad(){try{const c=JSON.parse(localStorage.getItem(GAUNT_SAVE));if(c&&c.g&&c.gv===2&&c.list&&c.list.length===10&&c.build)return c}catch(e){}return null}
 function gBest(){try{return JSON.parse(localStorage.getItem(GAUNT_BEST))||{best:0,wins:0}}catch(e){return{best:0,wins:0}}}
 function gBestSave(cleared,won){const b=gBest();b.best=Math.max(b.best,cleared);if(won)b.wins++;try{localStorage.setItem(GAUNT_BEST,JSON.stringify(b))}catch(e){}}
 function gauntOpen(){audioInit();camp=gauntLoad()||gauntNew(Math.floor(Math.random()*1e9));campPanel(camp.won?'won':camp.lives<=0?'lost':camp.stage===0?'start':'next')}
@@ -3075,7 +3084,7 @@ function campPanel(kind,draw){state='over';freeMouse();const st=Math.min(camp.st
  const L={start:'Sail from island to island and beat every crew. You pick a starting upgrade when you set sail, then one more after every win, and you keep them all for the whole voyage. You have three lives.',
   next:'Upgrade taken. Next up: island '+(st+1)+' of '+CL().length+'.',retry:draw?'A draw. Nobody lost a life, so go again.':'You were knocked out and lost a life. Your build is safe: try again.',
   lost:'Out of lives at '+C.isle+'. Continue to try this island again with your build and three new lives, or start a new voyage. Your best: island '+Math.min(CL().length,(camp.best||0)+1)+'.',won:'You beat Banaido on Onigashima and conquered the Grand Line!'}[kind];
- const GB=gBest(),GL2={start:'Ten random fights on random islands, and each one is harder than the last. Random rivals, random twists, and a random build from the cards you pick. One life: lose once and the run is over. Fights 5 and 10 are bosses.'+(camp.daily?' Everyone gets the same fights on today’s daily run.':''),
+ const GB=gBest(),GL2={start:'Ten random fights on random islands, and each one is harder than the last. Every rival is a random pirate with a random weapon, devil fruit, haki and upgrades, and they get stronger every fight. Random twists too. One life: lose once and the run is over. Fights 5 and 10 are bosses.'+(camp.daily?' Everyone gets the same fights on today’s daily run.':''),
   next:'Upgrade taken. Next up: fight '+(st+1)+' of 10.',retry:'A draw. Nobody won, so go again.',lost:'Knocked out in fight '+(st+1)+' at '+C.isle+'. The run is over. You cleared '+camp.stage+' of 10. Your best: '+GB.best+' of 10.',won:'You cleared all 10 fights of the Gauntlet! Runs won: '+GB.wins+'.'};
  $('#cpLede').textContent=camp.g?GL2[kind]:L;
  $('#cpFoe').hidden=kind==='won'||kind==='lost';
