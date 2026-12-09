@@ -2922,7 +2922,7 @@ function startRound(){round++;glRevealReset();clearWorld();MAP.reset();restoreSm
  state='countdown';freezeT=1.6;
  if(!isBr())setupPickups();
  if(practice)banner('Practice','B opens the loadout');else if(game==='race')banner('Race to the top!','Grab ? boxes for items');else if(game==='repair')banner('Patch your ship!','Grab planks from the raft in the middle');else if(campFight){const C=CAMP[camp.stage];banner(C.name,'Island '+(camp.stage+1)+' · '+C.isle+' · '+placeCap(LOC))}else if(GL()&&LOC)banner(LOC.name,(round===1?'First to '+WIN+' wins':'Round '+round)+' · '+placeCap(LOC)+(EV.name?' · Surprise: '+EV.name+'!':''));else banner('Round '+round,EV.name?'Surprise: '+EV.name+'!':round===1?'First to '+WIN+' wins':scoreLine());
- if(campFight&&!practice&&!NET.role&&camp&&camp.introAt!==camp.stage&&introStart())$('#banner').classList.remove('show');
+ if(campFight&&!practice&&!NET.role&&camp&&(camp.start||camp.stage>0)&&camp.introAt!==camp.stage&&introStart())$('#banner').classList.remove('show');
  if(NET.role==='host')netRoundMsg();renderScore();renderBuild()}
 
 /* ---------- campaign intros: the crew shows off its moves before the fight ---------- */
@@ -2963,7 +2963,7 @@ function introHide(I,p){for(const o of I.hid||[])o.g.visible=true;I.hid=[];const
   for(const o of OBS){if(!o.g||!o.g.visible||o.dead)continue;const u=Math.max(0,Math.min(1,((o.x-c[0])*dx+(o.z-c[2])*dz)/L));if(u<0.97&&Math.hypot(o.x-(c[0]+dx*u),o.z-(c[2]+dz*u))<(o.r||0.8)+0.8){o.g.visible=false;I.hid.push(o)}}}}}
 function introCam(dt){const I=INTRO,p=I.p;if(!p)return;camD=4.2;const [cx,cy,cz,mx,mz]=introCamPos(I,p,I.t);
  if(!I.cam)I.cam=new T.Vector3(cx,cy,cz);else I.cam.lerp(new T.Vector3(cx,cy,cz),Math.min(1,dt*6));cam.position.copy(I.cam);cam.lookAt(mx,p.y+1.1,mz);if(MAP.walls)wallFade(p,dt)}
-addEventListener('keydown',e=>{if(INTRO&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){e.preventDefault();introEnd()}},true);
+addEventListener('keydown',e=>{if(INTRO&&state==='intro'&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){e.preventDefault();introEnd()}},true);
 const scoreLine=()=>scores.map((s,t)=>teamName(t)+' '+s).join('  ·  ');
 
 /* ---------- throwing ---------- */
@@ -4258,13 +4258,13 @@ function frame(now){requestAnimationFrame(frame);perfTick((now-last)/1000);const
  simT+=sdt;if(NET.role==='guest')netGuestFrame(sdt);else if(inGame()||state==='intro'){NET.rec=NET.role==='host';update(sdt);NET.rec=false}if(state==='draft')updDraft(dt);if(NET.role)netTick(dt);
  updParts(sdt);updFx(sdt);for(const p of players)if(p.sqFx&&(!(p.sq>0)||!p.alive))sqFxOff(p);
  hurtA=Math.max(0,hurtA-dt*2.5);hitA=Math.max(0,hitA-dt*5);$('#hurt').style.opacity=hurtA*0.7;
- if(state==='draft'||state==='reveal')glRevealTick(rdt);if(CUT){}else if(INTRO)introCam(dt);else updCam(dt);updPreview();updAimPoint();updAim();updTags();updHud();drawMini();renderFx()}
+ if(state==='draft'||state==='reveal')glRevealTick(rdt);else if((CUT||SPIN||GQ.length)&&state!=='paused')glRevealReset();if(CUT){}else if(INTRO)introCam(dt);else updCam(dt);updPreview();updAimPoint();updAim();updTags();updHud();drawMini();renderFx()}
 requestAnimationFrame(frame);
 
 /* ---------- input and menus ---------- */
 function setView(v){view=v;document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===view))}
 function toMenu(){netClose();if(!practice)dummies=false;if(INTRO){for(const o of INTRO.hid||[])o.g.visible=true;INTRO=null;$('#intro').hidden=true;document.body.classList.remove('incut')}glRevealReset();campFight=false;document.body.dataset.game='';for(const id of['#over','#draft','#loadout','#pause','#setup','#howto','#shop','#catalog','#online','#camp'])$(id).hidden=true;draft=null;clearWorld();removePlayers();practice=false;state='menu';EV=NOEV;MAP.reset();applyPlace(null);freeMouse();document.body.classList.add('inmenu');$('#menu').hidden=false}
-canvas.addEventListener('pointerdown',e=>{audioInit();if(INTRO){introEnd();return}
+canvas.addEventListener('pointerdown',e=>{audioInit();if(INTRO&&state==='intro'){introEnd();return}
  if(inGame())lockMouse();
  if(e.button===0){mouseDown=true;atkPress=true}if(e.button===2){if(game==='brawl')bonkReq=true;else{if(!GL())itemReq=true;rDown=true}}});
 addEventListener('pointerup',e=>{if(e.button===0)mouseDown=false;if(e.button===2)rDown=false});
