@@ -552,6 +552,18 @@ function buildJungle(){const M={id:'jungle',name:'Jungle islands',water:false,ra
 
 /* ---------- map 2: pirate ships ---------- */
 const WATER=-1.4;
+function mkGull(){const g=new T.Group(),wht=mat(0xffffff),gry=mat(0xb9c2cc),org=mat(0xffa31a),blk=mat(0x1d1712),b=new T.Group();b.position.y=0.26;g.add(b);
+ const body=new T.Mesh(new T.SphereGeometry(0.16,8,6),wht);body.scale.set(1,0.9,1.9);body.castShadow=true;b.add(body);
+ const head=new T.Group();head.position.set(0,0.12,0.27);b.add(head);head.add(new T.Mesh(new T.SphereGeometry(0.11,8,6),wht));
+ const beak=new T.Mesh(new T.ConeGeometry(0.035,0.16,5),org);beak.rotation.x=Math.PI/2;beak.position.set(0,-0.02,0.15);head.add(beak);
+ for(const s of[-1,1]){const e=new T.Mesh(new T.SphereGeometry(0.018,4,3),blk);e.position.set(s*0.07,0.04,0.07);head.add(e)}
+ const tail=new T.Mesh(new T.BoxGeometry(0.16,0.04,0.2),gry);tail.position.set(0,0.02,-0.36);b.add(tail);
+ const w=[-1,1].map(s=>{const p=new T.Group();p.position.set(s*0.12,0.05,0);const m=new T.Mesh(new T.BoxGeometry(0.85,0.04,0.26),gry);m.position.x=s*0.42;m.castShadow=true;p.add(m);const tip=new T.Mesh(new T.BoxGeometry(0.22,0.045,0.2),blk);tip.position.x=s*0.78;p.add(tip);b.add(p);return p});
+ const legs=new T.Group();for(const s of[-1,1]){const l=new T.Mesh(new T.CylinderGeometry(0.015,0.015,0.2,4),org);l.position.set(s*0.06,0.1,0);legs.add(l)}legs.visible=false;g.add(legs);
+ g.userData={w,legs,b,head};return g}
+const gullWings=(u,t,f)=>u.w.forEach((p,j)=>{const s=j?1:-1;p.scale.x=1;p.rotation.set(0,0,s*(0.25+Math.sin(t*6*f+u.r)*0.45))});
+const gullFold=u=>u.w.forEach((p,j)=>{const s=j?1:-1;p.scale.x=0.5;p.rotation.set(0,s*1.45,0)});
+function gullFree(M,g){const u=g.userData;if(u.pt){u.pt.g=null;u.pt=null}if(g.parent!==M.root)M.root.attach(g);g.rotation.set(0,g.rotation.y,0);u.legs.visible=false;u.head.rotation.set(0,0,0)}
 function stadium(hl,r){const s=new T.Shape();s.moveTo(-hl,-r);s.lineTo(hl,-r);s.absarc(hl,0,r,-Math.PI/2,Math.PI/2,false);s.lineTo(-hl,r);s.absarc(-hl,0,r,Math.PI/2,Math.PI*1.5,false);return s}
 function buildShips(repair){const M={id:repair?'repair':'ships',name:repair?'Ship repair':'Pirate ships',water:true,rails:true,killY:WATER-0.5,orbit:[34,17],fog:0xc4e6f4,sky:'linear-gradient(#5aaee8,#bfe6f7 60%,#e8f6fb)',pirate:true,root:new T.Group(),PL:[],BR:[],OBS:[],phase:0,amp:0.06,t:0,shellT:0};scene.add(M.root);
  const HL=7,R=4;
@@ -562,7 +574,7 @@ function buildShips(repair){const M={id:repair?'repair':'ships',name:repair?'Shi
  const deckGeo=new T.ShapeGeometry(stadium(HL,R-0.05),12);deckGeo.rotateX(-Math.PI/2);
  const foamShape=stadium(HL+0.5,R+0.45);foamShape.holes.push(stadium(HL-0.3,R-0.5));const foamGeo=new T.ShapeGeometry(foamShape,12);foamGeo.rotateX(-Math.PI/2);
  const hullMat=mat(0x6b3e20,{flatShading:true}),bandMat=mat(0x2a1d12),deckMat=mat(0xc8955a),lineMat=mat(0xa87444);
- const BX=repair?[-4.5,0,4.5]:[-4.5,4.5];
+ const BX=repair?[-4.5,0,4.5]:[-4.5,4.5];M.perches=[];
  for(const P of M.PL){const g=new T.Group();M.root.add(g);P.g=g;g.position.set(P.x,0,P.z);
   const hull=new T.Mesh(hullGeo,hullMat);hull.castShadow=hull.receiveShadow=true;g.add(hull);
   const band=new T.Mesh(bandGeo,bandMat);band.position.y=-0.05;g.add(band);
@@ -578,23 +590,44 @@ function buildShips(repair){const M={id:repair?'repair':'ships',name:repair?'Shi
   const foam=new T.Mesh(foamGeo,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.55,depthWrite:false}));foam.position.set(P.x,WATER+0.12,P.z);M.root.add(foam);P.foam=foam;
   const L0=[['mast',0.5,0,1],['mast',5.8,0,2],['cargo',-3.4,1.3],['cargo',2.9,-1.4],['crate',-6.2,-1.3],['barrel',-1.3,-2.5],['barrel',2.2,2.5],['barrel',-7.6,2.2],['cannon',-4.6,-3.2],['cannon',0.6,-3.25],['cannon',5.4,-3.1]];
   const sgn=P.i?-1:1;
-  for(const [k,dx,dz,v] of L0){const lx=dx*sgn,lz=dz*sgn;addObs(M,k,P.x+lx,P.z+lz,P,g,lx,lz,k==='cannon'?(sgn>0?Math.PI:0):k==='mast'?(v===2?1:0):0)}}
+  for(const [k,dx,dz,v] of L0){const lx=dx*sgn,lz=dz*sgn;addObs(M,k,P.x+lx,P.z+lz,P,g,lx,lz,k==='cannon'?(sgn>0?Math.PI:0):k==='mast'?(v===2?1:0):0)}
+  // Seagull perches: crow's nest rim, mast tops, yard-arm tips, bowsprit, stern lantern, railing corners.
+  const m1=0.5*sgn,m2=5.8*sgn;
+  for(const [x,y,z] of[[m1,9.5,0],[m1+0.48,8.86,0],[m1-0.48,8.86,0],[m1,5.47,3],[m1,5.47,-3],[m1,8.12,2.45],[m1,8.12,-2.45],[m2,7.5,0],[m2,6.3,2.25],[m2,6.3,-2.25],
+   [13.6,1.62,0],[-HL-R+0.4,1.52,0],[HL-0.7,0.86,RR],[HL-0.7,0.86,-RR],[-HL+0.7,0.86,RR],[-HL+0.7,0.86,-RR]])M.perches.push({P,v:new T.Vector3(x,y,z),g:null})}
  M.BR=[-4.5,4.5].map((x,i)=>mkBridge(i,0,1,2.2,x,-8.5+R-0.6,x,8.5-R+0.6,M));
  const waterGeo=new T.PlaneGeometry(320,320,64,64);waterGeo.rotateX(-Math.PI/2);M.wpos=waterGeo.attributes.position;M.wbase=Float32Array.from(M.wpos.array);
  const water=new T.Mesh(waterGeo,mat(0x2f8fd3,{flatShading:true}));water.position.y=WATER;water.receiveShadow=true;M.root.add(water);
  {const sand=mat(0xf0d9a0,{flatShading:true});[[-62,-48,6],[70,30,5],[-30,80,4],[40,-85,7]].forEach(([x,z,r])=>{const g=new T.Group();const isl=new T.Mesh(jitter(new T.SphereGeometry(r,10,6,0,6.283,0,Math.PI/2),0.15),sand);g.add(isl);
   const pg={OBS:[]};addObs(pg,'palm',r*0.2,0,null,g);g.position.set(x,WATER-0.4,z);g.scale.setScalar(1.2);M.root.add(g)})}
- M.gulls=[];for(let i=0;i<5;i++){const g=new T.Group(),wm=mat(0xffffff);for(const s of[-1,1]){const w=new T.Mesh(new T.BoxGeometry(0.9,0.05,0.25),wm);w.position.x=s*0.42;w.rotation.z=s*0.3;g.add(w)}g.userData={r:rand(14,30),h:rand(9,16),sp:rand(0.15,0.3)*(i%2?1:-1),a:rand(0,6.28)};M.root.add(g);M.gulls.push(g)}
+ M.gulls=[];M.gv=new T.Vector3();for(let i=0;i<6;i++){const g=mkGull();Object.assign(g.userData,{r:rand(14,30),h:rand(9,16),sp:rand(0.15,0.3)*(i%2?1:-1),a:rand(0,6.28),st:'fly',next:rand(3,14),pt:null});M.root.add(g);M.gulls.push(g)}
  const S=(pi,dx,dz)=>{const sg=pi?-1:1;return[dx*sg,M.PL[pi].z+dz*sg]};
  M.roster=m=>m==='1v1'?[S(0,-8.5,0.5),S(1,-8.5,0.5)]:m==='2v2'?[S(0,-8.5,0.5),S(0,8.5,0.5),S(1,-8.5,0.5),S(1,8.5,0.5)]:m==='practice'?[S(0,-8.5,0.5),S(1,-8.5,0.5),S(1,8.5,0.5)]:[S(0,-8.5,0.5),S(1,-8.5,0.5),S(0,8.5,0.5),S(1,8.5,0.5)];
  M.respawns=()=>[S(0,-8.5,0.5),S(0,8.5,0.5),S(1,-8.5,0.5),S(1,8.5,0.5)];
- M.reset=()=>{falling.length=0;M.phase=0;M.amp=0.06;M.shellT=0;for(const B of M.BR){B.gone=false;B.g.visible=true;placeBridge(B)}};
+ M.reset=()=>{falling.length=0;M.phase=0;M.amp=0.06;M.shellT=0;for(const g of M.gulls){gullFree(M,g);g.userData.st='fly';g.userData.next=rand(3,14)}for(const B of M.BR){B.gone=false;B.g.visible=true;placeBridge(B)}};
  M.update=dt=>{M.t+=dt;const t=M.t,w=6.283/6.5;
   for(const P of M.PL){const wt=P.water||0,roll=M.amp*Math.sin(w*t+P.ph)+wt*0.05*(P.i?1:-1),pitch=0.018*Math.sin(0.6*w*t+P.ph+1)+wt*0.03;P.sr=Math.sin(roll);P.sp=Math.sin(pitch);P.hv=0.2*Math.sin(1.3*w*t+P.ph)+0.08-wt*1.45;P.g.position.y=P.hv;P.g.rotation.set(roll,0,pitch)}
   for(const B of M.BR)placeBridge(B);
   const wk=1+M.amp*6,a=M.wpos.array,b=M.wbase;for(let i=0;i<M.wpos.count;i++){const x=b[i*3],z=b[i*3+2];a[i*3+1]=(Math.sin(x*0.13+t*1.1)*0.2+Math.sin(z*0.17+t*0.8)*0.16)*wk+Math.sin((x+z)*0.06+t*0.6)*0.22}M.wpos.needsUpdate=true;
   if(M.holes&&!calm)for(const h of M.holes)if(h.open&&Math.random()<dt*2.5)puff(h.x,surfY(h.P,h.x,h.z)+0.1,h.z,0x8fd3ff,1,1.2,0.14,0.5,3);
-  for(const g of M.gulls){const u=g.userData;u.a+=u.sp*dt;g.position.set(Math.cos(u.a)*u.r,u.h+Math.sin(t*1.3+u.r)*0.5,Math.sin(u.a)*u.r);g.rotation.y=-u.a+(u.sp>0?0:Math.PI);g.children.forEach((c,j)=>c.rotation.z=(j?1:-1)*(0.3+Math.sin(t*6+u.r)*0.35))}};
+  const V=M.gv;
+  for(const g of M.gulls){const u=g.userData;
+   if(u.st==='fly'){u.a+=u.sp*dt;g.position.set(Math.cos(u.a)*u.r,u.h+Math.sin(t*1.3+u.r)*0.5,Math.sin(u.a)*u.r);g.rotation.set(0,-u.a+(u.sp>0?0:Math.PI),(u.sp>0?-1:1)*0.2);gullWings(u,t,1);
+    if((u.next-=dt)<=0){u.next=rand(3,12);const free=M.perches.filter(p=>!p.g&&p.P.hv>-0.5);if(free.length&&M.gulls.filter(q=>q.userData.st!=='fly').length<4){u.pt=pickR(free);u.pt.g=g;u.st='land';u.tl=9}}}
+   else if(u.st==='land'||u.st==='leave'){
+    if(u.st==='land'){u.pt.P.g.updateMatrixWorld();V.copy(u.pt.v);u.pt.P.g.localToWorld(V)}else{u.a+=u.sp*dt;V.set(Math.cos(u.a)*u.r,u.h,Math.sin(u.a)*u.r)}
+    const dx=V.x-g.position.x,dy=V.y-g.position.y,dz=V.z-g.position.z,d=Math.hypot(dx,dy,dz),sp=u.st==='land'?Math.min(9,1.5+d*0.9):10,k=Math.min(1,sp*dt/Math.max(d,1e-3));
+    g.position.x+=dx*k;g.position.y+=dy*k;g.position.z+=dz*k;if(Math.hypot(dx,dz)>0.05)g.rotation.set(0,Math.atan2(dx,dz),0);
+    gullWings(u,t,d<2.5?1.8:1);u.legs.visible=u.st==='land'&&d<3;
+    if(u.st==='land'){u.tl-=dt;if(u.pt.P.hv<-0.5||u.tl<0){gullFree(M,g);u.st='leave'}
+     else if(d<0.12){u.pt.P.g.attach(g);g.position.copy(u.pt.v);g.rotation.set(0,rand(0,6.283),0);u.st='perch';u.stay=rand(10,26);u.callT=rand(2,6);gullFold(u);u.legs.visible=true}}
+    else if(d<1){u.st='fly';u.next=rand(6,16)}}
+   else{u.stay-=dt;u.callT-=dt;u.head.rotation.y=Math.sin(t*0.9+u.r*3)*0.7;u.head.rotation.x=Math.max(0,Math.sin(t*0.5+u.r))*0.3;
+    g.getWorldPosition(V);let scare=V.y<WATER+0.7;
+    for(const p of players)if(p.alive&&!p.ghost&&Math.hypot(p.x-V.x,p.y+0.9-V.y,p.z-V.z)<2.6)scare=true;
+    for(const q of projs)if(Math.hypot(q.x-V.x,q.y-V.y,q.z-V.z)<1.8)scare=true;
+    if(u.callT<=0){u.callT=rand(5,12);gullAt(g)}
+    if(scare||u.stay<=0){if(scare)gullAt(g,1.5);gullFree(M,g);u.st='leave';u.a=Math.atan2(g.position.z,g.position.x);u.r=clamp(Math.hypot(g.position.x,g.position.z),14,30);g.position.y+=0.1}}}};
  M.events=(t,dt)=>{if(t>40&&M.phase<1){M.phase=1;banner('Storm!','The bridges snapped');for(const B of M.BR){B.gone=true;dropMesh(B.g)}computeNav()}
   M.amp=0.06+(t>40?Math.min(1,(t-40)/25)*0.12:0);
   if(t>70){if(M.phase<2){M.phase=2;banner('Cannon fire!')}M.shellT-=dt;if(M.shellT<=0){M.shellT=0.6;randomShell()}}};
@@ -627,7 +660,7 @@ function repairSetup(M,HL,R,hullMat){
   const me=human();if(me&&me.team===w.team){sfx('pick');toast(w.human?'Hole patched!':w.name+' patched a hole')}};
  M.check=()=>{for(const t of[0,1])if(!M.holes.some(h=>h.P===M.PL[t]&&h.open))return[t,teamName(t)+' patched every hole!'];for(const t of[0,1])if(M.PL[t].water>=1)return[1-t,shipName(t)+' sank!']};
  M.respawnFor=p=>{const sg=p.team?-1:1;return[pickR([-8.5,8.5])*sg,M.PL[p.team].z+0.5*sg]};
- M.reset=()=>{falling.length=0;M.phase=0;M.amp=0.06;M.shellT=0;for(const B of M.BR){B.gone=false;B.g.visible=true;placeBridge(B)}for(const P of M.PL)P.water=0;genHoles()};
+ M.reset=()=>{falling.length=0;M.phase=0;M.amp=0.06;M.shellT=0;for(const g of M.gulls){gullFree(M,g);g.userData.st='fly';g.userData.next=rand(3,14)}for(const B of M.BR){B.gone=false;B.g.visible=true;placeBridge(B)}for(const P of M.PL)P.water=0;genHoles()};
  M.events=(t,dt)=>{M.amp=0.06+Math.min(0.04,t*0.0004);if(t>50){if(M.phase<1){M.phase=1;banner('The navy is shelling you!','Shells punch new holes')}M.shellT-=dt;
   if(M.shellT<=0){M.shellT=rand(3.5,5.5);const P=M.PL[Math.random()<0.5?0:1],a=rand(0,6.283),d=rand(0,R-1);addShell(P.x+rand(-HL,HL)+Math.sin(a)*d,P.z+Math.cos(a)*d)}}}}
 
@@ -835,8 +868,12 @@ function bedJungle(water){const g=ac.createGain();g.gain.value=0.018;g.connect(A
 function bedWind(){const g=ac.createGain();g.gain.value=0;g.connect(AU.amb);const bp=filt('bandpass',420,0.8,g);nsrc(ac.currentTime,0,bp);
  return{nodes:[g],tick:n=>{const w=0.5+0.5*Math.sin(n*0.17)*Math.sin(n*0.41+2);g.gain.setTargetAtTime(0.05+0.12*w,n,0.6);bp.frequency.setTargetAtTime(300+500*w,n,0.6)}}}
 function creak(t){const d=rand(0.35,0.9),pan=rand(-0.7,0.7),g=vca(t,0.06,rand(0.03,0.06),d,AU.amb,pan),f=rand(55,95),o=osc('sawtooth',f,t,d+0.1,filt('bandpass',rand(700,1400),5,g));o.frequency.linearRampToValueAtTime(f*rand(0.7,1.35),t+d)}
-function gull(t){const n=2+Math.floor(Math.random()*3),pan=rand(-0.8,0.8),k=rand(0.85,1.15);for(let i=0;i<n;i++){const s=t+i*rand(0.28,0.36),g=vca(s,0.02,0.022,0.26,AU.amb,pan),o=osc('triangle',1000*k,s,0.3,g);
+function gull(t,pan=rand(-0.8,0.8),vk=1){const n=2+Math.floor(Math.random()*3),k=rand(0.85,1.15);for(let i=0;i<n;i++){const s=t+i*rand(0.28,0.36),g=vca(s,0.02,0.03*vk,0.26,AU.amb,pan),o=osc('triangle',1000*k,s,0.3,g);
  o.frequency.linearRampToValueAtTime(1700*k,s+0.05);o.frequency.exponentialRampToValueAtTime(900*k,s+0.28);const r=ac.createGain();r.gain.value=0.25;r.connect(g);const o2=osc('sawtooth',1000*k,s,0.3,filt('bandpass',2200,2,r));o2.frequency.linearRampToValueAtTime(1700*k,s+0.05);o2.frequency.exponentialRampToValueAtTime(900*k,s+0.28)}}
+const gV=new T.Vector3(),gC=new T.Vector3(),gR=new T.Vector3(),gQ=new T.Quaternion();
+function gullAt(g,loud=1){if(!ac||muted||!AU.amb)return;g.getWorldPosition(gV);cam.getWorldPosition(gC);const d=gV.distanceTo(gC);gV.sub(gC).normalize();gR.set(1,0,0).applyQuaternion(cam.getWorldQuaternion(gQ));
+ gull(ac.currentTime+0.02,clamp(gV.dot(gR),-1,1)*0.85,loud*clamp(10/(d+3),0.3,2))}
+const gullCall=t=>{const G=MAP&&MAP.gulls;if(G&&G.length)gullAt(pickR(G));else gull(t)};
 function bell(t){for(const s of[t,t+0.42])[[1,0.03],[2,0.014],[2.76,0.01],[5.4,0.004]].forEach(([k,v])=>osc('sine',1046*k,s,2.6,vca(s,0.003,v,2.5,AU.amb,0.3)))}
 function bubbles(t){const n=3+Math.floor(Math.random()*6);for(let i=0;i<n;i++){const s=t+rand(0,0.7),f=rand(220,420),o=osc('sine',f,s,0.08,vca(s,0.004,0.03,0.07,AU.amb,rand(-0.5,0.5)));o.frequency.exponentialRampToValueAtTime(f*2.6,s+0.07)}}
 function bird(t){const r=Math.random(),pan=rand(-0.9,0.9),out=AU.amb;AU.amb=AU.birdG||(AU.birdG=(()=>{const g=ac.createGain();g.gain.value=1.8;g.connect(out);return g})());try{bird0(r,t,pan)}finally{AU.amb=out}}
@@ -852,8 +889,8 @@ function monkeyCall(t){const pan=rand(-0.9,0.9),k=rand(0.85,1.15),out=filt('lowp
  for(let i=0;i<4;i++){const s=t+i*0.2,o=osc('triangle',(430+i*45)*k,s,0.16,vca(s,0.02,0.035,0.14,out,pan));o.frequency.linearRampToValueAtTime((620+i*60)*k,s+0.14)}
  for(let i=0;i<2;i++){const s=t+0.85+i*0.22,o=osc('triangle',950*k,s,0.2,vca(s,0.01,0.04,0.18,out,pan));o.frequency.exponentialRampToValueAtTime(680*k,s+0.18)}}
 function gust(t){const g=vca(t,1.1,0.045,1.6,AU.amb,rand(-0.5,0.5)),bp=filt('bandpass',300,1.2,g);nsrc(t,2.8,bp);bp.frequency.linearRampToValueAtTime(900,t+1.2);bp.frequency.linearRampToValueAtTime(300,t+2.7)}
-const AMB={ships:{beds:()=>[bedSea()],ev:{creak:[2.5,6,creak],gull:[7,15,gull],bell:[30,50,bell]}},
- repair:{beds:()=>[bedSea()],ev:{creak:[1.8,4.5,creak],gull:[9,18,gull],bubbles:[3,7,bubbles]}},
+const AMB={ships:{beds:()=>[bedSea()],ev:{creak:[2.5,6,creak],gull:[6,13,gullCall],bell:[30,50,bell]}},
+ repair:{beds:()=>[bedSea()],ev:{creak:[1.8,4.5,creak],gull:[8,16,gullCall],bubbles:[3,7,bubbles]}},
  jungle:{beds:()=>[bedJungle(1)],ev:{bird:[1.2,3.5,bird],cricket:[0.5,1.4,cricket],frog:[5,11,frog],monkey:[15,30,monkeyCall]}},
  tree:{beds:()=>[bedJungle(0.4),bedWind()],ev:{bird:[1.5,4,bird],cricket:[0.8,2,cricket],monkey:[18,34,monkeyCall],gust:[7,14,gust]}}};
 function auStyle(id){const fast=id==='repair'||id==='tree';return(id==='jungle'||id==='tree'?'jungle':'pirate')+(fast?'Fast':'')}
