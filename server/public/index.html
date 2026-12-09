@@ -1538,7 +1538,7 @@ Object.assign(GF,{
 Object.assign(GW,{
  yoru:{gold:1,icon:'🗡️',name:'Yoru',blade:1,up:'Black blade. Heavy swings fire a flying slash',dmg:[11,11,16],heavy:30,kb:[3,3,13],hkb:18,reach:3.3,arc:0.95,rate:1.05,slash:1},
  santo:{gold:1,icon:'⚔️',name:'Three-sword style',blade:1,up:'Fast swords that leave slash trails; every combo ends in a tornado. Shift becomes Oni Giri: hold to charge, release to dash through rivals',dmg:[9,9,12],heavy:28,kb:[2.5,2.5,10],hkb:16,reach:3.0,arc:1.1,rate:1.3,tornado:1},
- clima:{gold:1,icon:'⚡',name:'Clima-Tact',ranged:1,up:'Fast thunder balls (3 shots, quick reload). A hit calls lightning straight down on them and nearby rivals, stunning them, and a storm cloud strikes the spot again a moment later. Misses leave a bigger storm cloud. Hold block for a mirage decoy',ammo:3,reload:1.1,speed:46,grav:5,dmg:14,kb:6,size:0.26,thunder:1,mirage:1},
+ clima:{gold:1,icon:'⚡',name:'Clima-Tact',ranged:1,up:'Thunder balls (2 shots, one every 0.6 s). A hit calls lightning straight down on them and nearby rivals, stunning them, and a storm cloud strikes the spot again a moment later. Misses leave a bigger storm cloud. Hold block for a mirage decoy',ammo:2,reload:1.8,fcd:0.6,speed:46,grav:5,dmg:14,kb:6,size:0.26,thunder:1,mirage:1},
  bisento:{gold:1,icon:'🔱',name:'Bisento',up:'Huge-reach polearm. Heavy swings send a shockwave rolling across the deck',dmg:[13,13,19],heavy:34,kb:[4,4,15],hkb:20,reach:4.0,arc:1.15,rate:0.8,quake:1},
  saw:{gold:1,icon:'🦈',name:'Shark Saw',blade:1,up:'Jagged blade. Every hit makes them bleed for 3 s, which also stops them healing',dmg:[10,10,15],heavy:28,kb:[3,3,12],hkb:16,reach:3.1,arc:1.0,rate:1.15,bleed:1},
  cannon:{gold:1,icon:'💣',name:'Hand cannon',ranged:1,up:'Fires a cannonball that explodes where it lands',down:'Slow 2.6 s reload',ammo:1,reload:2.6,speed:42,grav:9,dmg:26,kb:14,size:0.28,boom:3.2},
@@ -1622,12 +1622,12 @@ function glStrike(p,q,dmg,kb,heavy,dx,dz){if(q.decoy){popDecoy(q,p);return}
  const crit=GL()&&p.s.crit&&Math.random()<p.s.crit;if(crit){dmg*=2;kb*=1.15}
  if(hurt(q,dmg,kb,dx,dz,p,{up:heavy?3:0,nob:1,melee:1})){if(q.charging&&!q.s.W.ranged){q.charging=false;q.hHold=false;q.stagT=Math.max(q.stagT||0,0.35);toast(V({[q.id]:'Your heavy was interrupted!',[p.id]:'Interrupted their heavy!'},''))}if(crit){puff(q.x,q.y+1.4,q.z,0xffe14a,10,4,0.18,0.4,0.5);sfx('crack');toast(V({[p.id]:'Critical hit!',[q.id]:'Critical hit on you!'},''))}if(q.s.thorns&&dmg>0&&p.alive){hurt(p,dmg*q.s.thorns,2,(p.x-q.x)||0.01,p.z-q.z,q,{nob:1});puff(p.x,p.y+1,p.z,0x9a6a48,5,3,0.12,0.3,0.5)}q.stagT=heavy?0.5:0.22;if(fruitOn(p)&&p.fruit==='mera'&&q.fruit!=='mera'){q.burnT=2.5;q.burnBy=p}if(fruitOn(p)&&p.fruit==='bomu'){const qq=q;p.queue.push({t:0.05,f:()=>{explode(qq.x,qq.y+0.9,qq.z,1.3,5*p.s.dmg,7,p,p.team,0,0xff7a2a);p.pct+=2;p.lastDmgT=time}})}if(p.s.steal&&dmg>0)p.pct=Math.max(0,p.pct-dmg*p.s.steal);if(p.s.W.seal&&q.fruit){if(!(q.sealT>0))toast(V({[q.id]:'Seastone! Your devil fruit is off for '+p.s.W.seal+' s'},''));q.sealT=Math.max(q.sealT||0,p.s.W.seal)}}}
 // Per-frame melee, block and ranged input for humans and bots alike.
-function glCombat(p,dt,press,hold,blk,aim,can){p.aimPt=aim;p.swT-=dt;p.swCd-=dt;p.guardCd-=dt;p.comboT-=dt;p.buf-=dt;if(p.comboT<=0)p.swN=0;
+function glCombat(p,dt,press,hold,blk,aim,can){p.aimPt=aim;p.swT-=dt;p.swCd-=dt;p.fireCd-=dt;p.guardCd-=dt;p.comboT-=dt;p.buf-=dt;if(p.comboT<=0)p.swN=0;
  if(p.whiffT>0){p.whiffT-=dt;p.charging=false;p.blockT=0;p.buf=0;if(!hold)p.hHold=false;return}
  if(!can||p.swim){p.charging=false;p.blockT=0;p.hHold=false;return}
  const W=p.s.W;
  p.mirCd-=dt;if(blk&&p.swT<=0.05&&p.guardCd<=0&&!p.charging){p.blockT+=dt;p.hHold=false;if(W.mirage&&p.blockT>0.3&&p.mirCd<=0&&NET.role!=='guest'){p.mirCd=6;const d=spawnDecoy(p);puff(p.x,p.y+1,p.z,0xbfe6ff,16,3,0.25,0.5);sfx('vanish')}return}p.blockT=0;
- if(W.ranged&&p.ammo>0){if(press){p.charging=true;p.charge=0}if(p.charging&&!hold){tryFire(p,aim[0],aim[1],aim[2],p.charge);p.charging=false}return}
+ if(W.ranged&&p.ammo>0){if(press&&!(p.fireCd>0)){p.charging=true;p.charge=0}if(p.charging&&!hold){if(tryFire(p,aim[0],aim[1],aim[2],p.charge)&&W.fcd)p.fireCd=W.fcd/(p.s.rate||1);p.charging=false}return}
  // The click decides on release: a quick click is a light swing; hold past 0.18 s and it charges a heavy instead (no light first).
  if(press){p.hHold=true;p.holdT=0}
  if(hold&&p.hHold){p.holdT+=dt;if(p.holdT>0.18&&!p.charging&&p.swT<=0.05){p.charging=true;p.charge=0;p.buf=0}}
