@@ -1678,13 +1678,13 @@ function glConqFx(x,y,z){const g=new T.Group(),dome=new T.Mesh(new T.SphereGeome
  for(let i=0;i<16;i++){const a=i/16*6.283+rand(-0.2,0.2),L=rand(4,9.5),ex=x+Math.cos(a)*L,ez=z+Math.sin(a)*L,ey=y+rand(-0.3,2.5);boltRaw(x,y+1.2,z,ex,ey,ez,0.07,0.7,0.5,0xc0102a,1);if(i%2)invBolt(x,y+1.2,z,ex,ey,ez,0.06,0.45,0.08)}
  lightFlash(x,y+1.5,z,1.2)}
 // Observation: time goes back 3 seconds for everyone but you.
-function glRec(p){const L=p.tl||(p.tl=[]);L.push({t:simT,x:p.x,y:p.y,z:p.z,fx:p.fx,fz:p.fz,swT:p.swT,swDur:p.swDur,swW:p.swW,swK:p.swK,swS:p.swS,blockT:p.blockT,pct:p.pct});while(L.length&&L[0].t<simT-3.4)L.shift()}
+function glRec(p){const L=p.tl||(p.tl=[]),f0=floorY(p.x,p.z,p.y+0.5);L.push({t:simT,x:p.x,y:p.y,z:p.z,fh:f0>-1e8&&p.y-f0<6?Math.max(0,p.y-f0):null,fx:p.fx,fz:p.fz,swT:p.swT,swDur:p.swDur,swW:p.swW,swK:p.swK,swS:p.swS,blockT:p.blockT,pct:p.pct});while(L.length&&L[0].t<simT-3.4)L.shift()}
 function glObs(p){const T0=simT-3;p.hkcd=GHAKI.obs.cd;const old=(p.tl||[]).find(e=>e.t>=T0);if(old&&old.pct<p.pct)p.pct=old.pct;p.stunT=0;p.sadT=0;p.grabT=0;
  for(const q of players){if(q===p||!q.alive||q.ghost||q.decoy||q.rp||q.swim)continue;const log=(q.tl||[]).filter(e=>e.t>=T0);if(log.length<4)continue;
   q.rp={log,i:0,t0:log[0].t,t:0,dur:simT-log[0].t,sw:(q.sl||[]).filter(e=>e.t>=log[0].t)};q.rpT=q.rp.dur;q.queue=[];q.charging=false;q.qc=0;q.pc=0;q.onC=0;q.oniT=0;q.oni=null;q.gatT=0;q.tl=[];q.sl=[]}
  glRewindFx(p.x,p.y,p.z);sfx('rewind2');toast(V({[p.id]:'Observation Haki: time rewound 3 seconds'},p.name+' rewound time!'))}
 function glReplay(p,dt){const R=p.rp;R.t+=dt;p.rpT=Math.max(0.01,R.dur-R.t);const tt=R.t0+R.t,L=R.log;while(R.i<L.length-2&&L[R.i+1].t<=tt)R.i++;const a=L[R.i],b=L[R.i+1]||a,u=b.t>a.t?clamp((tt-a.t)/(b.t-a.t),0,1):0,px=p.x,pz=p.z,d=Math.max(dt,1e-3);
- p.x=a.x+(b.x-a.x)*u;p.y=a.y+(b.y-a.y)*u;p.z=a.z+(b.z-a.z)*u;p.fx=a.fx;p.fz=a.fz;p.vx=(p.x-px)/d;p.vz=(p.z-pz)/d;p.vy=0;p.kx=p.kz=0;p.swT=a.swT;p.swDur=a.swDur;p.swW=a.swW;p.swK=a.swK;p.swS=a.swS;p.blockT=a.blockT;
+ p.x=a.x+(b.x-a.x)*u;p.y=a.y+(b.y-a.y)*u;p.z=a.z+(b.z-a.z)*u;{const f1=floorY(p.x,p.z,p.y+1.5);if(f1>-1e8){if(a.fh!=null)p.y=f1+a.fh+((b.fh??a.fh)-a.fh)*u;else if(p.y<f1)p.y=f1}}p.fx=a.fx;p.fz=a.fz;p.vx=(p.x-px)/d;p.vz=(p.z-pz)/d;p.vy=0;p.kx=p.kz=0;p.swT=a.swT;p.swDur=a.swDur;p.swW=a.swW;p.swK=a.swK;p.swS=a.swS;p.blockT=a.blockT;
  while(R.sw.length&&R.sw[0].t<=tt){const s=R.sw.shift();glSwing(p,s.heavy,s.c)}
  for(let i=p.queue.length-1;i>=0;i--){const q=p.queue[i];q.t-=dt;if(q.t<=0){p.queue.splice(i,1);if(state==='play')q.f()}}
  if(Math.random()<dt*12)puff(p.x+rand(-0.4,0.4),p.y+rand(0.3,1.6),p.z+rand(-0.4,0.4),0x9fe0ff,1,0.6,0.12,0.4,0.3);
