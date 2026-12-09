@@ -1616,15 +1616,16 @@ function glStrike(p,q,dmg,kb,heavy,dx,dz){if(q.decoy){popDecoy(q,p);return}
  if(hurt(q,dmg,kb,dx,dz,p,{up:heavy?3:0,nob:1,melee:1})){if(q.charging&&!q.s.W.ranged){q.charging=false;q.hHold=false;q.stagT=Math.max(q.stagT||0,0.35);toast(V({[q.id]:'Your heavy was interrupted!',[p.id]:'Interrupted their heavy!'},''))}if(crit){puff(q.x,q.y+1.4,q.z,0xffe14a,10,4,0.18,0.4,0.5);sfx('crack');toast(V({[p.id]:'Critical hit!',[q.id]:'Critical hit on you!'},''))}if(q.s.thorns&&dmg>0&&p.alive){hurt(p,dmg*q.s.thorns,2,(p.x-q.x)||0.01,p.z-q.z,q,{nob:1});puff(p.x,p.y+1,p.z,0x9a6a48,5,3,0.12,0.3,0.5)}q.stagT=heavy?0.5:0.22;if(fruitOn(p)&&p.fruit==='mera'&&q.fruit!=='mera'){q.burnT=2.5;q.burnBy=p}if(fruitOn(p)&&p.fruit==='bomu'){const qq=q;p.queue.push({t:0.05,f:()=>{explode(qq.x,qq.y+0.9,qq.z,1.3,5*p.s.dmg,7,p,p.team,0,0xff7a2a);p.pct+=2;p.lastDmgT=time}})}if(p.s.steal&&dmg>0)p.pct=Math.max(0,p.pct-dmg*p.s.steal);if(p.s.W.seal&&q.fruit){if(!(q.sealT>0))toast(V({[q.id]:'Seastone! Your devil fruit is off for '+p.s.W.seal+' s'},''));q.sealT=Math.max(q.sealT||0,p.s.W.seal)}}}
 // Per-frame melee, block and ranged input for humans and bots alike.
 function glCombat(p,dt,press,hold,blk,aim,can){p.aimPt=aim;p.swT-=dt;p.swCd-=dt;p.guardCd-=dt;p.comboT-=dt;p.buf-=dt;if(p.comboT<=0)p.swN=0;
- if(p.whiffT>0){p.whiffT-=dt;p.charging=false;p.hHold=false;p.blockT=0;p.buf=0;return}
+ if(p.whiffT>0){p.whiffT-=dt;p.charging=false;p.blockT=0;p.buf=0;if(!hold)p.hHold=false;return}
  if(!can||p.swim){p.charging=false;p.blockT=0;p.hHold=false;return}
  const W=p.s.W;
  p.mirCd-=dt;if(blk&&p.swT<=0.05&&p.guardCd<=0&&!p.charging){p.blockT+=dt;p.hHold=false;if(W.mirage&&p.blockT>0.3&&p.mirCd<=0&&NET.role!=='guest'){p.mirCd=6;const d=spawnDecoy(p);puff(p.x,p.y+1,p.z,0xbfe6ff,16,3,0.25,0.5);sfx('vanish')}return}p.blockT=0;
  if(W.ranged&&p.ammo>0){if(press){p.charging=true;p.charge=0}if(p.charging&&!hold){tryFire(p,aim[0],aim[1],aim[2],p.charge);p.charging=false}return}
- if(press){p.buf=0.25;p.hHold=true;p.holdT=0}
- if(p.buf>0&&p.swCd<=0&&!p.charging){p.buf=0;glSwing(p,false,0)}
- if(hold&&p.hHold&&!W.ranged){p.holdT+=dt;if(p.holdT>0.3&&!p.charging&&p.swT<=0.05){p.charging=true;p.charge=0;p.buf=0}}
- if(!hold){if(p.charging&&!W.ranged){glSwing(p,true,p.charge)}p.charging=false;p.hHold=false}}
+ // The click decides on release: a quick click is a light swing; hold past 0.18 s and it charges a heavy instead (no light first).
+ if(press){p.hHold=true;p.holdT=0}
+ if(hold&&p.hHold){p.holdT+=dt;if(p.holdT>0.18&&!p.charging&&p.swT<=0.05){p.charging=true;p.charge=0;p.buf=0}}
+ if(!hold){if(p.charging)glSwing(p,true,p.charge);else if(p.hHold)p.buf=0.3;p.charging=false;p.hHold=false}
+ if(p.buf>0&&p.swCd<=0&&!p.charging){p.buf=0;glSwing(p,false,0)}}
 // Knocked out on deck: the body drops where it stands.
 function glDown(p){if(NET.role==='guest'||!p.alive)return;p.alive=false;p.downed=true;p.charging=false;p.blockT=0;p.koT=0;p.spinX=0;p.spinZ=0;
  const lh=p.lastHit&&time-p.lastHit.t<6?p.lastHit:null;
@@ -1859,7 +1860,7 @@ function glPhoenixBurst(x,y,z){const r=flat(ringGeo,0x3fb8ff,0.9);r.material.ble
 const wingMat=new T.MeshBasicMaterial({color:new T.Color(0x3fb8ff).multiplyScalar(1.6),transparent:true,opacity:0.8,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}),wingMat2=new T.MeshBasicMaterial({color:new T.Color(0xffe04a).multiplyScalar(1.5),transparent:true,opacity:0.7,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false});
 const wingG=(()=>{const s=new T.Shape();s.moveTo(0,0);s.lineTo(0.7,0.35);s.lineTo(1.5,0.55);s.lineTo(2.1,0.35);s.lineTo(1.75,0.05);s.lineTo(2.0,-0.15);s.lineTo(1.5,-0.3);s.lineTo(1.6,-0.55);s.lineTo(1.05,-0.45);s.lineTo(1.0,-0.75);s.lineTo(0.5,-0.4);s.lineTo(0,-0.2);return new T.ShapeGeometry(s)})();
 function nfWings(){const g=new T.Group();for(const sd of[-1,1]){const w=new T.Group(),a=new T.Mesh(wingG,wingMat),b=new T.Mesh(wingG,wingMat2);b.scale.setScalar(0.55);b.position.z=0.01;w.add(a,b);w.scale.x=sd;w.userData.sd=sd;g.add(w)}g.visible=false;return g}
-function nfVis(p,dt){gkVis(p);if(!p.J)return;dragonVis(p,dt);hakiCoat(p,p.blockT>0&&p.haki&&GL());
+function nfVis(p,dt){gkVis(p);if(!p.J)return;dragonVis(p,dt);leoVis(p,dt);hakiCoat(p,p.blockT>0&&p.haki&&GL());
  if(p.phT>0&&!p.wings){p.wings=nfWings();p.wings.position.set(0,0.35,-0.28);p.J.torso.add(p.wings)}
  if(p.wings){p.wings.visible=p.phT>0&&!(p===human()&&view==='fp');if(p.wings.visible){const f=Math.sin(time*(p.gnd?5:9))*0.5;for(const w of p.wings.children){w.rotation.y=w.userData.sd*(0.35+f*0.6);w.rotation.z=w.userData.sd*0.25}if(Math.random()<dt*25)puffRaw(p.x+rand(-1.4,1.4),p.y+rand(1,2),p.z+rand(-1.4,1.4),Math.random()<0.7?0x3fb8ff:0xffe04a,1,0.6,0.14,0.4,1.5)}}
  if(p.yasT>0||p.pkT>0){toward(p.J.armL,-1.6,-0.1,Math.min(1,dt*30));toward(p.J.armR,-1.6,0.1,Math.min(1,dt*30));if(p.pkT>0){toward(p.J.legL,0.35,0,Math.min(1,dt*10));toward(p.J.legR,0.1,0,Math.min(1,dt*10))}}
@@ -2037,6 +2038,43 @@ function dragonMesh(){const g=new T.Group(),body=mat(0x5a6fb0,{flatShading:true}
   g.add(s);segs.push(s)}
  const tail=new T.Mesh(new T.ConeGeometry(0.16,0.8,6),mane);tail.rotation.x=-Math.PI/2;segs[8].add(tail);tail.position.z=-0.45;
  g.userData.segs=segs;g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
+// Leopard form: a spotted big cat on four legs. It gallops with your speed, pounces when you swing and crouches when you block.
+function leoMesh(){const g=new T.Group(),fur=mat(0xd9962a,{flatShading:true}),cream=mat(0xf6e8c4,{flatShading:true}),spot=mat(0x3a2610),dark=mat(0x1e140a),eye=new T.MeshBasicMaterial({color:0x9cff5a});
+ const pose=new T.Group();g.add(pose);g.userData.pose=pose;
+ const body=new T.Mesh(new T.SphereGeometry(0.42,14,10),fur);body.scale.set(0.95,0.85,2.0);body.position.set(0,0.95,0);pose.add(body);
+ const bel=new T.Mesh(new T.SphereGeometry(0.36,12,8),cream);bel.scale.set(0.85,0.6,1.8);bel.position.set(0,0.78,0);pose.add(bel);
+ for(const z of[0.5,-0.5]){const m=new T.Mesh(new T.SphereGeometry(0.4,12,8),fur);m.scale.set(1,0.95,1);m.position.set(0,0.98,z);pose.add(m)}
+ // rosettes over the back and sides
+ for(let i=0;i<40;i++){const a=rand(-1.35,1.35),z=rand(-0.8,0.8),e=Math.sqrt(Math.max(0,1-(z/0.84)**2)),sp=Math.max(...[0.5,-0.5].map(c=>Math.sqrt(Math.max(0,0.16-(z-c)**2)))),rx=Math.max(0.4*e,sp*1)*0.99,ry=Math.max(0.36*e,sp*0.95)*0.99,cy=Math.abs(z)>0.25?0.98:0.95;
+  const s=new T.Mesh(new T.SphereGeometry(rand(0.05,0.08),6,4),spot);s.position.set(Math.sin(a)*rx,cy+Math.cos(a)*ry,z);s.lookAt(0,cy,z);s.scale.set(1,1,0.3);pose.add(s)}
+ const head=new T.Group();head.position.set(0,1.32,0.95);pose.add(head);g.userData.head=head;
+ const sk=new T.Mesh(new T.SphereGeometry(0.3,12,10),fur);sk.scale.set(1,0.9,1);head.add(sk);
+ const mz=new T.Mesh(new T.SphereGeometry(0.17,10,8),cream);mz.scale.set(1.1,0.8,1);mz.position.set(0,-0.08,0.24);head.add(mz);
+ const nose=new T.Mesh(new T.SphereGeometry(0.055,6,4),dark);nose.position.set(0,-0.02,0.4);head.add(nose);
+ const jaw=new T.Mesh(new T.BoxGeometry(0.2,0.06,0.18),cream);jaw.position.set(0,-0.2,0.24);head.add(jaw);g.userData.jaw=jaw;
+ for(const sd of[-1,1]){const ear=new T.Mesh(new T.ConeGeometry(0.09,0.18,5),fur);ear.position.set(sd*0.18,0.25,-0.04);ear.rotation.z=-sd*0.3;head.add(ear);
+  const e=new T.Mesh(new T.SphereGeometry(0.045,8,6),eye);e.position.set(sd*0.12,0.06,0.25);head.add(e);
+  for(const k of[-1,1]){const w=new T.Mesh(new T.CylinderGeometry(0.006,0.004,0.36,3),cream);w.position.set(sd*0.2,-0.06+k*0.03,0.3);w.rotation.set(0,0,sd*(Math.PI/2-0.15*k));head.add(w)}
+  for(let i=0;i<3;i++){const s=new T.Mesh(new T.SphereGeometry(0.035,5,4),spot);s.position.set(sd*rand(0.08,0.2),rand(0.1,0.2),rand(-0.05,0.15));head.add(s)}}
+ // legs: a pivot at the shoulder/hip, upper and lower leg, paw
+ const legs=[];for(const [x,z] of[[0.22,0.55],[-0.22,0.55],[0.22,-0.55],[-0.22,-0.55]]){const L=new T.Group();L.position.set(x,0.9,z);pose.add(L);
+  const up=new T.Mesh(new T.CylinderGeometry(0.11,0.09,0.5,7),fur);up.position.y=-0.25;L.add(up);const lo=new T.Mesh(new T.CylinderGeometry(0.08,0.07,0.38,7),fur);lo.position.y=-0.62;L.add(lo);
+  const paw=new T.Mesh(new T.SphereGeometry(0.1,8,6),cream);paw.scale.set(1,0.6,1.3);paw.position.set(0,-0.82,0.04);L.add(paw);
+  const sp=new T.Mesh(new T.SphereGeometry(0.04,5,4),spot);sp.position.set(x>0?0.09:-0.09,-0.3,0);L.add(sp);legs.push(L)}
+ g.userData.legs=legs;
+ const tail=[];let prev=pose,px=0,py=0.98,pz=-0.92;for(let i=0;i<7;i++){const t=new T.Mesh(new T.SphereGeometry(0.075-i*0.006,7,5),i%2?spot:fur);t.position.set(px,py,pz);pose.add(t);tail.push(t)}
+ g.userData.tail=tail;g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
+const isLeo=p=>p.formT>0&&(p.formK==='leo'||(p.fruit==='neko'&&p.formK!=='drag'))&&p.alive&&!p.ghost;
+function leoVis(p,dt){const on=isLeo(p);if(on&&!p.leo){p.leo=leoMesh();p.root.add(p.leo)}if(!p.leo)return;
+ const fp=p.human&&camD<1.2;p.leo.visible=on&&!fp&&!(p.invisT>0);if(!p.leo.visible)return;
+ const L=p.leo,U=L.userData,sc=(p.s.scale||1)*0.95,spd=Math.hypot(p.vx||0,p.vz||0),air=!p.gnd&&Math.abs(p.vy||0)>0.5,k=Math.min(1,dt*14);L.scale.setScalar(sc);
+ p.leoPh=(p.leoPh||0)+dt*(3+spd*1.15);const ph=p.leoPh,amp=Math.min(0.95,spd*0.11);
+ const pounce=p.swT>0||p.lhT>0,crouch=p.blockT>0;
+ const tgt=air?[-0.9,-0.75,0.9,0.75]:pounce?[-1.35,-1.2,0.5,0.6]:[Math.sin(ph)*amp,Math.sin(ph+0.45)*amp,Math.sin(ph+Math.PI)*amp,Math.sin(ph+Math.PI+0.45)*amp];
+ U.legs.forEach((l,i)=>{l.rotation.x+=(tgt[i]-l.rotation.x)*k});
+ const P=U.pose;P.rotation.x+=((pounce?0.22:crouch?-0.05:air?-0.1:0)-P.rotation.x)*k;P.position.y+=((crouch?-0.22:pounce?-0.08:Math.abs(Math.sin(ph))*0.07*Math.min(1,spd/4))-P.position.y)*k;P.position.z+=((pounce?0.35:0)-P.position.z)*k;
+ U.head.rotation.x+=((crouch?0.35:pounce?-0.1:Math.sin(ph*2)*0.04)-U.head.rotation.x)*k;U.jaw.position.y=pounce?-0.26:-0.2;U.jaw.rotation.x=pounce?0.5:0;
+ U.tail.forEach((t,i)=>{const w=Math.sin(time*3.2-i*0.55)*(0.05+i*0.03);t.position.set(w,0.98+i*0.07+(crouch?-0.05*i:0)+Math.max(0,i-3)*0.05,-0.92-i*0.16)})}
 function dragonVis(p,dt){const on=p.pkT>0&&p.fruit==='uo'&&p.alive&&!p.ghost;if(on&&!p.dragon){p.dragon=dragonMesh();p.root.add(p.dragon)}if(!p.dragon)return;
  const fp=p.human&&camD<1.2;p.dragon.visible=on&&!fp;if(!p.dragon.visible)return;const sc=(p.s.scale||1)*1.1,D=p.dragon,t=time*1.0;D.scale.setScalar(sc);D.position.set(0,0.75,0.35);
  const hd=D.userData.head;hd.position.set(0,0.35+Math.sin(t*4)*0.06,0.55);hd.rotation.x=Math.sin(t*4+0.6)*0.08-(p.lhT>0?0.25:0);D.userData.jaw.rotation.x=p.lhT>0?0.45:0.05;
@@ -3588,7 +3626,7 @@ function visPlayer(p,dt,grounded,ml){
  p.held.visible=p.ammo>0||p.decoy||GL();p.held.scale.setScalar(p.heldBase*(1+ch*(GL()?0.2:0.6)));p.ring.material.opacity=p.bonkCd<=0?0.95:0.3;p.ring.scale.setScalar(1+ch*0.35);
  p.mini.scale.setScalar(Math.max(1,p.mini.scale.x-dt*2));if(p.spin)p.spin.rotation.y+=dt*(10+Math.hypot(p.vx,p.vz)*2);p.flame.visible=p.jetOn;if(p.jetOn)p.flame.scale.y=rand(0.7,1.3);
  const me=human(),ally=me&&p.team===me.team,hid=p.invisT>0,firstP=p.human&&p.alive&&camD<1.2;
- p.rig.visible=!firstP&&!hid&&!(p.pkT>0&&p.fruit==='uo')&&!((p.rollT>0&&!glBelly(p))||p.cannonT>0)&&!(p.spawnT>0&&Math.floor(time*16)%2);{const sk=staffKind(p);if(sk!==p.staffK){p.staffK=sk;buildStaff(p.staff,sk)}p.staff.rotation.x=-p.throwA*0.9}p.ring.visible=!firstP&&!hid;p.plankM.visible=p.plank&&!firstP&&!hid;
+ p.rig.visible=!firstP&&!hid&&!(p.pkT>0&&p.fruit==='uo')&&!isLeo(p)&&!((p.rollT>0&&!glBelly(p))||p.cannonT>0)&&!(p.spawnT>0&&Math.floor(time*16)%2);{const sk=staffKind(p);if(sk!==p.staffK){p.staffK=sk;buildStaff(p.staff,sk)}p.staff.rotation.x=-p.throwA*0.9}p.ring.visible=!firstP&&!hid;p.plankM.visible=p.plank&&!firstP&&!hid;
  p.bubble.visible=hid&&ally&&!firstP;
  p.ice.visible=p.frozenT>0;if(p.poisonN>0&&!p.poopM&&p.J){p.poopM=poopMesh(0.2);p.poopM.position.set(0.13,0.34,0.36);p.poopM.rotation.set(0.6,0,-0.3);p.J.head.add(p.poopM)}if(p.poopM){p.poopM.visible=p.poisonN>0;if(p.poisonN>0&&!hid&&Math.random()<dt*7)puff(p.x+rand(-0.3,0.3),p.y+1.6,p.z+rand(-0.3,0.3),0x8fd14f,1,0.4,0.09,0.7,1.2)}p.barrel.visible=(p.rollT>0&&!glBelly(p))||p.cannonT>0;if(glBelly(p)){p.rig.rotation.x=1.4;p.rig.position.y=0.35}if(p.barrel.visible)p.barrel.rotation.x+=dt*14;
  if(hid&&!ally&&Math.hypot(p.vx,p.vz)>2&&Math.random()<dt*4)puff(p.x,p.y+0.9,p.z,0xffffff,1,0.5,0.08,0.3,0.3);
