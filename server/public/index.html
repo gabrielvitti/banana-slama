@@ -1306,7 +1306,7 @@ function recompute(p){const s={pct:10,kb:7,speed:30,minSpeed:14,grav:12,ammo:2,r
  const hid=heldId(p);if(p.heldId!==hid){p.heldId=hid;if(p.held)p.hand.remove(p.held);p.held=heldMesh(hid);p.held.position.set(0,0.12,0.08);p.heldBase=p.held.scale.x;p.hand.add(p.held)}}
 function resetPlayer(p,x,z){recompute(p);const gh=groundH(x,z);
  Object.assign(p,{x,z,y:gh>-1e8?gh:0,vx:0,vz:0,vy:0,kx:0,kz:0,pct:0,alive:true,ghost:false,koT:0,mcd:0,ecd:0,bonkCd:0,bonkT:0,spawnT:0.3,slipT:0,poisonN:0,poisonT:0,dashT:0,rollT:0,rushT:0,rushC:0,cannonT:0,ninjaT:0,invisT:0,cloak:false,frozenT:0,hookLand:false,
-  balloonT:0,balloons:p.s.balloon,fuel:1.5,fuelIdle:1,jetOn:false,jetSnd:0,jumpsLeft:p.s.jumps-1,charging:false,charge:0,ammo:p.s.ammo,reloadT:0,respawnT:0,fx:-x,fz:-z,dx:0,dz:1,flash:0,squash:0,throwA:0,queue:[],hist:[],histT:0,popped:false,lastHit:null,pound:false,gcd:0,ucd:8,g5T:0,gatT:0,gatK:0,burnT:0,burnBy:null,bleedT:0,bleedBy:null,goopT:0,goopBy:null,dkT:0,mirCd:0,kiloT:0,noroT:0,sadT:0,grabT:0,waxT:0,stillT:0,swT:0,swDur:0.3,swK:0,swS:1,swCd:0,swN:0,comboT:0,buf:0,hHold:false,holdT:0,blockT:0,guardCd:0,stunT:0,stagT:0,sealT:0,inkT:0,swim:false,swimT:0,downed:false,lastDmgT:-9,hkcd:4,cqT:0,sq:0,sqR:0,phT:0,yasT:0,phK:0,pullT:0,hg:100,hgT:-9,gk:0,opc:0,opMk:null,rpT:0,rp:null,tl:[],sl:[],pc:0});
+  balloonT:0,balloons:p.s.balloon,fuel:1.5,fuelIdle:1,jetOn:false,jetSnd:0,jumpsLeft:p.s.jumps-1,charging:false,charge:0,ammo:p.s.ammo,reloadT:0,respawnT:0,fx:-x,fz:-z,dx:0,dz:1,flash:0,squash:0,throwA:0,queue:[],hist:[],histT:0,popped:false,lastHit:null,pound:false,gcd:0,ucd:(p.s&&p.s.uCd||10)*0.75,g5T:0,gatT:0,gatK:0,burnT:0,burnBy:null,bleedT:0,bleedBy:null,goopT:0,goopBy:null,dkT:0,mirCd:0,kiloT:0,noroT:0,sadT:0,grabT:0,waxT:0,stillT:0,swT:0,swDur:0.3,swK:0,swS:1,swCd:0,swN:0,comboT:0,buf:0,hHold:false,holdT:0,blockT:0,guardCd:0,stunT:0,stagT:0,sealT:0,inkT:0,swim:false,swimT:0,downed:false,lastDmgT:-9,hkcd:4,cqT:0,sq:0,sqR:0,phT:0,yasT:0,phK:0,pullT:0,hg:100,hgT:-9,gk:0,opc:0,opMk:null,rpT:0,rp:null,tl:[],sl:[],pc:0});
  p.plank=false;p.plankM.visible=false;p.root.visible=true;p.rig.rotation.set(0,0,0);p.rig.position.set(0,0,0);resetRig(p);p.ice.visible=p.barrel.visible=p.balloon.visible=false;if(p.gm)p.gm.visible=false}
 // Cards that don't stack (a second copy would only repeat the downside) are offered once.
 const ONECOPY=new Set(['sticky','vine','ghost','rang','glider','peels']);
@@ -1385,7 +1385,7 @@ Object.assign(GF,{
 Object.assign(GW,{
  yoru:{gold:1,icon:'🗡️',name:'Yoru',blade:1,up:'Black blade. Heavy swings fire a flying slash',dmg:[11,11,16],heavy:30,kb:[3,3,13],hkb:18,reach:3.3,arc:0.95,rate:1.05,slash:1},
  santo:{gold:1,icon:'⚔️',name:'Three-sword style',blade:1,up:'Fast swords that leave slash trails; every combo ends in a tornado. Shift becomes Oni Giri: hold to charge, release to dash through rivals',dmg:[9,9,12],heavy:28,kb:[2.5,2.5,10],hkb:16,reach:3.0,arc:1.1,rate:1.3,tornado:1},
- clima:{gold:1,icon:'⚡',name:'Clima-Tact',ranged:1,up:'Shoots thunder balls that leave a lightning cloud. Hold block for a mirage decoy',ammo:2,reload:1.8,speed:26,grav:10,dmg:8,kb:5,size:0.22,thunder:1,mirage:1},
+ clima:{gold:1,icon:'⚡',name:'Clima-Tact',ranged:1,up:'Fast thunder balls (3 shots, quick reload). A hit calls lightning straight down on them and nearby rivals, stunning them, and a storm cloud strikes the spot again a moment later. Misses leave a bigger storm cloud. Hold block for a mirage decoy',ammo:3,reload:1.1,speed:46,grav:5,dmg:14,kb:6,size:0.26,thunder:1,mirage:1},
  bisento:{gold:1,icon:'🔱',name:'Bisento',up:'Huge-reach polearm. Heavy swings send a shockwave rolling across the deck',dmg:[13,13,19],heavy:34,kb:[4,4,15],hkb:20,reach:4.0,arc:1.15,rate:0.8,quake:1},
  saw:{gold:1,icon:'🦈',name:'Shark Saw',blade:1,up:'Jagged blade. Every hit makes them bleed for 3 s, which also stops them healing',dmg:[10,10,15],heavy:28,kb:[3,3,12],hkb:16,reach:3.1,arc:1.0,rate:1.15,bleed:1},
  cannon:{gold:1,icon:'💣',name:'Hand cannon',ranged:1,up:'Fires a cannonball that explodes where it lands',down:'Slow 2.6 s reload',ammo:1,reload:2.6,speed:42,grav:9,dmg:26,kb:14,size:0.28,boom:3.2},
@@ -1417,7 +1417,7 @@ function glOffers(p,n){const out=[];let guard=0;
 function glStats(p,s){s.hpMax=100+(p.hpBonus||0);s.dmg=1;s.rate=1;s.regen=0;s.steal=0;s.sea=0;s.move*=1.1;s.kb=0;
  for(const a of p.abil)switch(a){case'speed':s.move*=1.12;break;case'swing':s.rate*=1.15;break;case'hp':s.hpMax+=25;break;case'dmg':s.dmg*=1.15;break;case'regen':s.regen+=4;break;case'steal':s.steal+=0.2;break;case'tough':s.kbTake*=0.75;break;case'djump':s.jumps++;break;case'sea':s.sea++;break}
  const W=GW[p.weapon]||GW.banana;s.W=W;s.chargeT=0.85/s.rate;s.eCdF=p.fruit&&GF[p.fruit]?GF[p.fruit].cd:0;s.uCd=p.fruit&&GF[p.fruit]&&GF[p.fruit].ucd||0;s.scale0=s.scale;if(p.fruit==='gomu')s.reachX=1.4;if(p.fruit==='bane')s.jump*=1.45;if(p.fruit==='ito')s.jumps++;
- if(W.ranged){Object.assign(s,{ammo:W.ammo,reload:W.reload/s.rate,speed:W.speed,minSpeed:W.speed*0.85,grav:W.grav,pct:W.dmg*s.dmg,kb:W.kb,size:W.size,lead:W.lead||0,splat:W.splat||0,boom:W.boom||0,chargeT:0.12,life:2});s.reach=Math.min(W.speed*0.85,W.lead?30:20)}
+ if(W.ranged){Object.assign(s,{ammo:W.ammo,reload:W.reload/s.rate,speed:W.speed,minSpeed:W.speed*0.85,grav:W.grav,pct:W.dmg*s.dmg,kb:W.kb,size:W.size,lead:W.lead||0,splat:W.splat||0,boom:W.boom||0,thunder:W.thunder||0,chargeT:0.12,life:2});s.reach=Math.min(W.speed*0.85,W.lead?30:20)}
  else{s.ammo=1;s.reload=0;s.reach=W.reach}}
 function glFace(p){const fl=Math.hypot(p.fx,p.fz)||1;return[p.fx/fl,p.fz/fl]}
 // A swing: light swings run a 3-hit combo, a heavy swing is the charged hold.
@@ -1454,7 +1454,7 @@ function glStrike(p,q,dmg,kb,heavy,dx,dz){if(q.decoy){popDecoy(q,p);return}
 function glCombat(p,dt,press,hold,blk,aim,can){p.aimPt=aim;p.swT-=dt;p.swCd-=dt;p.guardCd-=dt;p.comboT-=dt;p.buf-=dt;if(p.comboT<=0)p.swN=0;
  if(!can||p.swim){p.charging=false;p.blockT=0;p.hHold=false;return}
  const W=p.s.W;
- p.mirCd-=dt;if(blk&&p.swT<=0.05&&p.guardCd<=0&&!p.charging){p.blockT+=dt;p.hHold=false;if(W.mirage&&p.blockT>0.5&&p.mirCd<=0&&NET.role!=='guest'){p.mirCd=8;const d=spawnDecoy(p);puff(p.x,p.y+1,p.z,0xbfe6ff,16,3,0.25,0.5);sfx('vanish')}return}p.blockT=0;
+ p.mirCd-=dt;if(blk&&p.swT<=0.05&&p.guardCd<=0&&!p.charging){p.blockT+=dt;p.hHold=false;if(W.mirage&&p.blockT>0.3&&p.mirCd<=0&&NET.role!=='guest'){p.mirCd=6;const d=spawnDecoy(p);puff(p.x,p.y+1,p.z,0xbfe6ff,16,3,0.25,0.5);sfx('vanish')}return}p.blockT=0;
  if(W.ranged&&p.ammo>0){if(press){p.charging=true;p.charge=0}if(p.charging&&!hold){tryFire(p,aim[0],aim[1],aim[2],p.charge);p.charging=false}return}
  if(press){p.buf=0.25;p.hHold=true;p.holdT=0}
  if(p.buf>0&&p.swCd<=0&&!p.charging){p.buf=0;glSwing(p,false,0)}
@@ -1571,7 +1571,10 @@ function glPower(p,mt){if(!fruitOn(p)||p.ecd>0)return;const f=p.fruit,h=handPos(
   toast(V({[q.id]:p.name+'’s arms have you pinned!',[p.id]:'Clutch! '+q.name+' is pinned'},''))}
  else if(f==='doru'){let x=p.x+ux*Math.min(Math.max(d,2.5),8),z=p.z+uz*Math.min(Math.max(d,2.5),8);for(let s=0;s<20&&!onPlat(x,z);s++){x-=ux*0.4;z-=uz*0.4}if(!onPlat(x,z)){p.ecd=0.5;return}
   for(const k of[-1.5,0,1.5])glWax(x-uz*k,z+ux*k,floorY(x-uz*k,z+ux*k,p.y+1.5));sfx('wall')}}
-function glUlt(p,mt){if(!fruitOn(p)||!GF[p.fruit].gold||p.ucd>0)return;const f=p.fruit,h=handPos(p),[ux,uz,d]=glAimDir(p,mt);p.ucd=p.s.uCd;p.fx=ux;p.fz=uz;p.throwA=1;nfWarn(p,null,null,24,1.5);if(NF[f]){NF[f].q(p,h,ux,uz,d,mt);return}
+// Ultimate meter: fills on its own over ~2.2x the old cooldown, and every 100 damage you deal fills it completely.
+const ULT_PASSIVE=2.2,ULT_DMG=100;
+function ultCharge(o,q,dmg){if(!GL()||!o.s||!(o.s.uCd>0)||o.ucd<=0||q.team===o.team||q.decoy)return;if(time-(o.ultAt||-99)<4||o.g5T>0||o.phT>0||(CAGE&&CAGE.team===o.team))return;o.ucd=Math.max(0,o.ucd-dmg/ULT_DMG*o.s.uCd)}
+function glUlt(p,mt){if(!fruitOn(p)||!GF[p.fruit].gold||p.ucd>0)return;const f=p.fruit,h=handPos(p),[ux,uz,d]=glAimDir(p,mt);p.ucd=p.s.uCd;p.ultAt=time;p.fx=ux;p.fz=uz;p.throwA=1;nfWarn(p,null,null,24,1.5);if(NF[f]){NF[f].q(p,h,ux,uz,d,mt);return}
  if(f==='gomu'){p.g5T=10;p.ecd=0;glSlow(0.3);ringFx(p.x,p.y,p.z,3,0xffffff);ringFx(p.x,p.y,p.z,6,0xffffff);sfx('drum');blast(p.x,p.y+1.5,p.z,3,0xffffff);lightFlash(p.x,p.y+2,p.z,1);sfx('g5');bigToast(V({[p.id]:'GEAR 5!'},p.name+' awakened: Gear 5!'))}
  else if(f==='mera'){// Hotarubi Hidaruma: fireflies swarm every rival in range, then each one bursts into a pillar of fire
   const tg=players.filter(q=>q.alive&&!q.ghost&&q.team!==p.team&&!q.decoy&&Math.hypot(q.x-p.x,q.z-p.z)<16);
@@ -1640,6 +1643,12 @@ function glStrings(x,y,z,ux,uz,L,n,spr,col){for(let i=0;i<n;i++){const a=(n>1?i/
   addFx(m,0.42,(m,k)=>{const g=Math.min(1,k/0.1);nfBeamSet(m,x,y,z,x+dx*L*g,y+dy*L*g,z+dz*L*g,0.03);m.material.opacity=k<0.6?1:(1-k)/0.4})}}
 function glCage(x,y,z,R0,R1,dur,team){if(CAGE)nfCageGone();const g=new T.Group(),N=44,S=[];for(let i=0;i<N;i++){const m=nfBeam(0xfff0f6,0.75);g.add(m);S.push(m)}
  const ring=flat(ringGeo,0xff7ab0,0.5);g.add(ring);scene.add(g);CAGE={x,z,y,R0,R1,dur,team,age:0,g,S,ring,R:R0,hitT:new Map()};sfx('string')}
+// Bots caught in a rival's Birdcage keep clear of the strings: stay inside away from the closing wall, or stay out if they're outside.
+function cageSteer(b,mx,mz,out){const C=CAGE;if(!C||b.team===C.team)return[mx,mz];const dx=b.x-C.x,dz=b.z-C.z,d=Math.hypot(dx,dz)||0.01,ux=dx/d,uz=dz/d,inside=d<C.R,gap=Math.abs(C.R-d),rate=(C.R0-C.R1)/Math.max(1,C.dur-1),
+ margin=inside?2.2+rate*0.8:2.2,s=inside?1:-1;if(gap>margin+3)return[mx,mz];
+ const o=(mx*ux+mz*uz)*s;if(o>0){mx-=o*ux*s;mz-=o*uz*s}
+ if(gap<margin){const k=(1-gap/margin)*2.6+0.4;mx-=ux*k*s;mz-=uz*k*s;if(out.mv){const t=out.mt;if(!t||((t[0]-C.x)**2+(t[2]-C.z)**2<C.R*C.R)!==inside)out.mv=false}out.jump=false}
+ return[mx,mz]}
 function nfCageGone(){if(!CAGE)return;scene.remove(CAGE.g);CAGE=null}
 // Magu: magma fists and meteors
 const magRock=mat(0x2a120a,{emissive:0xff4a10,emissiveIntensity:1.5}),magG=new T.IcosahedronGeometry(1,1);
@@ -1820,7 +1829,7 @@ function glGoldPower(p,f,h,ux,uz,d,mt,ck=0.5){if(NF[f]){NF[f].e(p,h,ux,uz,d,mt);
    if(!nx2)break;bolt(from.x,from.y+1,from.z,nx2.x,nx2.y+1,nx2.z,0.1,0.5,0.3,0xfff27a,0);hurt(nx2,10*p.s.dmg,4,nx2.x-from.x||0.01,nx2.z-from.z,p,{bolt:1});done.add(nx2);from=nx2}}
  else if(f==='gura')glQuakePunch(p,0.4,mt);
  else if(f==='ope')glShambles(p,ux,uz,mt)}
-function glGold(p,dt){if(noCd&&practice&&p.human){p.ecd=Math.min(p.ecd,0);p.ucd=Math.min(p.ucd,0);p.mcd=Math.min(p.mcd,0);p.oniCd=0;p.hkcd=0}p.ucd-=dt;p.lhT-=dt;p.oniCd-=dt;p.hkcd-=dt;p.cqT-=dt;nfTick(p,dt);if(p.g5T>0){p.g5T-=dt;p.s.scale=1.8*p.s.scale0;p.s.jump=Math.max(p.s.jump,15);if(!p.s.g5d){p.s.g5d=1;p.s.dmg*=1.5}if(Math.random()<dt*14)puff(p.x+rand(-1,1),p.y+rand(0.5,3),p.z+rand(-1,1),0xffffff,1,1,0.3,0.6,1);
+function glGold(p,dt){if(noCd&&practice&&p.human){p.ecd=Math.min(p.ecd,0);p.ucd=Math.min(p.ucd,0);p.mcd=Math.min(p.mcd,0);p.oniCd=0;p.hkcd=0}p.ucd-=dt/ULT_PASSIVE;p.lhT-=dt;p.oniCd-=dt;p.hkcd-=dt;p.cqT-=dt;nfTick(p,dt);if(p.g5T>0){p.g5T-=dt;p.s.scale=1.8*p.s.scale0;p.s.jump=Math.max(p.s.jump,15);if(!p.s.g5d){p.s.g5d=1;p.s.dmg*=1.5}if(Math.random()<dt*14)puff(p.x+rand(-1,1),p.y+rand(0.5,3),p.z+rand(-1,1),0xffffff,1,1,0.3,0.6,1);
   // landing from a jump in Gear 5 sends out a rubbery shockwave
   const gr=p.y<=groundH(p.x,p.z,p.y+0.35)+0.1;if(!gr&&p.vy<-7)p.g5Fall=1;if(gr&&p.g5Fall){p.g5Fall=0;ringFx(p.x,p.y+0.05,p.z,4,0xffffff);blast(p.x,p.y+0.4,p.z,2.2,0xffffff);sfx('bounce');sfx('boom');shake=Math.min(1,shake+0.35);
    for(const q of players){if(!q.alive||q.ghost||q.team===p.team)continue;const dx=q.x-p.x,dz=q.z-p.z,dd=Math.hypot(dx,dz);if(dd<4.2&&dd>0.05&&Math.abs(q.y-p.y)<2.5)hurt(q,10*p.s.dmg,15,dx,dz,p,{up:5})}glSmashAt(p.x,p.z,3.4,null,null,p.y)}
@@ -2142,7 +2151,10 @@ function glFruitDef(q,o){if(!fruitOn(q))return true;
  if(q.fruit==='sube'&&Math.random()<0.25){puff(q.x,q.y+1,q.z,0xff9ad5,8,4,0.15,0.3);sfx('slip');toast(V({[q.id]:'Slipped right off you!'},''));return false}
  if(q.fruit==='doru'&&q.waxT<=0){q.waxT=8;puff(q.x,q.y+1,q.z,0xf5f1e6,14,4,0.2,0.4);sfx('clang');return false}
  return true}
-function glProjHit(pr,q){if(pr.thunder)addZone(q.x,q.z,2.4,0.8,pr.owner,q.y+1);if(pr.fire){explode(pr.x,pr.y,pr.z,pr.fire,pr.pct*0.6,pr.kb,pr.owner,pr.team,0,0xff6a1a);glBurnArea(pr.x,pr.z,pr.fire,pr.owner)}
+// Clima-Tact direct hit: lightning comes straight down on the target, no warning
+function climaBolt(x,y,z,owner){bolt(x+rand(-0.4,0.4),y+10,z+rand(-0.4,0.4),x,y,z,0.28,1.3,0.4,0xfff27a,3);lightFlash(x,y+2,z,1.2);ringFx(x,y+0.1,z,2.6,0xfff27a);sfx('thunder');shake=Math.min(1,shake+0.35);
+ if(NET.role==='guest'||!owner)return;const k=owner.s&&owner.s.dmg||1;for(const q of players){if(!q.alive||q.ghost||q.team===owner.team)continue;const dx=q.x-x,dz=q.z-z;if(Math.hypot(dx,dz)<2.4&&Math.abs(q.y-y)<2.5){if(q.decoy){popDecoy(q,owner);continue}if(hurt(q,12*k,7,dx||0.01,dz,owner,{up:4}))q.stunT=Math.max(q.stunT||0,0.4)}}}
+function glProjHit(pr,q){if(pr.thunder){climaBolt(q.x,q.y,q.z,pr.owner);addZone(q.x,q.z,2.6,1.3,pr.owner,q.y+1)}if(pr.fire){explode(pr.x,pr.y,pr.z,pr.fire,pr.pct*0.6,pr.kb,pr.owner,pr.team,0,0xff6a1a);glBurnArea(pr.x,pr.z,pr.fire,pr.owner)}
  if(pr.horo&&!q.decoy){q.sadT=1.6;q.charging=false;q.blockT=0;puff(q.x,q.y+1.4,q.z,0xd8d8ff,14,2,0.25,0.9,0.5);toast(V({[q.id]:'So negative… you flop over',[pr.owner.id]:q.name+' is too depressed to fight'},q.name+' flopped over, depressed'))}}
 function glPassive(p,dt,ml,grounded){p.kiloT-=dt;p.sadT-=dt;p.grabT-=dt;p.noroT-=dt;if(p.waxT>0)p.waxT-=dt;
  if(!fruitOn(p)){p.stillT=0;return}
@@ -2315,7 +2327,7 @@ function doAttack(pl,ax,ay,az,c,extra){const s=pl.s,h=handPos(pl);let dx=ax-pl.x
  for(let i=0;i<n;i++){const off=(i-(n-1)/2)*s.spread+(n>1?rand(-0.03,0.03):0),co=Math.cos(off),si=Math.sin(off),rx=dx*co+dz*si,rz=-dx*si+dz*co;let vx,vy,vz;
   if(s.boomer){const l=Math.hypot(rx,rz)||1;vx=rx/l*speed;vz=rz/l*speed;vy=0}
   else{const a=aimSolve(pl,pl.x+rx,pl.z+rz,ay,speed,g,s.scatter?speed*s.life*0.9:0);vx=a.ux*speed;vz=a.uz*speed;vy=a.vy+(n>1?rand(-0.25,0.25):0)}
-  const o={owner:pl,team:pl.team,lead:s.lead||0,splat:s.splat||0,x:h.x,y:h.y,z:h.z,vx,vy,vz,grav:s.boomer?0:s.grav,size:s.size,pct:s.pct*cf,kb:s.kb*cf,homing,bounce:s.bounce+EV.bouncy,boomer:s.boomer,split:s.split,boom:s.boom,frost:s.frost,poop:s.poop,bees:s.bees,vine:s.vine,peel:s.peel,ghost:s.ghost,life:s.life};
+  const o={owner:pl,team:pl.team,lead:s.lead||0,splat:s.splat||0,thunder:s.thunder||0,x:h.x,y:h.y,z:h.z,vx,vy,vz,grav:s.boomer?0:s.grav,size:s.size,pct:s.pct*cf,kb:s.kb*cf,homing,bounce:s.bounce+EV.bouncy,boomer:s.boomer,split:s.split,boom:s.boom,frost:s.frost,poop:s.poop,bees:s.bees,vine:s.vine,peel:s.peel,ghost:s.ghost,life:s.life};
   if(s.boomer)o.acc=speed*speed/(2*Math.max(Math.min(d,speed*0.8),4));
   spawnProj(o)}
  if(s.recoil){const fl=Math.hypot(ax-h.x,ay-h.y,az-h.z)||1,k=s.recoil*(0.5+0.5*c),up=-(ay-h.y)/fl;pl.kx-=(ax-h.x)/fl*k*1.2;pl.kz-=(az-h.z)/fl*k*1.2;pl.vy=Math.max(pl.vy,1+Math.max(0,up)*k*2.2);pl.y+=0.02}
@@ -2347,7 +2359,7 @@ function hurt(q,pct,kb,dx,dz,owner,o={}){if(NET.role==='guest'||!q.alive||q.ghos
  if(G&&pct>0&&owner&&owner!==q&&!o.melee&&fruitOn(owner)){const m=hakiGuard(q,pct,o,owner,dx,dz);if(m!==null&&m>=0){pct*=m;kb*=m*0.6;if(pct>0){q.pct+=pct;q.flash=1;q.lastDmgT=time;if(owner)q.lastHit={by:owner,x:q.x,z:q.z,t:time,knock:0}}q.kx+=dx*kb*0.75;q.kz+=dz*kb*0.75;return false}}
  if(G&&!o.nob&&q.blockT>0){const [qx,qz]=glFace(q);if(-(dx*qx+dz*qz)>0.15){pct*=0.3;kb*=0.2;sfx('clang')}}
  if(G&&pct>0)q.lastDmgT=time;
- if(pct>0){q.pct+=pct;q.flash=1;slow=Math.max(slow,0.05);sfx('hit');puff(q.x,q.y+0.9,q.z,TEAMC[q.team],10,6,0.22,0.5);if(q.human)hurtA=Math.min(1,0.4+pct/25);if(owner&&q!==owner){owner.hitN=(owner.hitN||0)+1;if(owner.human){hitA=1;sfx('hitmark')}}if(q.cloak)reveal(q)}
+ if(pct>0){q.pct+=pct;q.flash=1;slow=Math.max(slow,0.05);sfx('hit');puff(q.x,q.y+0.9,q.z,TEAMC[q.team],10,6,0.22,0.5);if(q.human)hurtA=Math.min(1,0.4+pct/25);if(owner&&q!==owner){owner.hitN=(owner.hitN||0)+1;ultCharge(owner,q,pct);if(owner.human){hitA=1;sfx('hitmark')}}if(q.cloak)reveal(q)}
  const g=q.y<=groundH(q.x,q.z,q.y+0.35)+0.1,knock=G?kb*0.75*q.s.kbTake*EV.kb:kb*(1+q.pct/60)*q.s.kbTake*(g&&q.s.sticky?0.6:1)*EV.kb;
  q.kx+=dx*knock;q.kz+=dz*knock;if(knock>(G?5:0.5)){q.vy=Math.max(q.vy,2.5+knock*0.28+(o.up||0));q.y+=0.02}
  q.squash=0.3;shake=Math.min(1,shake+0.12+knock*0.012);q.hookLand=false;if(q.plank&&(pct>0||knock>4))dropPlank(q);
@@ -2387,7 +2399,7 @@ function splitProj(p){const n=1+2*p.split;for(let i=0;i<n;i++){const a=i/n*6.283
 function spawnBees(owner,x,y,z,n){const mine=projs.filter(b=>b.bee&&b.owner===owner).length;for(let i=0;i<n&&mine+i<6;i++){const a=rand(0,6.283);
  spawnProj({owner,team:owner.team,bee:1,ghost:1,x,y,z,vx:Math.sin(a)*6,vz:Math.cos(a)*6,vy:0,grav:0,size:0.16,pct:4,kb:3.5,life:3.5,seed:Math.random()*6})}sfx('buzz')}
 function landImpact(p){if(p.vball){addVortex(p.x,p.z,p.owner,p.y+0.6);return}
- if(p.thunder){addZone(p.x,p.z,2.4,0.8,p.owner,p.y+1);return}
+ if(p.thunder){addZone(p.x,p.z,3.2,0.75,p.owner,p.y+1);return}
  if(p.fire){explode(p.x,p.y,p.z,p.fire,p.pct,p.kb,p.owner,p.team,0,0xff6a1a);glBurnArea(p.x,p.z,p.fire,p.owner);return}
  if(p.iron&&MAP.ballHit)MAP.ballHit(p.x,p.z,p.owner);
  if(p.boom)explode(p.x,p.y,p.z,p.boom,p.pct*0.8,p.kb*1.1,p.owner,p.team,p.frost);
@@ -2511,7 +2523,7 @@ function updZones(dt){for(let i=zones.length-1;i>=0;i--){const z=zones[i];if(z.t
 function scorch(x,y,z,r){const m=flat(discGeo,0x1a1410,0.55);m.material.polygonOffset=true;m.material.polygonOffsetFactor=-2;m.position.set(x,y,z);m.scale.setScalar(r);addFx(m,3,(m,k)=>{m.material.opacity=0.55*(1-k*k)})}
 function strike(z){const y0=z.g.position.y;bolt(z.x+rand(-0.4,0.4),y0+8.6,z.z+rand(-0.4,0.4),z.x,y0,z.z,0.3,1.4,0.45,0xfff27a,4);bolt(z.x+rand(-0.8,0.8),y0+8.6,z.z+rand(-0.8,0.8),z.x+rand(-0.3,0.3),y0,z.z+rand(-0.3,0.3),0.2,1.2,0.3,0xcfe8ff,2);
  lightFlash(z.x,y0+2.5,z.z,1);if(y0>WATER+0.05||!MAP.water)scorch(z.x,y0+0.04,z.z,z.r*0.75);puff(z.x,y0+0.3,z.z,0xfff6c0,18,9,0.16,0.5,8);{const m=new T.Mesh(fxGeo,new T.MeshBasicMaterial({color:new T.Color(1,1,0.9).multiplyScalar(2.2),transparent:true,depthWrite:false}));m.position.set(z.x,y0+0.3,z.z);addFx(m,0.18,(m,k)=>{m.scale.setScalar(0.3+k*0.9);m.material.opacity=1-k})}ringFx(z.x,y0,z.z,z.r+1.5,0xfff27a);shake=1;sfx('thunder');
- for(const q of players){if(!q.alive||q.ghost||q.team===z.team)continue;const dx=q.x-z.x,dz=q.z-z.z;if(Math.hypot(dx,dz)<z.r+0.4&&q.y<y0+4&&q.y>y0-1.5)hurt(q,22,11,dx||0.01,dz,z.owner,{up:9})}}
+ for(const q of players){if(!q.alive||q.ghost||q.team===z.team)continue;const dx=q.x-z.x,dz=q.z-z.z;if(Math.hypot(dx,dz)<z.r+0.4&&q.y<y0+4&&q.y>y0-1.5)hurt(q,22*(z.owner&&z.owner.s&&z.owner.s.dmg||1),11,dx||0.01,dz,z.owner,{up:9})}}
 
 /* ---------- tricks (E) and moves (Shift) ---------- */
 function useTrick(p,mt){const a=p.trick,tx=mt?mt[0]:p.x+p.fx,ty=mt?mt[1]:p.y,tz=mt?mt[2]:p.z+p.fz;
@@ -2674,7 +2686,7 @@ function botThink(b,dt){const ai=b.ai,out={mx:0,mz:0,e:false,mv:false,mvHold:fal
   if(b.trick==='rewind'&&b.ecd<=0&&sinking)out.e=true;
   if(b.inv&&sinking){const i=b.inv.findIndex(it=>it&&['jet','spring','grapple','blink','cannon'].includes(it.id));if(i>=0){b.sel=i;if(b.inv[i].id==='jet')out.itemHold=true;else out.item=true;out.mt=[g.x,floorY(g.x,g.z),g.z]}}
   return out}
- if(GL()){[mx,mz]=glThink(b,dt,out,tgt,td,grounded)}else if(game!=='brawl'){[mx,mz]=modeThink(b,dt,out,grounded)}else{
+ if(GL()){[mx,mz]=glThink(b,dt,out,tgt,td,grounded);[mx,mz]=cageSteer(b,mx,mz,out)}else if(game!=='brawl'){[mx,mz]=modeThink(b,dt,out,grounded)}else{
  if(ai.jetT>0){ai.jetT-=dt;if(b.fuel>0.1)out.mvHold=true}
  let blk=false,reachable=true;
  if(tgt&&cloaked){const ql=Math.hypot(tgt.fx,tgt.fz)||1,bx=tgt.x-tgt.fx/ql*1.3,bz=tgt.z-tgt.fz/ql*1.3,g=Math.hypot(bx-b.x,bz-b.z)>3?navTo(b,bx,bz):dirTo(b,bx,bz);mx+=g[0]*1.6;mz+=g[1]*1.6;
@@ -2951,7 +2963,8 @@ function renderDraft(){const me=human(),mine=draft.rows.find(r=>r.p===me),cur=dr
  updDraftBtn()}
 function updDraftBtn(){if(NET.role==='guest'){const b=$('#dGo');b.disabled=true;b.textContent='The host starts the next round';return}const done=draft.rows.every(r=>r.choice>=0),b=$('#dGo');b.disabled=!done;b.textContent=done?'Start round '+draft.next+(draft.auto>0?' ('+Math.ceil(draft.auto)+')':''):'Waiting for picks…'}
 function botPick(r){const b=r.p;let best=0,bs=-1;r.offers.forEach((c,i)=>{const sc=c.r*1.2+(c.type==='Gold'||(c.type==='Fruit'&&GF[c.id]&&GF[c.id].gold)?9:0)+(c.type==='Fruit'?(b.fruit?-2.5:0.8):0)+(c.type==='Trick'&&!b.trick?2:0)+(c.type==='Card'?0.8:0)+(c.type==='Ability'?1.1:0)+(c.type==='Weapon'&&b.weapon!=='banana'?-1:0)+Math.random()*2.2;if(sc>bs){bs=sc;best=i}});
- r.choice=best;take(b,r.offers[best]);sfx('tick');netPick(r)}
+ STK.forEach((k,j)=>{const sc=0.9+(k==='hp'&&b.s&&b.s.hpMax<120?0.4:0)+Math.random()*2.2;if(sc>bs){bs=sc;best=r.offers.length+j}});
+ r.choice=best;pickApply(b,r,best);sfx('tick');netPick(r)}
 function humanPick(i){if(!draft)return;const r=draft.rows.find(r=>r.p.human);if(!r||r.choice>=0||(!r.offers[i]&&!stIdx(r,i))||draftCur()!==r)return;if(NET.role==='guest'){netSend({t:'pick',i});return}r.choice=i;pickApply(r.p,r,i);sfx('pick');netPick(r);renderDraft()}
 const PICK_T=10,noTime=()=>campFight&&!NET.role,draftCur=()=>draft&&draft.rows.find(r=>r.choice<0);
 function updDraft(dt){if(!draft||GQ.length||SPIN||CUT)return;const cur=draftCur();
@@ -2959,7 +2972,7 @@ function updDraft(dt){if(!draft||GQ.length||SPIN||CUT)return;const cur=draftCur(
  if(cur){draft.pt=noTime()?PICK_T:Math.max(0,draft.pt-dt);const sec=Math.ceil(draft.pt)+'';for(const e of document.querySelectorAll('#draft .dsec'))if(e.textContent!==sec){e.textContent=sec;if(cur.p.human&&draft.pt<=3.01&&draft.pt>0)sfx('tick')}
   const u=$('#dMine .dtimer u');if(u){u.style.width=(draft.pt/PICK_T*100).toFixed(1)+'%';u.classList.toggle('low',draft.pt<=3)}
   if(NET.role==='guest')return;
-  if(H(cur.p)){if(draft.pt<=0){botPick(cur);if(cur.p.human)toast('Time’s up! You got '+cur.offers[cur.choice].name);renderDraft()}}
+  if(H(cur.p)){if(draft.pt<=0){botPick(cur);if(cur.p.human)toast('Time’s up! You got '+pickName(cur,cur.choice));renderDraft()}}
   else{draft.t-=dt;if(draft.t<=0){botPick(cur);renderDraft()}}return}
  if(NET.role==='guest')return;
  if(draft.rows.every(r=>r.choice>=0)){if(draft.auto<0){draft.auto=4;updDraftBtn()}else{const before=Math.ceil(draft.auto);draft.auto-=dt;if(draft.auto<=0)endDraft();else if(Math.ceil(draft.auto)!==before)updDraftBtn()}}}
