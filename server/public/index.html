@@ -1452,7 +1452,8 @@ function stApply(p,s,gl){for(const k of p.su||[]){if(k==='spd')s.move*=1.06;else
 const stSum=su=>STK.filter(k=>(su||[]).includes(k)).map(k=>{const n=su.filter(x=>x===k).length;return GL()?{hp:'+'+15*n+' health',dmg:'+'+8*n+'% damage',spd:'+'+6*n+'% speed',cd:'−'+Math.round(100*(1-Math.pow(0.93,n)))+'% cooldowns',kb:'+'+Math.round(100*(Math.pow(1.1,n)-1))+'% knockback',kbr:'−'+Math.round(100*(1-Math.pow(0.92,n)))+'% knockback taken'}[k]:stName(k)+(n>1?' ×'+n:'')}).join(', ');
 const stIdx=(r,i)=>{const k=i-r.offers.length,K=stKeys();return k>=0&&k<K.length?K[k]:null};
 function takeStat(p,k){if(!STK.includes(k))return;(p.su||(p.su=[])).push(k);recompute(p);p.ammo=p.s.ammo}
-function pickApply(p,r,i){if(r.offers[i])take(p,r.offers[i]);else{const k=stIdx(r,i);if(k)takeStat(p,k)}}
+function pickApply(p,r,i){if(r.offers[i])take(p,r.offers[i]);else{const k=stIdx(r,i);if(k)takeStat(p,k)}
+ if(campFight&&camp&&p.human){camp.build={weapon:p.weapon,fruit:p.fruit,abil:[...p.abil],haki:!!p.haki,hk:p.hk||null,su:[...(p.su||[])]};campSave()}}
 const pickName=(r,i)=>r.offers[i]?r.offers[i].name:stIdx(r,i)?stName(stIdx(r,i)):'nothing';
 function take(p,c){if(GL())return glTake(p,c);if(c.type==='Card')p.cards.push(c.id);else if(c.type==='Trick')p.trick=c.id;else p.move=c.id;recompute(p);p.ammo=p.s.ammo}
 function cardLabel(p,c){if(GL())return glLabel(p,c);if(c.type==='Card'){const n=p.cards.filter(x=>x===c.id).length;return(c.sub==='Throw'?'Throw card':'Body card')+' · '+(n?'second copy':'card '+(p.cards.length+1)+' of '+MAXCARDS)}
@@ -2279,7 +2280,7 @@ let SPIN=null,CUT=null;
 const goldInfo=(kind,id)=>kind==='gfruit'?{name:GF[id].name,sub:GF[id].jp,col:GF[id].col,col2:GF[id].col2}:{name:(GW[id]||GHAKI[id]).name,sub:GHAKI[id]?'Legendary haki':'Gold weapon',icon:(GW[id]||GHAKI[id]).icon};
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 function tileHTML(kind,id,win){const g=goldInfo(kind,id);return`<div class="tile${win?' win':''}">${kind==='gfruit'?`<span class="fr" style="--fc:${hex(g.col)};--fd:${hex(g.col2)}"></span>`:`<span class="wp">${g.icon}</span>`}<span>${g.name}</span></div>`}
-function glRevealTick(dt){if(CUT){glCutTick(dt);return}if(SPIN){glSpinTick(dt);return}if(GQ.length)glSpinStart(GQ.shift());else if(state==='reveal'){state='play';const me=human();if(me)me.tag.style.display='';lockMouse()}}
+function glRevealTick(dt){if(CUT){if(CUT.t>12)glCutEnd();else glCutTick(dt);return}if(SPIN){if(SPIN.t>14&&!(SPIN.hold>0))glSkip();else glSpinTick(dt);return}if(GQ.length)glSpinStart(GQ.shift());else if(state==='reveal'){state='play';const me=human();if(me)me.tag.style.display='';lockMouse()}}
 function glSpinStart(r){const ids=r.kind==='gfruit'?GOLDF:GOLDW,N=36,WI=32,tiles=[];for(let i=0;i<N;i++)tiles.push(i===WI?r.id:pickR(ids));
  $('#spT').textContent=(r.p.human?'You open':r.p.name+' opens')+' a '+(r.kind==='gfruit'?'gold devil fruit':'gold weapon')+'!';$('#spR').textContent='';
  $('#spTrack').innerHTML=tiles.map((id,i)=>tileHTML(r.kind,id,false)).join('');$('#spin').hidden=false;
@@ -4121,7 +4122,7 @@ function netOnGuest(m){switch(m.t){
  case's':netSnap(m);break;
  case're':{if(!NET.inMatch)return;state='roundEnd';const me=human(),mine=me&&m.w===me.team;banner(m.w<0?'Draw!':mine?'Round won!':teamName(m.w)+(teamName(m.w).includes(' & ')?' take it':' takes it'));sfx(mine?'win':'lose');break}
  case'draft':netGuestDraft(m);break;
- case'dpick':{if(!draft)return;const r=draft.rows.find(r=>r.p.id===m.id);if(r&&r.choice<0&&(r.offers[m.i]||stIdx(r,m.i))){r.choice=m.i;if(r.offers[m.i]){glForce=typeof m.g==='string'&&(GF[m.g]||GW[m.g])?m.g:null;take(r.p,r.offers[m.i]);glForce=null}else takeStat(r.p,stIdx(r,m.i));sfx(r.p.human?'pick':'tick');renderDraft()}break}
+ case'dpick':{if(!draft)return;const r=draft.rows.find(r=>r.p.id===m.id);if(r&&r.choice<0&&(r.offers[m.i]||stIdx(r,m.i))){r.choice=m.i;if(r.offers[m.i]){glForce=typeof m.g==='string'&&(GF[m.g]||GW[m.g]||GHAKI[m.g])?m.g:null;take(r.p,r.offers[m.i]);glForce=null}else takeStat(r.p,stIdx(r,m.i));sfx(r.p.human?'pick':'tick');renderDraft()}break}
  case'over':if(!NET.inMatch)return;scores=m.sc;renderScore();$('#draft').hidden=true;draft=null;showOver(m.w);break;
  case'hostgone':netEnd('The host left the game.');break}}
 function netGuestStart(m){NET.inMatch=true;game=m.map==='grand'?'grand':'brawl';mode=m.mode;practice=false;kos=0;clearWorld();netClearProj();removePlayers();brawlMap=m.map==='jungle'?'jungle':'ships';setMap(brawlMap);
@@ -4252,12 +4253,12 @@ function perfTick(raw){if(state!=='play'||document.hidden||raw>0.5){PERF.t=0;PER
  if(fps>=28){PERF.low=0;return}if(++PERF.low<2||PERF.lvl>=3)return;PERF.low=0;PERF.lvl++;perfApply();toast('Running at '+Math.round(fps)+' fps, so graphics were lowered'+(PERF.lvl>=2?' (shadows off)':''))}
 if(SOFTGL)perfApply();
 if(SOFTGL){$('#gpuWarn').hidden=false;$('#gpuName').textContent='Drawing with: '+(GPU||'software');}
-function frame(now){requestAnimationFrame(frame);perfTick((now-last)/1000);const dt=Math.min(0.033,Math.max(0,(now-last)/1000));last=now;audioTick();let sdt=dt;if(slow>0){slow-=dt;sdt*=0.2}time+=dt;rewT=Math.max(0,rewT-dt);
+function frame(now){requestAnimationFrame(frame);perfTick((now-last)/1000);const rdt=Math.min(0.25,Math.max(0,(now-last)/1000)),dt=Math.min(0.033,rdt);last=now;audioTick();let sdt=dt;if(slow>0){slow-=dt;sdt*=0.2}time+=dt;rewT=Math.max(0,rewT-dt);
  if(state!=='paused'&&state!=='loadout')MAP.update(sdt);
  simT+=sdt;if(NET.role==='guest')netGuestFrame(sdt);else if(inGame()||state==='intro'){NET.rec=NET.role==='host';update(sdt);NET.rec=false}if(state==='draft')updDraft(dt);if(NET.role)netTick(dt);
  updParts(sdt);updFx(sdt);for(const p of players)if(p.sqFx&&(!(p.sq>0)||!p.alive))sqFxOff(p);
  hurtA=Math.max(0,hurtA-dt*2.5);hitA=Math.max(0,hitA-dt*5);$('#hurt').style.opacity=hurtA*0.7;
- if(state==='draft'||state==='reveal')glRevealTick(dt);if(CUT){}else if(INTRO)introCam(dt);else updCam(dt);updPreview();updAimPoint();updAim();updTags();updHud();drawMini();renderFx()}
+ if(state==='draft'||state==='reveal')glRevealTick(rdt);if(CUT){}else if(INTRO)introCam(dt);else updCam(dt);updPreview();updAimPoint();updAim();updTags();updHud();drawMini();renderFx()}
 requestAnimationFrame(frame);
 
 /* ---------- input and menus ---------- */
