@@ -662,13 +662,13 @@ function buildShips(repair){const M={id:repair?'repair':'ships',name:repair?'Shi
    :[['mast',0.5,0,1],['mast',5.8,0,2],['cargo',-3.4,1.3],['cargo',2.9,-1.4],['crate',-6.2,-1.3],['barrel',-1.3,-2.5],['barrel',2.2,2.5],['barrel',-7.6,2.2],['cannon',-4.6,-3.2],['cannon',0.6,-3.25],['cannon',5.4,-3.1]];
   const sgn=P.i?-1:1,masts=[];
   for(const [k,dx,dz,v,ms] of L0){const lx=SC>1?dx:dx*sgn,lz=dz*sgn,o=addObs(M,k,P.x+lx,P.z+lz,P,g,lx,lz,k==='cannon'?(sgn>0?Math.PI:0):k==='mast'?(v===2?1:0):0);
-   if(k==='mast'){const m=ms||1;if(m!==1){o.g.scale.setScalar(m);o.r*=m*0.9;o.h*=m}masts.push({x:lx,small:v===2,m})}}
+   if(k==='mast'){const m=ms||1;if(m!==1){o.g.scale.setScalar(m);o.r*=m*0.9;o.h*=m}masts.push({x:lx,small:v===2,m,o})}}
   // A raised quarterdeck at the stern of the big ships, with a step up to it.
   if(SC>1){addObs(M,'qstep',P.x-15.5,P.z,P,g,-15.5,0).full=true;addObs(M,'qdeck',P.x-15.5,P.z,P,g,-15.5,0).full=true}
   // Seagull perches: crow's nest rim, mast tops, yard-arm tips, bowsprit, stern lantern, railing corners.
   for(const ms of masts){const m=ms.m,x=ms.x,H=ms.small?7.5:9.5,pp=[[x,H*m,0]];if(!ms.small)pp.push([x+0.48*m,(H-0.675)*m,0],[x-0.48*m,(H-0.675)*m,0]);
    for(const [y,w,hh] of ms.small?[[5.1,4.6,2.2]]:[[4.2,6.2,2.4],[7.1,5,1.9]])for(const s of[-1,1])pp.push([x,(y+hh/2+0.07)*m,s*w*0.485*m]);
-   for(const [px,py,pz] of pp)M.perches.push({P,v:new T.Vector3(px,py,pz),g:null})}
+   for(const [px,py,pz] of pp)M.perches.push({P,v:new T.Vector3(px,py,pz),g:null,ob:ms.o})}
   for(const [x,y,z] of[[HL+R+2.7,1.62,0],[-HL-R+0.4,1.52,0],[HL-0.7,0.86,RR],[HL-0.7,0.86,-RR],[-HL+0.7,0.86,RR],[-HL+0.7,0.86,-RR]])M.perches.push({P,v:new T.Vector3(x,y,z),g:null});
   // Rope ladders down the hull, for monkeys who fall in to climb back aboard.
   if(SC>1)for(const [x,side] of[[-7.5,-sgn],[-0.5,-sgn],[6.5,-sgn],[-3,sgn],[3,sgn]]){const L=new T.Group(),zz=side*(R+0.08);
@@ -693,17 +693,17 @@ function buildShips(repair){const M={id:repair?'repair':'ships',name:repair?'Shi
   const V=M.gv;
   for(const g of M.gulls){const u=g.userData;
    if(u.st==='fly'){u.a+=u.sp*dt;g.position.set(Math.cos(u.a)*u.r,u.h+Math.sin(t*1.3+u.r)*0.5,Math.sin(u.a)*u.r);g.rotation.set(0,-u.a+(u.sp>0?0:Math.PI),(u.sp>0?-1:1)*0.2);gullWings(u,t,1);
-    if((u.next-=dt)<=0){u.next=rand(3,12);const free=M.perches.filter(p=>!p.g&&p.P.hv>-0.5);if(free.length&&M.gulls.filter(q=>q.userData.st!=='fly').length<4){u.pt=pickR(free);u.pt.g=g;u.st='land';u.tl=9}}}
+    if((u.next-=dt)<=0){u.next=rand(3,12);const free=M.perches.filter(p=>!p.g&&p.P.hv>-0.5&&!(p.ob&&p.ob.smashed));if(free.length&&M.gulls.filter(q=>q.userData.st!=='fly').length<4){u.pt=pickR(free);u.pt.g=g;u.st='land';u.tl=9}}}
    else if(u.st==='land'||u.st==='leave'){
     if(u.st==='land'){u.pt.P.g.updateMatrixWorld();V.copy(u.pt.v);u.pt.P.g.localToWorld(V)}else{u.a+=u.sp*dt;V.set(Math.cos(u.a)*u.r,u.h,Math.sin(u.a)*u.r)}
     const dx=V.x-g.position.x,dy=V.y-g.position.y,dz=V.z-g.position.z,d=Math.hypot(dx,dy,dz),sp=u.st==='land'?Math.min(9,1.5+d*0.9):10,k=Math.min(1,sp*dt/Math.max(d,1e-3));
     g.position.x+=dx*k;g.position.y+=dy*k;g.position.z+=dz*k;if(Math.hypot(dx,dz)>0.05)g.rotation.set(0,Math.atan2(dx,dz),0);
     gullWings(u,t,d<2.5?1.8:1);u.legs.visible=u.st==='land'&&d<3;
-    if(u.st==='land'){u.tl-=dt;if(u.pt.P.hv<-0.5||u.tl<0){gullFree(M,g);u.st='leave'}
+    if(u.st==='land'){u.tl-=dt;if(u.pt.P.hv<-0.5||u.tl<0||(u.pt.ob&&u.pt.ob.smashed)){gullFree(M,g);u.st='leave'}
      else if(d<0.12){u.pt.P.g.attach(g);g.position.copy(u.pt.v);g.rotation.set(0,rand(0,6.283),0);u.st='perch';u.stay=rand(10,26);u.callT=rand(2,6);gullFold(u);u.legs.visible=true}}
     else if(d<1){u.st='fly';u.next=rand(6,16)}}
    else{u.stay-=dt;u.callT-=dt;u.head.rotation.y=Math.sin(t*0.9+u.r*3)*0.7;u.head.rotation.x=Math.max(0,Math.sin(t*0.5+u.r))*0.3;
-    g.getWorldPosition(V);let scare=V.y<WATER+0.7;
+    g.getWorldPosition(V);let scare=V.y<WATER+0.7||!!(u.pt&&u.pt.ob&&u.pt.ob.smashed);
     for(const p of players)if(p.alive&&!p.ghost&&Math.hypot(p.x-V.x,p.y+0.9-V.y,p.z-V.z)<2.6)scare=true;
     for(const q of projs)if(Math.hypot(q.x-V.x,q.y-V.y,q.z-V.z)<1.8)scare=true;
     if(u.callT<=0){u.callT=rand(5,12);gullAt(g)}
