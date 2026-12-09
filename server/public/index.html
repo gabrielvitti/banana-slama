@@ -124,6 +124,7 @@ body.incut #build,body.incut #help,body.incut #mini,body.incut #cross,body.incut
 .overlay[hidden]{display:none}
 .panel{background:var(--paper);border-radius:22px;padding:clamp(20px,4vw,34px);width:min(640px,100%);box-shadow:0 8px 0 rgba(42,29,18,.35)}
 .panel.wide{width:min(960px,100%)}
+.cuthint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;pointer-events:none;color:#fff;font-weight:700;font-size:14px;letter-spacing:.02em;background:rgba(0,0,0,.35);padding:6px 14px;border-radius:999px}
 .gpuwarn{background:#fff1d6;border:2px solid #e0a030;border-radius:14px;padding:10px 14px;margin:0 0 14px;font-size:14px;line-height:1.4;text-align:left}
 .gpuwarn small{display:block;opacity:.6;margin-top:4px;font-size:12px}
 #mbList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:12px 0 16px;max-height:62vh;overflow:auto}
@@ -451,8 +452,9 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
 
 <div id="spin" class="overlay" hidden><div class="spinbox">
   <h2 id="spT"></h2><div class="strip" id="spStrip"><div class="track" id="spTrack"></div><i class="mark"></i></div>
-  <p id="spR" class="spres"></p><p class="note">Enter skips</p>
+  <p id="spR" class="spres"></p><p class="note">Space skips</p>
 </div></div>
+<div id="cutHint" class="cuthint" hidden>Space skips</div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>
@@ -2291,17 +2293,36 @@ function glSkip(){if(SPIN){SPIN.t=SPIN.dur;SPIN.hold=0.01;glSpinTick(0)}else if(
 function glFruitMesh(id){const f=GF[id],g=new T.Group(),b=new T.Mesh(new T.SphereGeometry(0.26,16,12),mat(f.col,{emissive:f.col,emissiveIntensity:0.25}));b.scale.set(1,1.1,1);g.add(b);
  for(let i=0;i<3;i++){const t=new T.Mesh(new T.TorusGeometry(0.12+i*0.06,0.022,6,16,Math.PI*1.4),mat(f.col2));t.rotation.set(rand(-0.5,0.5),rand(0,6),0);t.position.z=0.2-i*0.03;t.scale.z=0.4;g.add(t)}
  const st=new T.Mesh(new T.CylinderGeometry(0.025,0.03,0.18,5),mat(0x3f7a2a));st.position.y=0.32;st.rotation.z=0.3;g.add(st);const lf=new T.Mesh(new T.SphereGeometry(0.08,6,4),mat(0x4fae45));lf.scale.set(1.4,0.3,0.7);lf.position.set(0.09,0.37,0);g.add(lf);return g}
-function glCutStart(r){const p=r.p,P=PL[p.team%2]||PL[0],sg=P.z<0?1:-1,x=-3,z=P.z+sg*2.2,y=Math.max(0,groundH(x,z,3));
+// Where to film a gold-item cutscene. The arenas have houses, walls and platforms, so try spots until one has
+// solid, flat floor and nothing between the camera and the monkey (checked both ways, so the camera can't sit inside a wall).
+function cutRays(x,y,z,sg){const L=[];for(const [ang,dist] of[[0.35,4.2],[0.14,3.4],[-0.07,3]])for(const hy of[1.15,0.45]){const cx=x+Math.sin(ang)*dist,cy=y+1.45,cz=z+sg*Math.cos(ang)*dist;L.push([cx,cy,cz,x,y+hy,z],[x,y+hy,z,cx,cy,cz])}return L}
+function cutHits(x,y,z,sg){const rc=new T.Raycaster(),o=new T.Vector3(),d=new T.Vector3(),out=[];
+ for(const [ax,ay,az,bx,by,bz] of cutRays(x,y,z,sg)){o.set(ax,ay,az);d.set(bx-ax,by-ay,bz-az);const len=d.length();d.normalize();rc.set(o,d);rc.near=0.05;rc.far=Math.max(0.1,len-0.25);
+  for(const h of rc.intersectObject(MAP.root,true))if(h.object.visible&&h.object.isMesh&&h.object.material&&!h.object.material.transparent)out.push(h.object)}
+ return out}
+function cutSpot(p){const P=PL[p.team%2]||PL[0],c=[],s0=P.z<0?1:-1;
+ for(const sg of[s0,-s0])c.push([-3,P.z+sg*2.2,sg],[0,P.z+sg*2.2,sg]);
+ for(const Q of PL)if(Q.r>=2)for(const sg of[1,-1])for(const dx of[0,-3,3])c.push([Q.x+dx,Q.z,sg]);
+ for(const sg of[1,-1])for(const [x,z] of[[0,0],[0,-6],[0,6],[-6,0],[6,0],[-6,-6],[6,6],[-6,6],[6,-6],[0,-11],[0,11]])c.push([x,z,sg]);
+ let best=null;
+ for(const [x,z,sg] of c){const y=floorY(x,z,3);if(!(y>-50))continue;
+  if([[0.8,0],[-0.8,0],[0,0.8],[0,-0.8]].some(([a,b])=>!(Math.abs(floorY(x+a,z+b,y+0.5)-y)<0.5)))continue;
+  const n=cutHits(x,y,z,sg).length;if(!best||n<best.n)best={x,y,z,sg,n};if(!n)break}
+ return best||{x:-3,y:Math.max(0,groundH(-3,P.z+s0*2.2,3)),z:P.z+s0*2.2,sg:s0}}
+// Whatever still stands in the shot (and the other monkeys, who are walking around) is hidden until the cutscene ends.
+function cutClear(C){$('#cutHint').hidden=false;C.hid2=[];const seen=new Set();for(const o of cutHits(C.x,C.y,C.z,C.sg))if(!seen.has(o)){seen.add(o);C.hid2.push([o,o.visible]);o.visible=false}
+ for(const q of players)if(q.rig){C.hid2.push([q.rig,q.rig.visible]);q.rig.visible=false}}
+function glCutStart(r){const p=r.p,{x,y,z,sg}=cutSpot(p);
  const MR=monkeyRig(TEAMC[p.team],p.cos||{},p.hat),g=new T.Group();g.add(MR.rig);g.position.set(x,y,z);g.rotation.y=sg>0?0:Math.PI;scene.add(g);
  const fr=glFruitMesh(r.id);fr.position.set(0,0.6,0.8);MR.rig.add(fr);
- CUT={r,t:0,g,MR,fr,x,y,z,sg,bites:0,burst:false,banner:false};$('#draft').hidden=true;document.body.classList.add('incut');
+ CUT={r,t:0,g,MR,fr,x,y,z,sg,bites:0,burst:false,banner:false};cutClear(CUT);$('#draft').hidden=true;document.body.classList.add('incut');
  const me=human();if(me){me.tag.style.display='none'}}
 // Gold weapon: it comes down in a beam of light, the monkey grabs it and shows it off.
-function glDrawStart(r){const p=r.p,P=PL[p.team%2]||PL[0],sg=P.z<0?1:-1,x=-3,z=P.z+sg*2.2,y=Math.max(0,groundH(x,z,3));
+function glDrawStart(r){const p=r.p,{x,y,z,sg}=cutSpot(p);
  const MR=monkeyRig(TEAMC[p.team],p.cos||{},p.hat),g=new T.Group();g.add(MR.rig);g.position.set(x,y,z);g.rotation.y=sg>0?0:Math.PI;scene.add(g);
  const bm=new T.MeshBasicMaterial({color:0xffd75a,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),beam=new T.Mesh(new T.CylinderGeometry(0.55,0.75,14,18,1,true),bm);beam.position.set(0,7,1.1);g.add(beam);
  const it=r.id==='haki'||GHAKI[r.id]?new T.Mesh(new T.SphereGeometry(0.22,14,10),r.id==='conq'?new T.MeshBasicMaterial({color:0xc0102a}):r.id==='obs'?new T.MeshBasicMaterial({color:0x9fe0ff}):hakiMat):glWeaponMesh(r.id);it.position.set(0,4.5,1.1);g.add(it);
- CUT={r,w:1,t:0,g,MR,beam,bm,it,x,y,z,sg,grab:false,fx:false,banner:false};$('#draft').hidden=true;document.body.classList.add('incut');sfx('reveal');
+ CUT={r,w:1,t:0,g,MR,beam,bm,it,x,y,z,sg,grab:false,fx:false,banner:false};cutClear(CUT);$('#draft').hidden=true;document.body.classList.add('incut');sfx('reveal');
  const me=human();if(me){me.tag.style.display='none'}}
 function glDrawTick(C,t,dt,k){const J=C.MR.J,id=C.r.id,W=GW[id]||GHAKI[id],fwd=C.sg,wp=new T.Vector3();let ar=-0.25,az=0.2,al=-0.25,head=0;
  // beam fades in, the item floats down spinning, the monkey looks up at it
@@ -2360,7 +2381,7 @@ function glCutTick(dt){const C=CUT,t=C.t+=dt,J=C.MR.J,f=GF[C.r.id],fwd=C.sg,k=Ma
  if(t>2.95){arm=-3.0;az=-0.3;C.g.position.y=C.y+Math.min(0.5,(t-2.95)*1.5);if(Math.random()<dt*30){const a=rand(0,6.283);puff(C.x+Math.cos(a)*rand(0.5,1.4),C.y+rand(0,2.6),C.z+Math.sin(a)*rand(0.5,1.4),Math.random()<0.5?f.col:f.col2,1,1.5,0.15,0.6,2.5)}}
  toward(J.armR,arm,-az,k);toward(J.armL,arm,az,k);toward(J.head,head,J.head.rotation.z,k);
  if(t>5.4)glCutEnd()}
-function glCutEnd(){if(!CUT)return;scene.remove(CUT.g);for(const g of CUT.hid||[])g.visible=true;CUT=null;document.body.classList.remove('incut');if(draft&&state==='draft'){$('#draft').hidden=false;renderDraft()}}
+function glCutEnd(){if(!CUT)return;scene.remove(CUT.g);for(const g of CUT.hid||[])g.visible=true;for(const [o,v] of CUT.hid2||[])o.visible=v;$('#cutHint').hidden=true;CUT=null;document.body.classList.remove('incut');if(draft&&state==='draft'){$('#draft').hidden=false;renderDraft()}}
 function glRevealReset(){GQ.length=0;if(SPIN){SPIN=null;$('#spin').hidden=true}glCutEnd()}
 function glWax(x,z,y0){const g=new T.Group(),m=mat(0xf5f1e6,{flatShading:true});for(let i=0;i<3;i++){const b=new T.Mesh(new T.CylinderGeometry(0.62-i*0.12,0.72-i*0.12,0.85,9),m);b.position.y=0.42+i*0.8;b.castShadow=true;g.add(b)}
  scene.add(g);OBS.push({kind:'wall',x,z,r:0.75,h:2.4,temp:6,g,dead:false,P:null,lx:x,lz:z,y0});ringFx(x,y0,z,1.2,0xf5f1e6)}
