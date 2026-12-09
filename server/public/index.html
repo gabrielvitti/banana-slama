@@ -1595,7 +1595,7 @@ const CLV=`attribute vec3 aDir;attribute float aSide,aU,aW;uniform float W;varyi
 void main(){vec3 wp=position,pr=normalize(cross(aDir,normalize(cameraPosition-wp))+1e-5);mat4 VP=projectionMatrix*viewMatrix;vec4 c0=VP*vec4(wp,1.),c1=VP*vec4(wp+pr*.1,1.),c2=VP*vec4(wp+aDir*.1,1.);vec2 s0=c0.xy/c0.w;
  vN=normalize(c1.xy/c1.w-s0+1e-6)*aSide;vT=normalize(c2.xy/c2.w-s0+1e-6);vS=aSide;vU=aU;vDist=length(cameraPosition-wp);gl_Position=VP*vec4(wp+pr*aSide*W*aW,1.);}`;
 const CLF_V=`uniform float rev,op;varying float vS,vU,vDist;varying vec2 vN,vT;void main(){if(vU>rev)discard;float s=abs(vS),cw=max(.22,fwidth(vS)*2.2),core=1.-smoothstep(cw*.45,cw,s),glow=exp(-s*4.)*.42,tip=smoothstep(.1,0.,rev-vU)*(1.-s)*.7;
- gl_FragColor=vec4(mix(vec3(.55,.8,1.),vec3(2.4),core),clamp(core+glow+tip,0.,1.)*op*clamp(vDist/2.5,.35,1.));}`;
+ gl_FragColor=vec4(mix(vec3(.3,.62,1.)*1.3,vec3(1.75,2.15,2.6),core),clamp(core+glow+tip,0.,1.)*op*clamp(vDist/2.5,.35,1.));}`;
 const CLF_W=`uniform float rev,op,amp,inv,tm;varying float vS,vU,vDist;varying vec2 vN,vT;void main(){if(vU>rev)discard;float s=abs(vS),f=op*smoothstep(.05,.3,s)*(1.-s)*(1.-s)*1.6*smoothstep(-.03,.06,rev-vU);vec2 n=normalize(vN+1e-6);
  vec2 o=(n*.8+vT*sign(vS)*.6+n*sin(tm*35.+vU*60.)*.3)*amp*f;float iv=step(.1,s)*step(s,.3)*inv*clamp((vDist-3.)/3.,0.,1.)*smoothstep(.25,0.,rev-vU);gl_FragColor=vec4(o,iv,1.);}`;
 function crackGeo(lines){const pos=[],dir=[],side=[],uu=[],ww=[],idx=[];let v=0;
@@ -1607,19 +1607,26 @@ function crackGeo(lines){const pos=[],dir=[],side=[],uu=[],ww=[],idx=[];let v=0;
 // A jagged, mostly straight crack: small sideways kinks, never curling like lightning.
 function crackPts(a,ux,uy,uz,len,kink){const n=Math.max(2,Math.round(len/0.7)),px=-uz,pz=ux,pl=Math.hypot(px,pz)||1,P=[a.slice()];let o1=0,o2=0;
  for(let i=1;i<=n;i++){const t=len*i/n;if(i<n){o1=clamp(o1+rand(-kink,kink),-kink*3,kink*3);o2=clamp(o2+rand(-kink,kink)*0.7,-kink*2,kink*2)}P.push([a[0]+ux*t+px/pl*o1,a[1]+uy*t+o2,a[2]+uz*t+pz/pl*o1])}return P}
+const _cf=new T.Vector3(),_cr=new T.Vector3(),_cu=new T.Vector3();
+// A crack lying in a flat pane (direction d, sideways p): straight-ish with small kinks.
+function planePts(a,d,p,len,kink){const n=Math.max(3,Math.round(len/0.3)),P=[a.slice()];let o=0;for(let i=1;i<=n;i++){const t=len*i/n;if(i<n)o=clamp(o+rand(-kink,kink),-kink*2.5,kink*2.5);P.push([a[0]+d[0]*t+p[0]*o,a[1]+d[1]*t+p[1]*o,a[2]+d[2]*t+p[2]*o])}return P}
 function glQuakeFx(ax,ay,az,ex,ey,ez,k){const L=Math.hypot(ex-ax,ey-ay,ez-az)||1,ux=(ex-ax)/L,uy=(ey-ay)/L,uz=(ez-az)/L,a=[ax,ay,az],lines=[];
  const main=crackPts(a,ux,uy,uz,L,0.14);lines.push({pts:main,u0:0,u1:1,w0:1.4,w1:0.35});
- // short cracks fanning out of the fist
- for(let i=0;i<4+Math.round(3*k);i++){const yw=rand(-1,1)*(0.5+0.4*k),pt=rand(-0.8,0.9),c=Math.cos(yw),s=Math.sin(yw);let dx=ux*c-uz*s,dz=uz*c+ux*s,dy=uy+Math.sin(pt);const l=Math.hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;
-  const len=rand(0.9,2.4)*(0.8+0.5*k);lines.push({pts:crackPts(a,dx,dy,dz,len,0.08),u0:0,u1:len/L,w0:0.9,w1:0.15})}
+ // the pane of air the fist hits shatters: long jagged cracks radiating from the fist, facing the viewer
+ cam.getWorldDirection(_cf);_cr.crossVectors(_cf,cam.up).normalize();_cu.crossVectors(_cr,_cf).normalize();
+ const BL=[];const nR=10+Math.round(4*k);for(let i=0;i<nR;i++){const g=i/nR*6.283+rand(-0.22,0.22),c=Math.cos(g),sn=Math.sin(g),d=[_cr.x*c+_cu.x*sn,_cr.y*c+_cu.y*sn,_cr.z*c+_cu.z*sn],pp=[-_cr.x*sn+_cu.x*c,-_cr.y*sn+_cu.y*c,-_cr.z*sn+_cu.z*c],len=rand(1.1,2.7)*(0.75+0.5*k),P=planePts(a,d,pp,len,0.07);
+  BL.push({pts:P,u0:0,u1:0.05,w0:1.0,w1:0.12});
+  if(Math.random()<0.75){const j=1+Math.floor(Math.random()*(P.length-2)),b=P[j],h=(Math.random()<0.5?-1:1)*rand(0.35,0.75),c2=Math.cos(h),s2=Math.sin(h),d2=[d[0]*c2+pp[0]*s2,d[1]*c2+pp[1]*s2,d[2]*c2+pp[2]*s2],p2=[-d[0]*s2+pp[0]*c2,-d[1]*s2+pp[1]*c2,-d[2]*s2+pp[2]*c2],u=0.05*j/(P.length-1);
+   BL.push({pts:planePts(b,d2,p2,len*rand(0.3,0.55),0.05),u0:u,u1:u+0.03,w0:0.55,w1:0.1})}}
+ if(puffRaw)puffRaw(ax,ay,az,0x0b0b14,18+Math.round(10*k),6,0.05,0.7,0);
  // little branches splitting off along the line
  for(let i=0;i<5+Math.round(5*k);i++){const j=1+Math.floor(Math.random()*(main.length-2)),o=main[j],u=j/(main.length-1),sd=Math.random()<0.5?-1:1,yw=sd*rand(0.4,0.9),pt=rand(-0.6,0.6),c=Math.cos(yw),s=Math.sin(yw);
   let dx=ux*c-uz*s,dz=uz*c+ux*s,dy=uy+Math.sin(pt);const l=Math.hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;const len=rand(0.5,1.7)*(1-u*0.5);lines.push({pts:crackPts(o,dx,dy,dz,len,0.06),u0:u,u1:u+len/L,w0:0.6*(1-u*0.5),w1:0.12})}
- const geo=crackGeo(lines),dur=1.9,revT=0.3,vis=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{W:{value:0.2},rev:{value:0},op:{value:1}},vertexShader:CLV,fragmentShader:CLF_V,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,extensions:{derivatives:true}})),
-  wm=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{W:{value:0.75},rev:{value:0},op:{value:1},amp:{value:0.022+0.012*k},inv:{value:1},tm:{value:0}},vertexShader:CLV,fragmentShader:CLF_W,transparent:true,depthTest:false,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));
- vis.frustumCulled=wm.frustumCulled=false;
- const upd=(o,kk)=>{const t=kk*dur,U=o.material.uniforms;U.rev.value=Math.min(1.05,t/revT);U.op.value=t<1.1?1:Math.max(0,1-(t-1.1)/0.8);if(U.tm)U.tm.value=time;if(U.inv)U.inv.value=t<0.4?1:0};
- addFx(vis,dur,upd);addWarp(wm,dur,upd);
+ const dur=1.9,revT=0.3,upd=(o,kk)=>{const t=kk*dur,U=o.material.uniforms;U.rev.value=Math.min(1.05,t/revT);U.op.value=t<1.1?1:Math.max(0,1-(t-1.1)/0.8);if(U.tm)U.tm.value=time;if(U.inv)U.inv.value=t<0.4?U.inv0.value:0};
+ for(const [L,Ww,amp,inv,glow] of[[lines,0.75,0.022+0.012*k,1,1],[BL,0.32,0.006+0.004*k,0,1.1]]){const geo=crackGeo(L),
+  vis=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{W:{value:0.2*glow},rev:{value:0},op:{value:1}},vertexShader:CLV,fragmentShader:CLF_V,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,extensions:{derivatives:true}})),
+  wm=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{W:{value:Ww},rev:{value:0},op:{value:1},amp:{value:amp},inv:{value:inv},inv0:{value:inv},tm:{value:0}},vertexShader:CLV,fragmentShader:CLF_W,transparent:true,depthTest:false,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));
+  vis.frustumCulled=wm.frustumCulled=false;addFx(vis,dur,upd);addWarp(wm,dur,upd)}
  wobTube(ax,ay,az,ex,ey,ez,0.8+0.4*k,0.006+0.005*k,2,revT);
  lightFlash(ax,ay,az,0.55)}
 function glHaki(p){if(p.hk==='conq')glConq(p);else if(p.hk==='obs')glObs(p)}
