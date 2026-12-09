@@ -441,7 +441,7 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
   <ol id="cpMap" class="cpmap"></ol>
   <div id="cpFoe" class="cpfoe"></div>
   <div class="cpbuild"><b>Your build</b> <span id="cpBuild"></span></div>
-  <div class="row"><button class="go" id="cpGo">Set sail</button><button id="cpNew">Start over</button><button id="cpBack">Main menu</button></div>
+  <div class="row"><button class="go" id="cpGo">Set sail</button><button class="go" id="cpCont" hidden>Continue</button><button id="cpNew">Start over</button><button id="cpBack">Main menu</button></div>
 </div></div>
 
 <div id="over" class="overlay" hidden><div class="panel">
@@ -2874,13 +2874,13 @@ function campPanel(kind,draw){state='over';freeMouse();const st=Math.min(camp.st
  $('#cpMap').innerHTML=CAMP.map((c,i)=>`<li class="${i<camp.stage?'done':i===camp.stage&&!camp.won&&camp.lives>0?'cur':i===camp.stage&&camp.lives<=0?'fell':'lock'}${c.boss?' boss':''}"><b>${i+1}</b><span>${c.isle}</span></li>`).join('');
  const L={start:'Sail from island to island and beat every crew. You pick a starting upgrade when you set sail, then one more after every win, and you keep them all for the whole voyage. You have three lives.',
   next:'Upgrade taken. Next up: island '+(st+1)+' of '+CAMP.length+'.',retry:draw?'A draw. Nobody lost a life, so go again.':'You were knocked out and lost a life. Your build is safe: try again.',
-  lost:'Out of lives. The voyage ends at '+C.isle+'. Your best: island '+Math.min(CAMP.length,(camp.best||0)+1)+'.',won:'You beat Banaido on Onigashima and conquered the Grand Line!'}[kind];
+  lost:'Out of lives at '+C.isle+'. Continue to try this island again with your build and three new lives, or start a new voyage. Your best: island '+Math.min(CAMP.length,(camp.best||0)+1)+'.',won:'You beat Banaido on Onigashima and conquered the Grand Line!'}[kind];
  $('#cpLede').textContent=L;
  $('#cpFoe').hidden=kind==='won'||kind==='lost';
  if(!$('#cpFoe').hidden)$('#cpFoe').innerHTML=`<small>Island ${st+1} · ${C.isle} · ${T.n} crew</small><h3>${C.boss?'<span class="crown">♛</span> ':''}${C.name}</h3><p>${C.sub}</p><ul>${C.foes.map(f=>`<li><b>${f.name}</b> ${campBuild(f)}</li>`).join('')}</ul><div class="cpiq">${['Swings wildly','Keeps away from the edges and punishes your misses','Flanks your guard and dodges powers with dash','Saves its ultimate to finish you off'].slice(0,T.iq+1).map((t,i)=>i===0&&T.iq>0?'':`<span>${t}</span>`).join('')}</div>`;
- $('#cpGo').hidden=kind==='won'||kind==='lost';$('#cpGo').textContent=kind==='retry'?'Try again':'Set sail';
+ $('#cpGo').hidden=kind==='won'||kind==='lost';$('#cpCont').hidden=kind!=='lost';$('#cpGo').textContent=kind==='retry'?'Try again':'Set sail';
  $('#cpNew').textContent=kind==='won'||kind==='lost'?'New voyage':'Start over';$('#cpNew').dataset.sure='';
- $('#camp').classList.toggle('won',kind==='won');$('#camp').hidden=false;(kind==='won'||kind==='lost'?$('#cpNew'):$('#cpGo')).focus({preventScroll:true})}
+ $('#camp').classList.toggle('won',kind==='won');$('#camp').hidden=false;(kind==='won'?$('#cpNew'):kind==='lost'?$('#cpCont'):$('#cpGo')).focus({preventScroll:true})}
 function campOpen(){audioInit();camp=campLoad()||campNew();campPanel(camp.won?'won':camp.lives<=0?'lost':camp.stage===0?'start':'next')}
 function campGo(){if(!camp||camp.won||camp.lives<=0)return;$('#camp').hidden=true;campFight=true;game='grand';startMatch('1v1');
  // a fresh voyage starts with one pick before the first fight
@@ -3675,7 +3675,9 @@ function showPanel(id){for(const q of PANELS)$(q).hidden=q!==id;const f=$(id+' b
 $('#catB').addEventListener('click',()=>showPanel('#catalog'));
 $('#catClose').addEventListener('click',()=>showPanel('#menu'));
 $('#mPlay').addEventListener('click',()=>{audioInit();updSetup();showPanel('#setup')});
-$('#mCamp').addEventListener('click',campOpen);$('#cpGo').addEventListener('click',campGo);$('#cpBack').addEventListener('click',toMenu);
+$('#mCamp').addEventListener('click',campOpen);$('#cpGo').addEventListener('click',campGo);
+// Out of lives: keep the island and the build, refill the hearts, and go again.
+$('#cpCont').addEventListener('click',()=>{if(!camp||camp.won)return;camp.lives=3;camp.conts=(camp.conts||0)+1;campSave();campGo()});$('#cpBack').addEventListener('click',toMenu);
 $('#cpNew').addEventListener('click',()=>{const b=$('#cpNew');if(camp&&camp.stage>0&&!camp.won&&camp.lives>0&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Sure? Click again';return}camp=campNew(camp&&camp.best);campSave();campPanel('start')});
 $('#mPractice').addEventListener('click',()=>{audioInit();startMatch('practice');lockMouse()});
 $('#mShop').addEventListener('click',()=>{audioInit();renderShop();showPanel('#shop')});
