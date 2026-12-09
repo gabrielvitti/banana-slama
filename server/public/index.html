@@ -110,6 +110,7 @@ body.incut #build,body.incut #help,body.incut #mini,body.incut #cross,body.incut
 .tile{flex:0 0 130px;height:140px;border-radius:12px;background:radial-gradient(circle at 50% 35%,#5a4210,#2a1d08 70%);box-shadow:inset 0 0 0 2px #b8860b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:700 13px system-ui,sans-serif;color:#ffe9a8;text-align:center;padding:6px}
 .tile .fr{width:62px;height:62px;border-radius:50%;position:relative;background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.75) 0 10%,transparent 12%),repeating-radial-gradient(circle at 52% 56%,var(--fc) 0 5px,var(--fd) 5px 8px);box-shadow:0 4px 0 rgba(0,0,0,.35)}
 .tile .fr:after{content:'';position:absolute;left:28px;top:-9px;width:6px;height:13px;border-radius:3px;background:#3f7a2a;transform:rotate(18deg)}
+.tile .wpi{width:112px;height:84px;object-fit:contain;margin:-10px 0 -6px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(255,210,90,.25))}
 .tile .wp{font-size:44px;line-height:62px;height:62px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.4))}
 .tile.win{box-shadow:inset 0 0 0 3px #fff,0 0 30px #ffd75a;background:radial-gradient(circle at 50% 35%,#9a7418,#3a2a08 70%)}
 .mark{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#ffd75a;box-shadow:0 0 14px #ffd75a;z-index:3}
@@ -175,6 +176,10 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
 .card span.dn{font-weight:700;font-size:13px;line-height:1.3;color:#a3402a}
 .card.chosen{background:#fff6d6;transform:translateY(-4px);opacity:1}
 .card.dim{opacity:.4}
+.dcards.spect .card{cursor:default}.dcards.spect:not(.took) .card{opacity:.92}
+.dcards.took .card.chosen{box-shadow:0 0 0 3px #ffb02e,0 0 26px rgba(255,190,40,.55);transform:translateY(-6px) scale(1.03)}
+.lbl.dwho{display:flex;align-items:center;gap:8px;font-size:15px}.lbl.dwho .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.dnext{margin-top:8px;text-align:center;font-weight:800;opacity:.6}
 .r3{box-shadow:0 5px 0 var(--ink),inset 0 6px 0 var(--rc),0 0 22px rgba(178,92,240,.55)}
 .plist{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .plist li{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;background:#f3ece0;border-radius:12px;padding:8px 12px}
@@ -2410,7 +2415,31 @@ function glDome(x,y,z,r,dur){const m=new T.Mesh(new T.SphereGeometry(1,32,16,0,6
 let SPIN=null,CUT=null;
 const goldInfo=(kind,id)=>kind==='gfruit'?{name:GF[id].name,sub:GF[id].jp,col:GF[id].col,col2:GF[id].col2}:{name:(GW[id]||GHAKI[id]).name,sub:GHAKI[id]?'Legendary haki':'Gold weapon',icon:(GW[id]||GHAKI[id]).icon};
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
-function tileHTML(kind,id,win){const g=goldInfo(kind,id);return`<div class="tile${win?' win':''}">${kind==='gfruit'?`<span class="fr" style="--fc:${hex(g.col)};--fd:${hex(g.col2)}"></span>`:`<span class="wp">${g.icon}</span>`}<span>${g.name}</span></div>`}
+// Little pictures of the real 3D weapons for the gold weapon spinner, drawn once each and kept.
+let WTR=null;const WTHUMB={};
+function weaponThumb(id){if(id in WTHUMB)return WTHUMB[id];let url=null;
+ try{if(!WTR){const c=document.createElement('canvas');c.width=192;c.height=144;const r=new T.WebGLRenderer({canvas:c,alpha:true,antialias:true,preserveDrawingBuffer:true});r.setClearColor(0x000000,0);
+   const sc=new T.Scene();sc.add(new T.HemisphereLight(0xffffff,0x6a5030,1.15));const d=new T.DirectionalLight(0xffffff,1.0);d.position.set(1.5,3,4);sc.add(d);const d2=new T.DirectionalLight(0xffe0a0,0.5);d2.position.set(-3,-1,2);sc.add(d2);
+   WTR={r,c,sc,cam:new T.PerspectiveCamera(28,192/144,0.01,60)}}
+  const m=id==='rokushiki'?sixPowersThumb():GHAKI[id]||id==='haki'?hakiThumb(id):glWeaponMesh(id);
+  const a=new T.Group(),b=new T.Group();a.add(m);m.rotation.y=Math.PI/2;b.add(a);a.rotation.z=0.62;WTR.sc.add(b);b.updateMatrixWorld(true);
+  const bx=new T.Box3().setFromObject(b),ctr=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3()),fit=Math.max(sz.x/WTR.cam.aspect,sz.y)/2/Math.tan(T.MathUtils.degToRad(14))*1.02;
+  WTR.cam.position.set(ctr.x,ctr.y,ctr.z+Math.max(fit,0.5));WTR.cam.lookAt(ctr);WTR.r.render(WTR.sc,WTR.cam);url=WTR.c.toDataURL('image/png');
+  WTR.sc.remove(b);b.traverse(o=>{if(o.isMesh&&o.geometry)o.geometry.dispose()})}catch(e){url=null}
+ return WTHUMB[id]=url}
+// Six Powers has no weapon to show: a monkey fist with a Rankyaku air blade curling past it.
+function hakiThumb(id){const g=new T.Group(),c=id==='conq'?0xc0102a:id==='obs'?0x2a8ad8:0x2a2a3a,o=new T.Mesh(new T.SphereGeometry(0.22,24,16),mat(c,{emissive:c,emissiveIntensity:0.35}));g.add(o);
+ if(id==='conq'){const gold=mat(0xffc21a,{emissive:0x6a4a00,emissiveIntensity:0.5});const band=new T.Mesh(new T.CylinderGeometry(0.15,0.16,0.06,16),gold);band.position.y=0.22;g.add(band);for(let i=0;i<5;i++){const a=i/5*6.283,s=new T.Mesh(new T.ConeGeometry(0.035,0.11,5),gold);s.position.set(Math.cos(a)*0.13,0.3,Math.sin(a)*0.13);g.add(s)}}
+ if(id==='obs'){const w=new T.Mesh(new T.SphereGeometry(0.11,16,10),mat(0xffffff));w.scale.set(1.2,0.65,0.4);w.position.set(0,0,0.19);g.add(w);const pu=new T.Mesh(new T.SphereGeometry(0.055,12,8),mat(0x12202a));pu.position.set(0,0,0.23);g.add(pu)}
+ g.rotation.y=-Math.PI/2;g.rotation.x=0.25;return g}
+function sixPowersThumb(){const g=new T.Group(),fur=mat(0x8a5a32,{flatShading:true}),skin=mat(0xd8a878,{flatShading:true}),wind=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.85,side:T.DoubleSide});
+ const palm=new T.Mesh(new T.BoxGeometry(0.34,0.3,0.26),skin);palm.position.z=0.3;g.add(palm);
+ for(let i=0;i<4;i++){const k=new T.Mesh(new T.SphereGeometry(0.075,10,8),skin);k.position.set(-0.12+i*0.08,0.1-Math.abs(i-1.5)*0.02,0.45);g.add(k)}
+ const th=new T.Mesh(new T.CapsuleGeometry(0.05,0.12,4,8),skin);th.position.set(-0.19,-0.05,0.36);th.rotation.z=0.9;g.add(th);
+ const arm=new T.Mesh(new T.CylinderGeometry(0.12,0.14,0.5,10),fur);arm.rotation.x=Math.PI/2;arm.position.z=-0.05;g.add(arm);
+ for(const [r,y] of[[0.55,0],[0.42,0.05]]){const a=new T.Mesh(new T.TorusGeometry(r,0.022,6,30,Math.PI*0.9),wind);a.rotation.set(Math.PI/2,0,0.3);a.position.set(0.05,y,0.35);g.add(a)}
+ return g}
+function tileHTML(kind,id,win){const g=goldInfo(kind,id),pic=kind==='gfruit'?null:weaponThumb(id);return`<div class="tile${win?' win':''}">${kind==='gfruit'?`<span class="fr" style="--fc:${hex(g.col)};--fd:${hex(g.col2)}"></span>`:pic?`<img class="wpi" src="${pic}" alt="">`:`<span class="wp">${g.icon}</span>`}<span>${g.name}</span></div>`}
 function glRevealTick(dt){if(CUT){if(CUT.t>12)glCutEnd();else glCutTick(dt);return}if(SPIN){if(SPIN.t>14&&!(SPIN.hold>0))glSkip();else glSpinTick(dt);return}if(GQ.length)glSpinStart(GQ.shift());else if(state==='reveal'){state='play';const me=human();if(me)me.tag.style.display='';lockMouse()}}
 function glSpinStart(r){const ids=r.kind==='gfruit'?GOLDF:GOLDW,N=36,WI=32,tiles=[];for(let i=0;i<N;i++)tiles.push(i===WI?r.id:pickR(ids));
  $('#spT').textContent=(r.p.human?'You open':r.p.name+' opens')+' a '+(r.kind==='gfruit'?'gold devil fruit':'gold weapon')+'!';$('#spR').textContent='';
@@ -3851,19 +3880,27 @@ function startDraft(pickers){state='draft';freeMouse();const next=round+1,t=tier
  $('#dT').textContent='Upgrades before round '+next;
  $('#dS').textContent=GL()?'Everyone picks one: an ability, a new weapon or a devil fruit (there’s always one on offer). Get knocked out and you lose your fruit. Players pick one at a time, 10 seconds each, starting with whoever is furthest behind (they also get 4 choices).':'Everyone knocked out last round picks one. '+(t===1?'Every rarity is in the mix.':'Rare and mythic upgrades show up more often now.')+' Players pick one at a time, 10 seconds each, starting with whoever is furthest behind (they also get 6 choices).';
  if(NET.role==='host')netDraftMsg();renderDraft();$('#draft').hidden=false;const f=$('#dMine .card');if(f)f.focus({preventScroll:true})}
-function cardHTML(c,i,label,choice){return`<button class="card${c.r===3?' r3':''}${c.type==='Gold'||(c.type==='Fruit'&&GF[c.id]&&GF[c.id].gold)?' gold':''}${choice<0?'':i===choice?' chosen':' dim'}" data-i="${i}" style="--rc:${c.rc||RAR[c.r].c}"${choice>=0?' disabled':''}><span class="rar">${c.rn||RAR[c.r].n}</span><span class="kind">${label}${choice<0?' · key '+(i+1):''}</span><strong>${c.name}</strong><span class="d">${c.up}</span>${c.down?`<span class="dn">${c.down}</span>`:''}</button>`}
+function cardHTML(c,i,label,choice,sp){return`<button class="card${c.r===3?' r3':''}${c.type==='Gold'||(c.type==='Fruit'&&GF[c.id]&&GF[c.id].gold)?' gold':''}${choice<0?'':i===choice?' chosen':' dim'}" data-i="${i}" style="--rc:${c.rc||RAR[c.r].c}"${choice>=0||sp?' disabled':''}><span class="rar">${c.rn||RAR[c.r].n}</span><span class="kind">${label}${choice<0&&!sp?' · key '+(i+1):''}</span><strong>${c.name}</strong><span class="d">${c.up}</span>${c.down?`<span class="dn">${c.down}</span>`:''}</button>`}
+let DLAST=null,DTIM=0;const DHOLD=1400;
+function dMark(r){r.pickAt=performance.now();DLAST=r;clearTimeout(DTIM);DTIM=setTimeout(()=>{if(draft)renderDraft()},DHOLD+40)}
+const dJust=()=>!!(DLAST&&draft&&draft.rows.includes(DLAST)&&DLAST.choice>=0&&performance.now()-DLAST.pickAt<DHOLD);
 function renderDraft(){const me=human(),mine=draft.rows.find(r=>r.p===me),cur=draftCur(),my=mine&&cur===mine,sec=Math.ceil(draft.pt??PICK_T);
+ const show=dJust()?DLAST:cur&&cur!==mine?cur:null;
+ if(show&&(show!==mine||show.choice>=0)){const who=show.p.human?'You':show.p.name,dot=`<span class="dot" style="background:${TEAMH[show.p.team]}"></span>`,took=show.choice>=0;
+  $('#dMine').innerHTML=`<div class="lbl dwho">${dot}${took?`${who} took <b>${pickName(show,show.choice)}</b>`:`${who} is picking…${show.cb?' · comeback: extra choice':''}${noTime()?'':' · <b class="dsec">'+sec+'</b>s'}`}</div>${!took&&!noTime()?'<div class="dtimer"><u style="width:'+(sec/PICK_T*100)+'%"></u></div>':''}<div class="dcards spect${took?' took':''}" style="--n:${show.offers.length}">${show.offers.map((c,i)=>cardHTML(c,i,show.labels[i],show.choice,1)).join('')}</div>${mine&&mine!==show&&mine.choice<0?'<div class="dnext">Your turn is coming up</div>':''}`;
+  $('#dAll').innerHTML=draftList(cur,sec);updDraftBtn();return}
  $('#dMine').innerHTML=mine?`<div class="lbl">${mine.choice<0?(my?'Your pick'+(mine.cb?' · comeback: extra choice':'')+(noTime()?'':' · <b class="dsec">'+sec+'</b>s left'):'Waiting for your turn'+(cur?' · '+cur.p.name+' is picking':'')):'You picked '+pickName(mine,mine.choice)}</div>${my&&!noTime()?'<div class="dtimer"><u style="width:'+(sec/PICK_T*100)+'%"></u></div>':''}<div class="dcards${mine.choice<0&&!my?' wait':''}" style="--n:${mine.offers.length}">${mine.offers.map((c,i)=>cardHTML(c,i,mine.labels[i],mine.choice)).join('')}</div>${my?'<div class="stats"><span>Or skip the cards and boost a stat</span>'+stKeys().map((k,j)=>'<button class="skipb" data-i="'+(mine.offers.length+j)+'"><i>'+stIcon[k]+'</i>'+stName(k)+'</button>').join('')+'</div>':''}`:'';
- $('#dAll').innerHTML=draft.rows.map(r=>`<li${r===cur?' class="now"':''}><span class="who"><span class="dot" style="background:${TEAMH[r.p.team]}"></span>${r.p.name}</span><span class="minis">${r.offers.map((c,i)=>`<span class="mini${r.choice<0?'':i===r.choice?' on':' off'}" style="--rc:${RAR[c.r].c}" title="${RAR[c.r].n} ${c.type.toLowerCase()}">${c.name}</span>`).join('')}</span><span class="st">${r.choice<0?(r!==cur?'Up next':r.p.human?(noTime()?'Your turn':'Your turn · <b class="dsec">'+sec+'</b>s'):r.p.remote?'Choosing… <b class="dsec">'+sec+'</b>s':'Thinking…'):'Took '+pickName(r,r.choice)}</span></li>`).join('');
+ $('#dAll').innerHTML=draftList(cur,sec);
  updDraftBtn()}
+function draftList(cur,sec){return draft.rows.map(r=>`<li${r===cur?' class="now"':''}><span class="who"><span class="dot" style="background:${TEAMH[r.p.team]}"></span>${r.p.name}</span><span class="minis">${r.offers.map((c,i)=>`<span class="mini${r.choice<0?'':i===r.choice?' on':' off'}" style="--rc:${RAR[c.r].c}" title="${RAR[c.r].n} ${c.type.toLowerCase()}">${c.name}</span>`).join('')}</span><span class="st">${r.choice<0?(r!==cur?'Up next':r.p.human?(noTime()?'Your turn':'Your turn · <b class="dsec">'+sec+'</b>s'):r.p.remote?'Choosing… <b class="dsec">'+sec+'</b>s':'Thinking…'):'Took '+pickName(r,r.choice)}</span></li>`).join('')}
 function updDraftBtn(){if(NET.role==='guest'){const b=$('#dGo');b.disabled=true;b.textContent='The host starts the next round';return}const done=draft.rows.every(r=>r.choice>=0),b=$('#dGo');b.disabled=!done;b.textContent=done?'Start round '+draft.next+(draft.auto>0?' ('+Math.ceil(draft.auto)+')':''):'Waiting for picks…'}
 function botPick(r){const b=r.p;let best=0,bs=-1;r.offers.forEach((c,i)=>{const sc=c.r*1.2+(c.type==='Gold'||(c.type==='Fruit'&&GF[c.id]&&GF[c.id].gold)?9:0)+(c.type==='Fruit'?(b.fruit?-2.5:0.8):0)+(c.type==='Trick'&&!b.trick?2:0)+(c.type==='Card'?0.8:0)+(c.type==='Ability'?1.1:0)+(c.type==='Weapon'&&b.weapon!=='banana'?-1:0)+Math.random()*2.2;if(sc>bs){bs=sc;best=i}});
  STK.forEach((k,j)=>{const sc=0.9+(k==='hp'&&b.s&&b.s.hpMax<120?0.4:0)+Math.random()*2.2;if(sc>bs){bs=sc;best=r.offers.length+j}});
- r.choice=best;pickApply(b,r,best);sfx('tick');netPick(r)}
-function humanPick(i){if(!draft)return;const r=draft.rows.find(r=>r.p.human);if(!r||r.choice>=0||(!r.offers[i]&&!stIdx(r,i))||draftCur()!==r)return;if(NET.role==='guest'){netSend({t:'pick',i});return}r.choice=i;pickApply(r.p,r,i);sfx('pick');netPick(r);renderDraft()}
+ r.choice=best;pickApply(b,r,best);sfx('tick');netPick(r);dMark(r)}
+function humanPick(i){if(!draft)return;const r=draft.rows.find(r=>r.p.human);if(!r||r.choice>=0||(!r.offers[i]&&!stIdx(r,i))||draftCur()!==r)return;if(NET.role==='guest'){netSend({t:'pick',i});return}r.choice=i;pickApply(r.p,r,i);sfx('pick');netPick(r);dMark(r);renderDraft()}
 const PICK_T=10,noTime=()=>campFight&&!NET.role,draftCur=()=>draft&&draft.rows.find(r=>r.choice<0);
-function updDraft(dt){if(!draft||GQ.length||SPIN||CUT)return;const cur=draftCur();
- if(cur!==draft.cur){draft.cur=cur;draft.pt=PICK_T;draft.t=rand(0.7,1.3);renderDraft();if(cur&&cur.p.human){sfx('tick');const f=$('#dMine .card');if(f)f.focus({preventScroll:true})}}
+function updDraft(dt){if(!draft||GQ.length||SPIN||CUT||dJust())return;const cur=draftCur();
+ if(cur!==draft.cur){draft.cur=cur;draft.pt=PICK_T;draft.t=rand(1.3,2.1);renderDraft();if(cur&&cur.p.human){sfx('tick');const f=$('#dMine .card');if(f)f.focus({preventScroll:true})}}
  if(cur){draft.pt=noTime()?PICK_T:Math.max(0,draft.pt-dt);const sec=Math.ceil(draft.pt)+'';for(const e of document.querySelectorAll('#draft .dsec'))if(e.textContent!==sec){e.textContent=sec;if(cur.p.human&&draft.pt<=3.01&&draft.pt>0)sfx('tick')}
   const u=$('#dMine .dtimer u');if(u){u.style.width=(draft.pt/PICK_T*100).toFixed(1)+'%';u.classList.toggle('low',draft.pt<=3)}
   if(NET.role==='guest')return;
@@ -4181,7 +4218,7 @@ const LOOKS={
  haunt:{cap:'Fog and ghost-lights at night',sky:'linear-gradient(#0c0614,#2e1a44 55%,#5a3a62)',fog:0x2e2240,far:85,sun:[0xb4a0ff,0.45],hemi:[0x7a6aa8,0x120e1a,0.55],sea:[[.01,.015,.05],[.05,.05,.14],[.2,.14,.32]],isle:0x5a5060,palm:0,wx:[['mist',140],['wisps',90]],lm:'skull'},
  volcano:{cap:'Ash falling from the volcano',sky:'linear-gradient(#24140f,#5e3a2e 50%,#9a7462)',fog:0x7a625a,far:125,sun:[0xffc8a8,0.8],sunPos:[20,22,-12],hemi:[0xffd8c8,0x2a1810,0.62],sea:[[.03,.04,.06],[.12,.12,.16],[.5,.26,.16]],isle:0x3e3230,palm:0,wx:[['ash',1000],['embers',90]],lm:'volcano'},
  bubbles:{cap:'Bubbles drift up from the mangroves',sky:'linear-gradient(#7ec8f0,#d4f0ff 60%,#f0fbff)',fog:0xd0ecf8,far:135,sun:[0xfff4e0,0.9],hemi:[0xeaf8ff,0x4a7a3a,0.7],sea:[[.02,.2,.34],[.08,.48,.7],[.1,.82,.7]],isle:0x8ac06a,palm:0,wx:[['bubbles',260]],lm:'mangrove'},
- sky:{cap:'High above the clouds',sky:'linear-gradient(#2f8fe6,#bfe4ff 50%,#ffffff)',fog:0xf2f8ff,far:150,sun:[0xffffff,1.0],hemi:[0xffffff,0xc8d8e8,0.85],sea:[[.42,.55,.72],[.75,.86,.96],[.88,.96,1]],isle:0xffffff,palm:1,lm:'clouds'},
+ sky:{cap:'High above the clouds',sky:'linear-gradient(#1c6fd0,#6fb4ee 55%,#cfe6fa)',fog:0x9cc6ec,far:190,sun:[0xfff2dc,1.0],sunPos:[14,30,8],hemi:[0xd8e8ff,0x5a7898,0.55],sea:[[.12,.3,.58],[.42,.62,.86],[.86,.92,1]],isle:0xdfe8f4,palm:1,lm:'clouds'},
  fiesta:{cap:'Confetti and sunshine',sky:'linear-gradient(#4aa8f0,#ffe2b8 70%,#fff2d8)',fog:0xf4e6cc,far:140,sun:[0xffe8c0,1.0],hemi:[0xfff2e0,0x7a5a3a,0.65],sea:[[.01,.18,.4],[.05,.46,.8],[.1,.8,.78]],isle:0xf0c890,palm:1,wx:[['confetti',600]],lm:'town'},
  jungle:{cap:'Hot, humid jungle air',sky:'linear-gradient(#7ab89a,#d0e8c8 60%,#e8f2dc)',fog:0xbcd8b8,far:120,sun:[0xfff2c8,0.85],hemi:[0xeaffe0,0x3a5a2a,0.7],sea:[[.02,.14,.16],[.08,.38,.36],[.2,.7,.5]],isle:0x6a9a4a,palm:1,wx:[['wisps',70]],lm:'volcano'},
  emperor:{cap:'A blood-red sky',sky:'linear-gradient(#12040a,#5a0e1a 50%,#a02a2a)',fog:0x4a1418,far:100,sun:[0xff6a50,0.7],sunPos:[-24,16,12],hemi:[0xff8a7a,0x14060a,0.5],sea:[[.02,.005,.02],[.1,.03,.06],[.5,.1,.12]],isle:0x2a2026,palm:0,wx:[['embers',160],['rain',500]],bolts:1,lm:'fort'}};
@@ -4325,7 +4362,7 @@ function netOnHost(m){
  const p=players.find(q=>q.remote&&q.netId===m.from);
  if(m.t==='in'&&p){const I=p.netIn||(p.netIn=blankIn());I.f=clamp(+m.f||0,-1,1);I.r=clamp(+m.r||0,-1,1);I.yaw=Number.isFinite(+m.yaw)?+m.yaw:I.yaw;
   if(Array.isArray(m.aim)&&m.aim.length===3&&m.aim.every(v=>Number.isFinite(v)&&Math.abs(v)<1e4))I.aim=m.aim;I.md=!!m.md;I.mvh=!!m.mvh;I.jh=!!m.jh;I.ih=!!m.ih;I.eh=!!m.eh;I.qh=!!m.qh;for(const k of PRESS)if(m[k])I[k]=true;if((m.sq|0)>(p.netSq||0))p.netSq=m.sq|0;return}
- if(m.t==='pick'&&p&&draft){const r=draft.rows.find(r=>r.p===p),i=m.i|0;if(!r||r.choice>=0||(!r.offers[i]&&!stIdx(r,i))||draftCur()!==r)return;r.choice=i;pickApply(p,r,i);sfx('tick');netPick(r);renderDraft()}}
+ if(m.t==='pick'&&p&&draft){const r=draft.rows.find(r=>r.p===p),i=m.i|0;if(!r||r.choice>=0||(!r.offers[i]&&!stIdx(r,i))||draftCur()!==r)return;r.choice=i;pickApply(p,r,i);sfx('tick');netPick(r);dMark(r);renderDraft()}}
 function netLobby(){if(NET.role!=='host')return;const names=[NET.name+' (host)',...NET.seats.map(s=>s.name)],slots=NET.mode==='1v1'?2:4;
  netSend({t:'lobby',P:names,mode:NET.mode,map:NET.map});if(NET.inMatch)return;
  $('#onPlayers').innerHTML='';names.forEach(n=>{const li=document.createElement('li');li.textContent=n;$('#onPlayers').append(li)});
@@ -4343,7 +4380,7 @@ function netOnGuest(m){switch(m.t){
  case's':netSnap(m);break;
  case're':{if(!NET.inMatch)return;state='roundEnd';const me=human(),mine=me&&m.w===me.team;banner(m.w<0?'Draw!':mine?'Round won!':teamName(m.w)+(teamName(m.w).includes(' & ')?' take it':' takes it'));sfx(mine?'win':'lose');break}
  case'draft':netGuestDraft(m);break;
- case'dpick':{if(!draft)return;const r=draft.rows.find(r=>r.p.id===m.id);if(r&&r.choice<0&&(r.offers[m.i]||stIdx(r,m.i))){r.choice=m.i;if(r.offers[m.i]){glForce=typeof m.g==='string'&&(GF[m.g]||GW[m.g]||GHAKI[m.g])?m.g:null;take(r.p,r.offers[m.i]);glForce=null}else takeStat(r.p,stIdx(r,m.i));sfx(r.p.human?'pick':'tick');renderDraft()}break}
+ case'dpick':{if(!draft)return;const r=draft.rows.find(r=>r.p.id===m.id);if(r&&r.choice<0&&(r.offers[m.i]||stIdx(r,m.i))){r.choice=m.i;if(r.offers[m.i]){glForce=typeof m.g==='string'&&(GF[m.g]||GW[m.g]||GHAKI[m.g])?m.g:null;take(r.p,r.offers[m.i]);glForce=null}else takeStat(r.p,stIdx(r,m.i));sfx(r.p.human?'pick':'tick');dMark(r);renderDraft()}break}
  case'over':if(!NET.inMatch)return;scores=m.sc;renderScore();$('#draft').hidden=true;draft=null;showOver(m.w);break;
  case'hostgone':netEnd('The host left the game.');break}}
 function netGuestStart(m){NET.inMatch=true;game=m.map==='grand'?'grand':'brawl';mode=m.mode;practice=false;kos=0;clearWorld();netClearProj();removePlayers();brawlMap=m.map==='jungle'?'jungle':'ships';setMap(brawlMap);
