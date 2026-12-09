@@ -124,6 +124,8 @@ body.incut #build,body.incut #help,body.incut #mini,body.incut #cross,body.incut
 .overlay[hidden]{display:none}
 .panel{background:var(--paper);border-radius:22px;padding:clamp(20px,4vw,34px);width:min(640px,100%);box-shadow:0 8px 0 rgba(42,29,18,.35)}
 .panel.wide{width:min(960px,100%)}
+.gpuwarn{background:#fff1d6;border:2px solid #e0a030;border-radius:14px;padding:10px 14px;margin:0 0 14px;font-size:14px;line-height:1.4;text-align:left}
+.gpuwarn small{display:block;opacity:.6;margin-top:4px;font-size:12px}
 #mbList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:12px 0 16px;max-height:62vh;overflow:auto}
 .mb{background:#fff;border-radius:14px;padding:11px 14px;border-left:6px solid var(--rc)}
 .mb small{display:block;font-size:12px;opacity:.65;text-transform:uppercase;letter-spacing:.04em}
@@ -273,6 +275,7 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
 <div id="menu" class="overlay title"><div class="panel narrow">
   <h1>Banana Slama</h1>
   <p class="lede">A banana-throwing monkey party. Brawl on pirate ships, race up a giant tree, or patch your sinking ship first.</p>
+  <div class="gpuwarn" id="gpuWarn" hidden><b>Your browser isn’t using your graphics card</b>, so the game will be very slow. In Chrome: Settings → System → turn on <i>Use graphics acceleration when available</i>, then relaunch. Still slow? Update your graphics driver, and check that <i>chrome://gpu</i> says WebGL is “Hardware accelerated”.<small id="gpuName"></small></div>
   <span class="coins"><i>c</i>∞ coins</span>
   <div class="mainbtns">
     <button class="go" id="mPlay">Play</button>
@@ -527,14 +530,17 @@ const newItem=id=>({id,uses:ITEMS[id].uses||1,fuel:ITEMS[id].fuel||0});
 
 /* ---------- renderer ---------- */
 const canvas=$('#c');
-const ren=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
-ren.setPixelRatio(Math.min(devicePixelRatio,2));
+const ren=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+// Which GPU is drawing? If the browser fell back to software rendering (no graphics card), it is ~20x slower: start low and tell the player how to fix it.
+const GPU=(()=>{try{const gl=ren.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');return String(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))}catch(e){return''}})(),
+ SOFTGL=/swiftshader|llvmpipe|softpipe|lavapipe|basic render|software/i.test(GPU)||/[?&]softgl/.test(location.search);
+ren.setPixelRatio(SOFTGL?Math.min(devicePixelRatio,0.75):Math.min(devicePixelRatio,2));
 ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene();scene.fog=new T.Fog(0xcde9f5,45,140);
 const cam=new T.PerspectiveCamera(75,1,0.05,400);cam.rotation.order='YXZ';scene.add(cam);
 function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-let fxHigh=true;try{fxHigh=localStorage.getItem('mmFx')!=='low'}catch(e){}
+let fxHigh=true;try{fxHigh=localStorage.getItem('mmFx')!=='low'}catch(e){}if(SOFTGL)fxHigh=false;
 const fsCam=new T.OrthographicCamera(-1,1,1,-1,0,1),fsScene=new T.Scene(),fsQuad=new T.Mesh(new T.PlaneGeometry(2,2));fsQuad.frustumCulled=false;fsScene.add(fsQuad);
 const FXV='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fxMat=(u,f)=>new T.ShaderMaterial({uniforms:u,vertexShader:FXV,fragmentShader:f,depthTest:false,depthWrite:false});
 const brightM=fxMat({t:{value:null}},'uniform sampler2D t;varying vec2 vUv;void main(){vec3 c=texture2D(t,vUv).rgb;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.45,2.2,l),1.);}');
@@ -561,7 +567,7 @@ function renderFx(){const wOn=warpScene.children.length>0,rOn=rewT>0;
  compM.uniforms.b1.value=rtA.texture;compM.uniforms.b2.value=rtD.texture;fxPass(compM,rtS,null)}
 const hemi=new T.HemisphereLight(0xe4f4ff,0x4a6d3a,0.65);scene.add(hemi);const flashL=new T.PointLight(0xfff0b0,0,26,1.6);scene.add(flashL);let flashK=0;
 function lightFlash(x,y,z,k){flashK=Math.max(flashK,k);flashL.position.set(x,y,z)}
-const sun=new T.DirectionalLight(0xfff0d4,0.85);sun.position.set(8,34,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const sun=new T.DirectionalLight(0xfff0d4,0.85);sun.position.set(8,34,10);sun.castShadow=!SOFTGL;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-27,right:27,top:27,bottom:-27,near:1,far:80});sun.shadow.bias=-0.0006;scene.add(sun);
 const grad=new T.DataTexture(new Uint8Array([80,150,225]),3,1,T.RedFormat);grad.minFilter=grad.magFilter=T.NearestFilter;grad.needsUpdate=true;
 const mat=(c,o={})=>new T.MeshToonMaterial(Object.assign({color:c,gradientMap:grad},o));
@@ -4218,7 +4224,14 @@ $('#onGo').addEventListener('click',()=>{if(NET.role!=='host')return;game=NET.ma
 
 /* ---------- loop ---------- */
 let last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.033,Math.max(0,(now-last)/1000));last=now;audioTick();let sdt=dt;if(slow>0){slow-=dt;sdt*=0.2}time+=dt;rewT=Math.max(0,rewT-dt);
+// Auto quality: if a match runs under ~28 fps for two checks in a row, step graphics down (glow, then resolution and shadows).
+const PERF={t:0,n:0,low:0,lvl:SOFTGL?2:0};
+function perfApply(){const L=PERF.lvl,d=devicePixelRatio;if(L>=1)fxHigh=false;ren.setPixelRatio(L>=3?Math.min(d,0.75):L>=2?Math.min(d,1):L>=1?Math.min(d,1.25):Math.min(d,2));sun.castShadow=L<2;resize()}
+function perfTick(raw){if(state!=='play'||document.hidden||raw>0.5){PERF.t=0;PERF.n=0;return}PERF.t+=raw;PERF.n++;if(PERF.t<4)return;const fps=PERF.n/PERF.t;PERF.t=0;PERF.n=0;
+ if(fps>=28){PERF.low=0;return}if(++PERF.low<2||PERF.lvl>=3)return;PERF.low=0;PERF.lvl++;perfApply();toast('Running at '+Math.round(fps)+' fps, so graphics were lowered'+(PERF.lvl>=2?' (shadows off)':''))}
+if(SOFTGL)perfApply();
+if(SOFTGL){$('#gpuWarn').hidden=false;$('#gpuName').textContent='Drawing with: '+(GPU||'software');}
+function frame(now){requestAnimationFrame(frame);perfTick((now-last)/1000);const dt=Math.min(0.033,Math.max(0,(now-last)/1000));last=now;audioTick();let sdt=dt;if(slow>0){slow-=dt;sdt*=0.2}time+=dt;rewT=Math.max(0,rewT-dt);
  if(state!=='paused'&&state!=='loadout')MAP.update(sdt);
  simT+=sdt;if(NET.role==='guest')netGuestFrame(sdt);else if(inGame()||state==='intro'){NET.rec=NET.role==='host';update(sdt);NET.rec=false}if(state==='draft')updDraft(dt);if(NET.role)netTick(dt);
  updParts(sdt);updFx(sdt);for(const p of players)if(p.sqFx&&(!(p.sq>0)||!p.alive))sqFxOff(p);
