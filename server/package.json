@@ -7,6 +7,6 @@
   "engines": { "node": ">=18" },
   "scripts": {
     "start": "node server.js",
-    "sync": "cp ../index.html public/index.html"
+    "sync": "cp ../index.html public/index.html && rm -rf public/assets && cp -R ../assets public/assets"
   }
 }

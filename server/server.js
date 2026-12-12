@@ -9,12 +9,14 @@ const path = require('path');
 
 const PORT = +process.env.PORT || 8080;
 const PAGE = path.join(__dirname, 'public', 'index.html');
+const ASSETS = path.join(__dirname, 'public', 'assets');
+const ASSET_TYPES = { '.jpg': 'image/jpeg', '.png': 'image/png' };
 const MAX_ROOMS = 300, MAX_GUESTS = 3, MAX_MSG = 256 * 1024;
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I, L or O: easy to read out loud
 
 const rooms = new Map(); // code -> { host, guests: Map<id, conn>, nextId, created }
 
-/* ---------- HTTP: the game page and a health check ---------- */
+/* ---------- HTTP: the game page, its pictures and a health check ---------- */
 const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
   if (url === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('ok ' + rooms.size + ' rooms'); return; }
@@ -22,6 +24,17 @@ const server = http.createServer((req, res) => {
     fs.readFile(PAGE, (err, buf) => {
       if (err) { res.writeHead(500, { 'content-type': 'text/plain' }); res.end('Game page missing: run npm run sync'); return; }
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); res.end(buf);
+    });
+    return;
+  }
+  // Textures and the sky picture the game loads (public/assets, copied from ../assets).
+  if (url.startsWith('/assets/')) {
+    let rel; try { rel = decodeURIComponent(url.slice(8)); } catch (e) { rel = ''; }
+    const file = path.normalize(path.join(ASSETS, rel)), type = ASSET_TYPES[path.extname(file).toLowerCase()];
+    if (!rel || !type || !file.startsWith(ASSETS + path.sep)) { res.writeHead(404, { 'content-type': 'text/plain' }); res.end('Not found'); return; }
+    fs.readFile(file, (err, buf) => {
+      if (err) { res.writeHead(404, { 'content-type': 'text/plain' }); res.end('Not found'); return; }
+      res.writeHead(200, { 'content-type': type, 'cache-control': 'public, max-age=3600' }); res.end(buf);
     });
     return;
   }
