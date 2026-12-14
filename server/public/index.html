@@ -968,6 +968,8 @@ body.setmenu #pause .panel{width:min(640px,100%)}
 #setup .panel{width:min(720px,100%)}
 #setup .seg{flex-wrap:wrap}
 #setup .seg button{padding:0 10px}
+#onMaps{display:grid;grid-template-columns:1fr 1fr}
+#onMaps button{white-space:nowrap}
 #setup .gdesc:empty{min-height:0;margin:0}
 #shop .coins{position:absolute;top:clamp(22px,2.6vw,38px);right:clamp(20px,2.4vw,36px)}
 #howto .rules{font-size:14.5px;margin:0 0 var(--bs-s4)}
@@ -4992,8 +4994,8 @@ const NOEV={name:'',grav:1,wind:[0,0],bouncy:0,rain:0,kb:1};
 let pickMode='1v1',mode='1v1',mapId='ships',practice=false,dummies=false,kos=0,view='fp',players=[],projs=[],zones=[],peels=[],state='menu',prevState='play',pausedFrom='play',round=0,scores=[],nTeams=2,roundT=0,freezeT=0,endT=0,roundWin=-1,draft=null,EV=NOEV,rainT=0;
 let slow=0,shake=0,time=0,mouseDown=false,atkPress=false,eReq=false,mvReq=false,bonkReq=false,jumpReq=false,yaw=0,pitch=-0.08,hurtA=0,hitA=0,wasFull=false,sens=1,pauseAt=0,freeing=false;
 const keys={};
-const NET={role:null,ws:null,name:'',myId:0,code:'',seats:[],mode:'1v1',map:'ships',inMatch:false,paused:false,silent:false,rec:false,ev:[],snapT:0,inT:0,sq:0,hist:[],pred:false,lastIn:null,corr:[0,0,0],clock:0,pr:{},pseq:0,dseq:0,gp:new Map()};
-const NET_VER=21;
+const NET={role:null,ws:null,name:'',myId:0,code:'',seats:[],mode:'solos',map:'gvoyage',inMatch:false,paused:false,silent:false,rec:false,ev:[],snapT:0,inT:0,sq:0,hist:[],pred:false,lastIn:null,corr:[0,0,0],clock:0,pr:{},pseq:0,dseq:0,gp:new Map()};
+const NET_VER=22;
 let botLvl=1,game='brawl',brawlMap='ships',endMsg='',pickups=[],itemReq=false,dropReq=false,rDown=false,wheelAcc=0,mh={};
 /* ---------- Voyage: the open sea. Every monkey gets a boat. Walk to the wheel and press E to steer (bird's-eye view):
    W/S raise and lower the sails, A/D turn, Space drops or raises the anchor, E lets go. Biome islands hide glowing chests
@@ -7379,12 +7381,12 @@ function netOnHost(m){
  if(m.t==='in'&&p){const I=p.netIn||(p.netIn=blankIn());I.f=clamp(+m.f||0,-1,1);I.r=clamp(+m.r||0,-1,1);I.yaw=Number.isFinite(+m.yaw)?+m.yaw:I.yaw;
   if(Array.isArray(m.aim)&&m.aim.length===3&&m.aim.every(v=>Number.isFinite(v)&&Math.abs(v)<1e4))I.aim=m.aim;I.md=!!m.md;I.mvh=!!m.mvh;I.jh=!!m.jh;I.ih=!!m.ih;I.eh=!!m.eh;I.qh=!!m.qh;I.dir=clamp(m.dir|0,0,3);I.gd=clamp(m.gd|0,0,2);for(const k of PRESS)if(m[k])I[k]=true;if(m.sl!==undefined)I.sl=clamp(m.sl|0,0,5);if((m.sq|0)>(p.netSq||0))p.netSq=m.sq|0;return}
  if(m.t==='pick'&&p&&draft){const r=draft.rows.find(r=>r.p===p),i=m.i|0;if(!r||r.choice>=0||!r.offers[i])return;r.choice=i;pickApply(p,r,i);sfx('tick');netPick(r);dMark(r);renderDraft()}}
-function netLobby(){if(NET.role!=='host')return;const old=NET.seats.filter(s=>s.ver!==NET_VER),names=[NET.name+' (host)',...NET.seats.map(s=>s.name+(s.ver!==NET_VER?' (old version, needs to update)':''))],slots=NET.mode==='1v1'?2:BIG(NET.mode)?8:4;{const v=NET.map==='gvoyage';document.querySelectorAll('#onModes [data-m="solos"],#onModes [data-m="duos"]').forEach(b=>b.hidden=!v);if(!v&&BIG(NET.mode))NET.mode='ffa'}
+function netLobby(){if(NET.role!=='host')return;const old=NET.seats.filter(s=>s.ver!==NET_VER),names=[NET.name+' (host)',...NET.seats.map(s=>s.name+(s.ver!==NET_VER?' (old version, needs to update)':''))],slots=(()=>{const v=NET.map==='gvoyage';document.querySelectorAll('#onModes button').forEach(b=>b.hidden=v!==BIG(b.dataset.m));if(!v&&BIG(NET.mode))NET.mode='ffa';if(v&&!BIG(NET.mode))NET.mode='solos';return NET.mode==='1v1'?2:BIG(NET.mode)?8:4})();
  netSend({t:'lobby',P:names,mode:NET.mode,map:NET.map,ver:NET_VER});if(NET.inMatch)return;
  $('#onPlayers').innerHTML='';names.forEach(n=>{const li=document.createElement('li');li.textContent=n;$('#onPlayers').append(li)});
  for(let i=names.length;i<slots;i++){const li=document.createElement('li');li.textContent='Open seat: a bot plays if nobody joins';li.style.opacity=0.6;$('#onPlayers').append(li)}
  document.querySelectorAll('#onModes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===NET.mode));document.querySelectorAll('#onMaps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.map===NET.map));
- const over=names.length>slots;$('#onGo').disabled=over||old.length>0;if(old.length&&!over){netMsg(old.map(s=>s.name).join(' and ')+(old.length>1?' have':' has')+' an older version of the game. Close the game and open it again so it updates (or refresh the website), then join again.');return}netMsg(over?(NET.mode==='1v1'?'Too many players for 1v1. Pick 2v2 or Free-for-all.':'Too many players for this mode. Pick Voyage with Solos or Duos for up to 8.'):'')}
+ const over=names.length>slots;$('#onGo').disabled=over||old.length>0;if(old.length&&!over){netMsg(old.map(s=>s.name).join(' and ')+(old.length>1?' have':' has')+' an older version of the game. Close the game and open it again so it updates (or refresh the website), then join again.');return}netMsg(over?(NET.mode==='1v1'?'Too many players for 1v1. Pick 2v2 or Free-for-all.':'Too many players for this mode. Pick Pirate Fortnite for up to 8.'):'')}
 
 /* guest side */
 function netClearProj(){for(const g of NET.gp.values())removeProj(g);NET.gp.clear()}
