@@ -1,6 +1,6 @@
 // Banana Slama online server.
 // Serves the game page and runs WebSocket rooms. The host's game runs the match; this server only
-// passes messages between the host and up to 3 guests in the same room. No packages needed (Node 18+).
+// passes messages between the host and up to 7 guests in the same room. No packages needed (Node 18+).
 'use strict';
 const http = require('http');
 const crypto = require('crypto');
@@ -11,7 +11,7 @@ const PORT = +process.env.PORT || 8080;
 const PAGE = path.join(__dirname, 'public', 'index.html');
 const ASSETS = path.join(__dirname, 'public', 'assets');
 const ASSET_TYPES = { '.jpg': 'image/jpeg', '.png': 'image/png' };
-const MAX_ROOMS = 300, MAX_GUESTS = 3, MAX_MSG = 256 * 1024;
+const MAX_ROOMS = 300, MAX_GUESTS = 7, MAX_MSG = 256 * 1024;
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I, L or O: easy to read out loud
 
 const rooms = new Map(); // code -> { host, guests: Map<id, conn>, nextId, created }
@@ -110,7 +110,7 @@ function handle(c, m) {
     const room = rooms.get(String(m.code || '').toUpperCase().trim());
     if (!room) return c.send({ t: 'err', msg: 'No game with that code. Check the code with your host.' });
     if (!room.open) return c.send({ t: 'err', msg: 'That game already started. Ask the host to go back to the lobby.' });
-    if (room.guests.size >= MAX_GUESTS) return c.send({ t: 'err', msg: 'That game is full (4 players).' });
+    if (room.guests.size >= MAX_GUESTS) return c.send({ t: 'err', msg: 'That game is full (8 players).' });
     c.room = room; c.role = 'guest'; c.id = room.nextId++; c.name = cleanName(m.name); room.guests.set(c.id, c);
     c.send({ t: 'joined', id: c.id, code: room.code, host: room.host.name });
     room.host.send({ t: 'gjoin', id: c.id, name: c.name });
