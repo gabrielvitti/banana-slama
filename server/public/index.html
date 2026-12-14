@@ -22,6 +22,17 @@ body.inmenu #score,body.inmenu #build,body.inmenu #help,body.inmenu #cross,body.
 #loading{inset:0;display:grid;place-items:center;font:28px 'Lilita One',sans-serif;color:#fff}
 #hurt{inset:0;box-shadow:inset 0 0 140px rgba(255,40,40,.85);opacity:0}
 #tint{inset:0;opacity:0;transition:opacity .2s}
+#xh{left:50%;top:50%;width:0;height:0;--g:6px;pointer-events:none}
+#xh i{position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45);transition:transform .04s}
+#xh i:nth-child(1){width:2px;height:9px;left:-1px;bottom:var(--g)}#xh i:nth-child(2){width:2px;height:9px;left:-1px;top:var(--g)}#xh i:nth-child(3){height:2px;width:9px;top:-1px;right:var(--g)}#xh i:nth-child(4){height:2px;width:9px;top:-1px;left:var(--g)}
+#xh b{position:absolute;width:3px;height:3px;left:-1.5px;top:-1.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+#xh.hit i{background:#ff4d4d}#xh.hd i{background:#ffd23f}
+#xh.hit::after{content:'';position:absolute;left:-9px;top:-9px;width:18px;height:18px;background:linear-gradient(45deg,transparent 46%,#fff 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#fff 46% 54%,transparent 54%)}
+#scope{inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0 31vmin,rgba(0,0,0,.9) 31.3vmin);}
+#scope::before,#scope::after{content:'';position:absolute;background:rgba(0,0,0,.85)}#scope::before{left:50%;top:18%;bottom:18%;width:2px;margin-left:-1px}#scope::after{top:50%;left:30%;right:30%;height:2px;margin-top:-1px}
+#dmgs{inset:0;pointer-events:none;overflow:hidden}
+#dmgs .dn{position:absolute;left:0;top:0;font:800 22px/1 var(--bs-font,system-ui);color:#fff;-webkit-text-stroke:1px rgba(0,0,0,.7);text-shadow:0 2px 3px rgba(0,0,0,.5);will-change:transform}
+#dmgs .dn.hd{color:#ffd23f;font-size:28px}
 #cross{left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid rgba(255,255,255,.95);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 1px rgba(0,0,0,.3)}
 #cross::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
 #cross.hit{border-color:#ff4d5e;border-width:3px}
@@ -714,7 +725,9 @@ kbd{font:800 13px Nunito,sans-serif;background:#f3ece0;border:1px solid #d6c9b4;
 /* shop */
 #shop .panel{display:flex;flex-direction:column}
 #shop .lede{font-size:var(--bs-fs-sm)!important}
-#shop .shopgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;padding:2px 4px 6px 2px;max-height:none;flex:1 1 auto;min-height:120px}
+#shop .shopgrid .custom{position:relative;cursor:pointer}.shopgrid .custom input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}.shopgrid .custom::before{content:'';display:block;width:26px;height:26px;border-radius:50%;margin-bottom:4px;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+#shopTabs{flex-wrap:wrap}
+.shopgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;padding:2px 4px 6px 2px;max-height:none;flex:1 1 auto;min-height:120px}
 .overlay .item{
   min-height:78px;padding:10px 12px 10px 16px;gap:3px;border-radius:var(--bs-r-md);
   border:1px solid var(--bs-line-soft);border-left:1px solid var(--bs-line-soft);
@@ -999,7 +1012,7 @@ body.setmenu #pause .panel{width:min(640px,100%)}
 <div id="hurt" class="ui"></div>
 <div id="tags"></div>
 <div id="charge" class="ui"></div>
-<div id="cross" class="ui"></div>
+<div id="xh" class="ui" hidden><i></i><i></i><i></i><i></i><b></b></div><div id="scope" class="ui" hidden></div><div id="dmgs" class="ui"></div><div id="cross" class="ui"></div>
 <div id="seaHud" class="ui" hidden><div id="useP" hidden></div><div id="helmP" hidden></div><div id="stormP"></div><div id="aliveP"></div><div id="healBar" hidden><u></u></div><div id="hotName"></div><div id="bottleP"></div><div id="hotbar"></div></div><div id="guard" class="ui"><i class="g0"></i><i class="g2"></i><i class="g1"></i></div>
 <div id="chargeL" class="ui"></div>
 <div id="lock" class="ui">Click to capture the mouse · Esc pauses</div>
@@ -1097,12 +1110,11 @@ body.setmenu #pause .panel{width:min(640px,100%)}
 </div></div>
 
 <div id="shop" class="overlay side" hidden><div class="panel narrow">
-  <h2>Shop</h2>
-  <span class="coins"><i>c</i>∞ coins</span>
-  <p class="lede" style="font-size:15px;margin-top:8px">Coins are unlimited for now, so go wild. What you wear shows up in every match.</p>
+  <h2>Customize</h2>
+  <p class="lede" style="font-size:15px;margin-top:8px">Everything is free. Drag your monkey to spin it. Your look shows up in every match, online too.</p>
   <div class="tabs" id="shopTabs" role="group" aria-label="Category"></div>
   <div class="shopgrid" id="shopGrid"></div>
-  <div class="row"><button class="go" id="shopBack">Done</button></div>
+  <div class="row"><button id="shopRand">Randomize</button><button class="go" id="shopBack">Done</button></div>
 </div></div>
 
 <div id="catalog" class="overlay" hidden><div class="panel xwide">
@@ -1165,7 +1177,7 @@ body.setmenu #pause .panel{width:min(640px,100%)}
     <div class="row"><button class="go" id="onHost">Host a game</button></div>
     <div class="lbl"><label for="onCode">Or join a friend's game with their code</label></div>
     <div class="row"><input id="onCode" class="txt code" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD"><button id="onJoin">Join</button></div>
-    <details class="srv" id="onSrvBox"><summary>Server address</summary><input id="onSrv" class="txt" autocomplete="off" spellcheck="false" placeholder="wss://your-server.onrender.com"></details>
+    <details class="srv" id="onSrvBox" hidden><summary>Server address</summary><input id="onSrv" class="txt" autocomplete="off" spellcheck="false" placeholder="wss://your-server.onrender.com"></details>
   </div>
   <div id="onLobby" hidden>
     <p class="lede" id="onInfo"></p>
@@ -3282,7 +3294,7 @@ const SFX2={
  whoosh:()=>{nz(0.32,250,2600,0.3,'bandpass',1.1,0,0.07);sub(140,55,0.25,0.12)},
  windup:()=>{nz(0.12,2400,5200,0.05,'highpass',0.7,0,0.06);tone(1100,1900,0.1,'sine',0.02)},
  hit:()=>{sub(190,48,0.2,0.55);nz(0.1,2600,500,0.38,'lowpass',1);tone(330,110,0.07,'square',0.05);nz(0.04,6000,3000,0.12,'highpass',0.7)},
- hitmark:()=>{tone(1800,1800,0.04,'sine',0.05);tone(2700,2700,0.06,'sine',0.03,0.02)},
+ hitmark:()=>{tone(700,520,0.035,'triangle',0.04);nz(0.03,2500,1500,0.08,'bandpass',1)},
  slash:()=>{nz(0.24,8500,2200,0.34,'bandpass',2.6,0,0.01);fm(1700,2.7,3,0.32,0.05);sub(220,70,0.14,0.14)},
  unsheath:()=>{fm(2300,3.1,1.4,0.55,0.05);nz(0.38,2800,9000,0.13,'bandpass',4,0,0.16)},
  clang:()=>{fm(880,2.76,4,0.5,0.12);fm(1320,1.41,3,0.38,0.07);nz(0.06,6000,6000,0.22,'highpass',0.7)},
@@ -3347,7 +3359,8 @@ function sfx(k){if(!ac||muted)return;if(SFX2[k]){try{SFX2[k]()}catch(e){}return}
  case'slip':tone(900,200,0.3,'sine',0.1);break;
  case'splat':noise(0.18,600,0.4);tone(160,60,0.16,'sine',0.14);tone(420,140,0.12,'square',0.03,0.04);break;
  case'pick':[523,659,784,1046].forEach((f,i)=>tone(f,f*1.01,0.12,'triangle',0.1,i*0.06));break;
- case'tick':tone(700,700,0.06,'sine',0.05);break;
+ case'tick':tone(420,380,0.035,'triangle',0.03);break;
+ case'pop':tone(320,520,0.06,'triangle',0.05);noise(0.03,1800,0.05);break;
  case'scream':tone(900,260,0.8,'sawtooth',0.05);tone(930,270,0.8,'square',0.025);break;
  case'splash':noise(0.6,1400,0.45);tone(420,90,0.3,'sine',0.12);break;
  case'dash':noise(0.14,4200,0.1);break;
@@ -3526,14 +3539,50 @@ const COS={
  hat:{label:'Hats',items:[['map','Map hat',0],['party','Party cone',100],['flower','Flower crown',150],['chef','Chef hat',200],['cowboy','Cowboy hat',300],['top','Top hat',400],['viking','Viking helmet',500],['propeller','Propeller cap',600],['banana','Banana hat',800],['crown','Royal crown',1200],['halo','Halo',2000]]},
  face:{label:'Faces',items:[['none','Nothing',0],['blush','Rosy cheeks',100],['stache','Moustache',200],['clown','Clown nose',250],['patch','Eyepatch',300],['shades','Shades',400],['monocle','Monocle',600]]},
  fur:{label:'Fur',items:[['classic','Classic',0,0xf3d9b1],['snow','Snowy',150,0xffffff],['cocoa','Cocoa',150,0x9a6a48],['mint','Mint',300,0xbff0d6],['peach','Peach',300,0xffb59a],['golden','Golden',900,0xffcf4a],['galaxy','Galaxy',1500,0x6c5ce7]]},
+ body:{label:'Body',items:[['team','Team colour',0],['c:8b5a2b','Chestnut',0,0x8b5a2b],['c:5b3a24','Dark cocoa',0,0x5b3a24],['c:c98a4b','Caramel',0,0xc98a4b],['c:e8e2d6','Snow',0,0xe8e2d6],['c:3b3b44','Charcoal',0,0x3b3b44],['c:d9473b','Red',0,0xd9473b],['c:f08a2a','Orange',0,0xf08a2a],['c:f2c94c','Yellow',0,0xf2c94c],['c:4caf50','Green',0,0x4caf50],['c:2bb3a3','Teal',0,0x2bb3a3],['c:3a7bd5','Blue',0,0x3a7bd5],['c:7b5cd6','Purple',0,0x7b5cd6],['c:e86fb0','Pink',0,0xe86fb0]]},
+ eyes:{label:'Eyes',items:[['round','Round',0],['sleepy','Sleepy',0],['angry','Fierce',0],['happy','Happy',0],['star','Starry',0]]},
+ eyec:{label:'Eye colour',items:[['brown','Brown',0,0x6b3d1a],['blue','Blue',0,0x2f7fd8],['green','Green',0,0x3aa35a],['gold','Gold',0,0xd9a520],['red','Red',0,0xc8323c],['violet','Violet',0,0x8a4fd8],['ice','Ice',0,0x9fe6ff],['black','Black',0,0x1a1414]]},
+ outfit:{label:'Outfits',items:[['none','Nothing',0],['vest','Pirate vest',0],['sailor','Sailor stripes',0],['coat','Captain coat',0],['scarf','Bandana scarf',0],['armor','Iron chestplate',0]]},
+ back:{label:'Back',items:[['none','Nothing',0],['cape','Cape',0],['barrel','Barrel pack',0],['sword','Sheathed sword',0],['flag','Jolly flag',0]]},
  trail:{label:'Trails',items:[['team','Team colour',0],['sparkle','Sparkles',200],['bubbles','Bubbles',300],['fire','Fire',500],['toxic','Toxic',500],['rainbow','Rainbow',1500]]}};
 const cosItem=(cat,id)=>COS[cat].items.find(i=>i[0]===id)||COS[cat].items[0];
 const cosRar=price=>price>=1500?3:price>=800?2:price>=300?1:0;
 const SAVE='monkeymagic.cosmetics.v1',coins=Infinity;
-let wardrobe={owned:['hat:map','face:none','fur:classic','trail:team'],eq:{hat:'map',face:'none',fur:'classic',trail:'team'}};
+const COS_DEF={hat:'map',face:'none',fur:'classic',trail:'team',body:'team',eyes:'round',eyec:'brown',outfit:'none',back:'none'};
+let wardrobe={owned:['hat:map','face:none','fur:classic','trail:team'],eq:Object.assign({},COS_DEF)};
 try{const sv=JSON.parse(localStorage.getItem(SAVE)||'null');if(sv&&sv.eq&&Array.isArray(sv.owned))wardrobe=sv}catch(e){}
+wardrobe.eq=Object.assign({},COS_DEF,wardrobe.eq);
+// A colour pick is either a named swatch or 'c:rrggbb' from the colour picker.
+const cosHex=id=>typeof id==='string'&&/^c:[0-9a-f]{6}$/i.test(id)?parseInt(id.slice(2),16):null;
+function cosColor(cat,id){const h=cosHex(id);if(h!==null)return h;const it=COS[cat].items.find(i=>i[0]===id);return it&&it[3]!=null?it[3]:COS[cat].items.find(i=>i[3]!=null)[3]}
+const EYEM={};const eyeCM=id=>{const c=cosColor('eyec',id||'brown');return EYEM[c]||(EYEM[c]=mat(c,{roughness:0.3}))};
+// Outfits, back items and eye styles, added on top of the monkey's body.
+function cosExtras(cos,R){const {add,head,torso,bodyM,team}=R,DS=T.DoubleSide,M=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:0.75,side:DS},o));
+ const shell=(m,r,ps,pl,ts,tl,sy=0.98)=>{const o=add(new T.SphereGeometry(r,22,14,ps,pl,ts,tl),m,0,0.28,0,torso);o.scale.set(1,sy,0.92);return o};
+ const F=Math.PI/2,ey=0.17,ez=0.5;
+ // eyes
+ const e=cos.eyes||'round';
+ if(e==='sleepy'||e==='angry'){for(const s of[-1,1]){const l=add(new T.SphereGeometry(0.118,14,8,0,Math.PI*2,0,F),bodyM,s*0.14,ey,0.475,head);l.rotation.x=e==='sleepy'?0.55:0.35;if(e==='angry')l.rotation.z=-s*0.45}}
+ if(e==='angry')for(const s of[-1,1]){const b=add(new T.CapsuleGeometry(0.03,0.13,3,8).rotateZ(F),M(0x2a1d12),s*0.15,0.3,0.52,head);b.rotation.z=s*0.45}
+ if(e==='happy')for(const s of[-1,1]){const l=add(new T.SphereGeometry(0.118,14,8,0,Math.PI*2,F,F),bodyM,s*0.14,ey+0.035,0.475,head);l.rotation.x=-0.25}
+ if(e==='star')for(const s of[-1,1]){const st=add(new T.OctahedronGeometry(0.07,0),M(0xffd23f,{emissive:0x6a4a00,emissiveIntensity:0.6}),s*0.14,ey,0.575,head);st.scale.set(1,1,0.35);st.rotation.z=0.785}
+ if(!PBR&&cos.eyec&&cos.eyec!=='brown')for(const s of[-1,1])add(new T.SphereGeometry(0.068,10,8),eyeCM(cos.eyec),s*0.14,ey,0.53,head);
+ // outfits
+ const o=cos.outfit||'none',front=0.9;
+ if(o==='vest'){const m=M(0x2e1f14);shell(m,0.545,F+0.45,Math.PI*2-0.9,0.55,1.45);for(const y of[0.42,0.24])add(new T.SphereGeometry(0.03,6,5),M(0xe0b84a,{roughness:0.3}),0.2,y,0.46,torso)}
+ if(o==='coat'){const m=M(0x1f2a4d);shell(m,0.55,F+0.4,Math.PI*2-0.8,0.5,1.95,1.06);const g=M(0xe0b84a,{roughness:0.3});for(const s of[-1,1]){const ep=add(new T.CylinderGeometry(0.13,0.13,0.05,12),g,s*0.42,0.66,0,torso);ep.rotation.z=s*0.35}for(const y of[0.5,0.34,0.18])add(new T.SphereGeometry(0.028,6,5),g,0.22,y,0.45,torso)}
+ if(o==='sailor'){shell(M(0xf4f1ea),0.535,0,Math.PI*2,0.6,1.35);const nv=M(0x23336b);for(const t of[0.95,1.25,1.55])shell(nv,0.542,0,Math.PI*2,t,0.1);const c=add(new T.TorusGeometry(0.3,0.05,6,18),nv,0,0.66,0.06,torso);c.rotation.x=F+0.25}
+ if(o==='scarf'||(cosHex(cos.body)!==null&&o!=='coat')){const c=o==='scarf'?0xc8323c:team,n=add(new T.TorusGeometry(0.33,0.07,8,20),M(c),0,0.66,0.02,torso);n.rotation.x=F+0.2;if(o==='scarf'){const k=add(new T.ConeGeometry(0.12,0.3,8),M(c),0.12,0.5,0.4,torso);k.rotation.set(-0.5,0,0.3)}}
+ if(o==='armor'){const m=M(0xaab2bd,{roughness:0.35,metalness:0.6,side:T.FrontSide});shell(m,0.56,F-front,front*2,0.5,1.25);for(const s of[-1,1]){const pd=add(new T.SphereGeometry(0.2,12,8,0,Math.PI*2,0,F),m,s*0.47,0.62,0,torso);pd.rotation.z=-s*0.5}}
+ // back
+ const b=cos.back||'none';
+ if(b==='cape'){const g=new T.PlaneGeometry(0.85,1.0,4,6),P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i);P.setZ(i,-Math.abs(x)*0.35-(0.5-y)*0.18)}g.computeVertexNormals();const c=add(g,M(0xa3202b),0,0.12,-0.46,torso);c.rotation.x=0.18}
+ if(b==='barrel'){const w=M(0x8a5a32),bd=M(0x3a2a1c,{roughness:0.5});add(new T.CylinderGeometry(0.22,0.22,0.5,14),w,0,0.32,-0.55,torso);for(const y of[0.15,0.49]){const r=add(new T.TorusGeometry(0.222,0.02,5,16),bd,0,y,-0.55,torso);r.rotation.x=F}}
+ if(b==='sword'){const g=new T.Group();g.position.set(0,0.32,-0.5);g.rotation.z=0.7;torso.add(g);const sc=new T.Mesh(new T.BoxGeometry(0.08,0.85,0.05),M(0x3a2414));const gd=new T.Mesh(new T.BoxGeometry(0.24,0.05,0.07),M(0xe0b84a,{roughness:0.3}));gd.position.y=0.45;const h=new T.Mesh(new T.CylinderGeometry(0.03,0.03,0.2,8),M(0x2a1d12));h.position.y=0.58;g.add(sc,gd,h)}
+ if(b==='flag'){const pole=add(new T.CylinderGeometry(0.022,0.022,1.5,6),M(0x6b4a2a),0.28,0.85,-0.45,torso);const fl=add(new T.PlaneGeometry(0.45,0.3),M(0x161616),0.5,1.45,-0.45,torso);const sk=add(new T.CircleGeometry(0.07,12),M(0xf2f2f2),0.5,1.46,-0.443,torso);void pole;void fl;void sk}}
+
 function saveWardrobe(){try{localStorage.setItem(SAVE,JSON.stringify(wardrobe))}catch(e){}}
-const botCos=()=>({hat:'map',face:Math.random()<0.5?pickR(COS.face.items)[0]:'none',fur:pickR(COS.fur.items)[0],trail:'team'});
+const botCos=()=>({hat:'map',face:Math.random()<0.5?pickR(COS.face.items)[0]:'none',fur:pickR(COS.fur.items)[0],trail:'team',eyes:pickR(COS.eyes.items)[0],eyec:pickR(COS.eyec.items)[0],outfit:Math.random()<0.5?pickR(COS.outfit.items)[0]:'none',back:Math.random()<0.25?pickR(COS.back.items)[0]:'none'});
 const TRAILC={sparkle:()=>Math.random()<0.5?0xffffff:0xffe27a,bubbles:()=>Math.random()<0.5?0xffffff:0x9fdcff,fire:()=>Math.random()<0.5?0xff6a1a:0xffd23f,toxic:()=>Math.random()<0.5?0x8dff5a:0x2fae3a,
  rainbow:()=>new T.Color().setHSL((time*0.7+Math.random()*0.08)%1,1,0.6).getHex()};
 const TRAILSW={team:'conic-gradient(#ff6b4a 0 25%,#2ec4b6 0 50%,#ffd23f 0 75%,#9b5de5 0)',sparkle:'radial-gradient(#fff 30%,#ffe27a)',bubbles:'radial-gradient(#fff 30%,#8fd3ff)',fire:'linear-gradient(#ffd23f,#ff5a1a)',toxic:'linear-gradient(#c6ff9a,#2fae3a)',rainbow:'linear-gradient(90deg,#ff4d4d,#ffb43a,#ffe94a,#5ce65c,#45c8ff,#7a5cff,#e05cff)'};
@@ -3607,7 +3656,7 @@ function hat(kind,pirate,color){const g=new T.Group();
 const eyeG=new T.SphereGeometry(0.11,20,14),pupG=new T.SphereGeometry(0.055,14,10),eyeM=mat(0xffffff,{roughness:0.25}),pupM=new T.MeshBasicMaterial({color:0x2a1d12}),
  irisG=new T.SphereGeometry(0.068,16,12),irisM=mat(0x6b3d1a,{roughness:0.3}),eyeGlG=new T.SphereGeometry(0.018,8,6),eyeGlM=new T.MeshBasicMaterial({color:0xffffff}),browG=new T.CapsuleGeometry(0.028,0.12,3,8).rotateZ(Math.PI/2),nostG=new T.SphereGeometry(0.018,8,6),mouthG=new T.TorusGeometry(0.085,0.013,6,18,Math.PI*0.9).rotateZ(Math.PI*0.05),mouthM=new T.MeshBasicMaterial({color:0x3a1a10}),FACEM={};
 const bubbleGeo=new T.SphereGeometry(1.15,20,14),iceGeo=new T.IcosahedronGeometry(1.1,0).scale(0.85,1.05,0.85),barrelGeo=(()=>{const g=new T.CylinderGeometry(0.78,0.78,1.3,16,4,false),q=g.attributes.position;for(let i=0;i<q.count;i++){const k=1+0.12*(1-(q.getY(i)/0.65)**2);q.setX(i,q.getX(i)*k);q.setZ(i,q.getZ(i)*k)}g.computeVertexNormals();return g.rotateZ(Math.PI/2)})(),barrelMats=[mat(0x9a6438,{flatShading:true}),mat(0x6e4524,{flatShading:true}),mat(0x6e4524,{flatShading:true})];
-function monkeyRig(color,cos,hatKind){const rig=new T.Group(),bodyM=mat(color,{fur:1}),fur=mat(cosItem('fur',cos.fur)[3],{fur:1}),add=(geo,m,x,y,z,par=rig)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o},
+function monkeyRig(color,cos,hatKind){const team=color,bh=cosHex(cos.body);if(bh!==null)color=bh;const rig=new T.Group(),bodyM=mat(color,{fur:1}),fur=mat(cosColor('fur',cos.fur||'classic'),{fur:1}),add=(geo,m,x,y,z,par=rig)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o},
   grp=(par,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);par.add(g);return g};
  const torso=grp(rig,0,0.4,0),head=grp(torso,0,0.58,0);
  rig.userData.noTex=true;const HS=PBR?2:1;
@@ -3618,11 +3667,12 @@ function monkeyRig(color,cos,hatKind){const rig=new T.Group(),bodyM=mat(color,{f
  for(const s of[-1,1]){add(eyeG,eyeM,s*0.14,0.17,0.47,head);add(pupG,pupM,s*0.14,0.17,0.56,head);add(new T.SphereGeometry(0.2,10,8),bodyM,s*0.54,0.16,0,head);add(new T.SphereGeometry(0.12,8,6),fur,s*0.59,0.16,0.07,head).scale.z=0.5}
  add(new T.SphereGeometry(0.045,6,4),pupM,0,0.02,0.57,head);
  if(PBR){const nf=(o)=>{o.castShadow=false;return o},brow=new T.Color(color).multiplyScalar(0.55).getHex(),browM=FACEM[brow]||(FACEM[brow]=mat(brow,{fur:1}));
-  for(const s of[-1,1]){nf(add(irisG,irisM,s*0.14,0.17,0.545,head));nf(add(eyeGlG,eyeGlM,s*0.14+0.025,0.2,0.595,head));
+  for(const s of[-1,1]){nf(add(irisG,eyeCM(cos.eyec),s*0.14,0.17,0.545,head));nf(add(eyeGlG,eyeGlM,s*0.14+0.025,0.2,0.595,head));
    const b=nf(add(browG,browM,s*0.15,0.305,0.5,head));b.rotation.set(-0.35,0,-s*0.18);
    nf(add(nostG,pupM,s*0.035,0.045,0.585,head))}
   const m=nf(add(mouthG,mouthM,0,-0.05,0.535,head));m.rotation.set(-0.25,0,Math.PI)}
  const hg=cos.hat&&cos.hat!=='map'?cosHat(cos.hat,color):hat(hatKind,MAP.pirate,color);hg.position.y-=0.98;head.add(hg);const fa=faceAcc(cos.face);if(fa){fa.position.y-=0.98;head.add(fa)}
+ cosExtras(cos,{add,head,torso,bodyM,team});
  const arm=s=>{const a=grp(torso,s*0.5,0.5,0);add(new T.CapsuleGeometry(0.1,0.24,4,8),bodyM,0,-0.2,0,a);const h=add(new T.SphereGeometry(0.15,10,8),bodyM,0,-0.42,0.02,a);a.rotation.z=s*0.15;return[a,h]};
  const [armL]=arm(-1),[armR,hand]=arm(1);
  const leg=s=>{const l=grp(rig,s*0.24,0.36,0);add(new T.CapsuleGeometry(0.12,0.1,4,8),bodyM,0,-0.14,0,l);add(new T.SphereGeometry(0.15,10,8),fur,0,-0.3,0.07,l).scale.set(1,0.55,1.35);return l};
@@ -3946,7 +3996,7 @@ function glCombat(p,dt,press,hold,blk,aim,can,dir,gd){if(p.st===undefined)p.st=S
  if(p.hsT>0){p.hsT-=dt;return}
  p.aimPt=aim;p.swT-=dt;p.swCd-=dt;p.fireCd-=dt;p.guardCd-=dt;p.comboT-=dt;p.buf-=dt;if(p.comboT<=0)p.swN=0;
  p.ripT-=dt;p.feintT-=dt;p.stT-=dt;if(p.stT<=0&&p.st<STMX)p.st=Math.min(STMX,p.st+(p.blockT>0?14:30)*dt);
- if(dir!==undefined)p.dirIn=dir;if(gd!==undefined)p.gd=gd;if(MAP.sea)blk=false;const bp=blk&&!p.blkWas;p.blkWas=blk;
+ if(dir!==undefined)p.dirIn=dir;if(gd!==undefined)p.gd=gd;if(MAP.sea){p.ads=blk&&p.s.W.ranged&&!p.swim&&!(p.helm>=0)&&!(p.healT>0)?1:0;p.blm=Math.max(0,(p.blm||0)-dt*1.8);if(p.ads)p.sprint=false;blk=false}const bp=blk&&!p.blkWas;p.blkWas=blk;
  if(p.whiffT>0){p.whiffT-=dt;p.charging=false;p.blockT=0;p.buf=0;if(!hold)p.hHold=false;return}
  if(!can||p.swim){p.charging=false;p.blockT=0;p.hHold=false;return}
  const W=p.s.W;
@@ -4977,15 +5027,15 @@ function boatSim(b,dt,M){if(!b.on)return;const hp=b.helm>=0?players.find(q=>q.id
  b.yaw=wrapA(b.yaw+b.yawV*dt);b.x+=vx*dt;b.z+=vz*dt;
  const c=Math.cos(b.yaw),s=Math.sin(b.yaw),HL=SEAC.HL;
  for(const I of M.isles){const t=clamp((I.x-b.x)*c+(I.z-b.z)*s,-HL,HL),qx=b.x+c*t,qz=b.z+s*t,d=Math.hypot(qx-I.x,qz-I.z)||0.01,m=I.R+SEAC.BR-1.15;
-  if(d<m){b.x+=(qx-I.x)/d*(m-d);b.z+=(qz-I.z)/d*(m-d);if(Math.abs(b.spd)>3.5){sfx('drum');puff(qx,WATER+0.5,qz,0xffffff,10,3,0.25,0.6,3);shake=Math.max(shake,0.5)}b.spd*=0.2}}
+  if(d<m){b.x+=(qx-I.x)/d*(m-d);b.z+=(qz-I.z)/d*(m-d);if(Math.abs(b.spd)>3.5){sfxNear('drum',b.x,b.z,25);puff(qx,WATER+0.5,qz,0xffffff,10,3,0.25,0.6,3);shake=Math.max(shake,0.5)}b.spd*=0.2}}
  for(const S of M.bars){for(const u of[-HL,0,HL]){const px=b.x+c*u,pz=b.z+s*u,t=clamp((px-S.x)*S.ux+(pz-S.z)*S.uz,-S.hl,S.hl),qx=S.x+S.ux*t,qz=S.z+S.uz*t,d=Math.hypot(px-qx,pz-qz)||0.01,m=S.r*0.8+SEAC.BR-0.4;
-  if(d<m){b.x+=(px-qx)/d*(m-d);b.z+=(pz-qz)/d*(m-d);if(Math.abs(b.spd)>3.5){sfx('drum');puff(qx,WATER+0.5,qz,0xe9d39a,8,3,0.25,0.6,3)}b.spd*=0.3}}}
+  if(d<m){b.x+=(px-qx)/d*(m-d);b.z+=(pz-qz)/d*(m-d);if(Math.abs(b.spd)>3.5){sfxNear('drum',b.x,b.z,25);puff(qx,WATER+0.5,qz,0xe9d39a,8,3,0.25,0.6,3)}b.spd*=0.3}}}
  for(const o of M.boats){if(o===b||!o.on)continue;const oc=Math.cos(o.yaw),os=Math.sin(o.yaw);let best=1e9,nx=0,nz=0;
   for(const u of[-HL,0,HL]){const px=b.x+c*u,pz=b.z+s*u,t=clamp((px-o.x)*oc+(pz-o.z)*os,-HL,HL),qx=o.x+oc*t,qz=o.z+os*t,d=Math.hypot(px-qx,pz-qz);if(d<best){best=d;nx=(px-qx)/(d||1);nz=(pz-qz)/(d||1)}}
-  const m=2*SEAC.BR-0.75;if(best<m){const k=(m-best)/2;b.x+=nx*k;b.z+=nz*k;o.x-=nx*k;o.z-=nz*k;if(Math.abs(b.spd-o.spd)>4){sfx('drum');shake=Math.max(shake,0.4)}b.spd*=0.6;o.spd*=0.6}}
+  const m=2*SEAC.BR-0.75;if(best<m){const k=(m-best)/2;b.x+=nx*k;b.z+=nz*k;o.x-=nx*k;o.z-=nz*k;if(Math.abs(b.spd-o.spd)>4){sfxNear('drum',b.x,b.z,25);shake=Math.max(shake,0.4)}b.spd*=0.6;o.spd*=0.6}}
  const r=Math.hypot(b.x,b.z);if(r>SEAC.R){b.x*=SEAC.R/r;b.z*=SEAC.R/r;b.spd*=0.5}}
-function seaHelm(p,i){const M=MAP;if(p.helm>=0&&M.boats[p.helm]&&M.boats[p.helm].helm===p.id)M.boats[p.helm].helm=-1;p.helm=i;if(i>=0){const b=M.boats[i];b.helm=p.id;if(b.anchor&&b.thr<0.05)b.thr=0;sfx('tick')}}
-function seaAnchor(b,down){if(b.anchor===down)return;b.anchor=down;sfx('drum');if(!down)b.thr=Math.max(b.thr,0.35)}
+function seaHelm(p,i){const M=MAP;if(p.helm>=0&&M.boats[p.helm]&&M.boats[p.helm].helm===p.id)M.boats[p.helm].helm=-1;p.helm=i;if(i>=0){const b=M.boats[i];b.helm=p.id;if(b.anchor&&b.thr<0.05)b.thr=0;sfxNear('tick',b.x,b.z,6)}}
+function seaAnchor(b,down){if(b.anchor===down)return;b.anchor=down;sfxNear('drum',b.x,b.z,20);if(!down)b.thr=Math.max(b.thr,0.35)}
 // What's in reach to use: a free wheel, or a chest that's still shut.
 function seaNear(p){const M=MAP;if(!p.alive||p.ghost||p.swim)return null;let best=null,bd=1e9;
  for(const b of M.boats){if(!b.on||(b.helm>=0&&b.helm!==p.id))continue;const c=Math.cos(b.yaw),s=Math.sin(b.yaw),wx=b.x+SEAC.WX*c,wz=b.z+SEAC.WX*s,d=Math.hypot(p.x-wx,p.z-wz);if(d<1.8&&Math.abs(p.y-b.P.y)<1.3&&d<bd){bd=d;best={k:'wheel',b}}}
@@ -5122,7 +5172,7 @@ function seaHud(me){const el=$('#seaHud');if(!el)return;const on=!!(me&&inGame()
   h.innerHTML=`<div class="hrow"><span class="hk">Sails</span><span class="sbar">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span><span class="hk">${b.anchor?'⚓ Anchor down':'Anchor up'}</span><span class="hk">${Math.round(Math.abs(b.spd)*1.9)} knots</span></div><div class="hkeys"><b>W</b>/<b>S</b> sails · <b>A</b>/<b>D</b> steer · <b>Space</b> ${b.anchor?'raise':'drop'} anchor · <b>E</b> let go</div>`}
  else{h.hidden=true;const n=seaNear(me);if(n&&n.k==='wheel')ut='<b>E</b> Take the wheel';else if(n&&n.k==='loot'){const L=n.L,it=L.k==='gun'?{k:'gun',id:L.id,r:L.r}:L;ut=`<b>E</b> Pick up <span style="color:${L.k==='heal'?'#6dff7a':L.k==='fruit'?'#e08bff':CHEST_C_H[L.r||0]}">${(L.k==='heal'&&L.n>1?L.n+'× ':'')+itemName(it)}</span>`}else if(n&&n.k==='chest'){const k=clamp((me.useT||0)/n.need,0,1);ut=`<b>Hold E</b> Open ${n.c.big?'the treasure chest':CHEST_N[n.c.t]+' chest'}<span class="ubar"><u style="width:${(k*100).toFixed(0)}%"></u></span>`}}
  if(u.dataset.t!==ut){u.dataset.t=ut;u.innerHTML=ut;u.hidden=!ut}else if(ut&&me.useT>0){const b=u.querySelector('.ubar u'),n=seaNear(me);if(b&&n&&n.need)b.style.width=(clamp(me.useT/n.need,0,1)*100).toFixed(0)+'%'}
- brHud(me);const R=stormR(roundT),nx=stormNext(roundT),out=Math.hypot(me.x-MAP.sc[0],me.z-MAP.sc[1])>R;st.className=out?'out':'';st.textContent=out?'You’re in the storm! Get to the safe zone':nx>0?'Storm closes in '+Math.ceil(nx)+' s':'Storm closing';}
+ brHud(me);dmgTick(1/60);xhTick(me,1/60);const R=stormR(roundT),nx=stormNext(roundT),out=Math.hypot(me.x-MAP.sc[0],me.z-MAP.sc[1])>R;st.className=out?'out':'';st.textContent=out?'You’re in the storm! Get to the safe zone':nx>0?'Storm closes in '+Math.ceil(nx)+' s':'Storm closing';}
 // Bots: steer to the nearest island with loot (or toward the fight and the safe zone), anchor at the beach, loot, sail on.
 function seaBot(p,dt,out){if(state!=='play'||!p.alive||p.ghost)return null;const M=MAP,ai=p.ai;ai.useH=false;ai.hF=0;ai.hR=0;
  const go=(x,z,sp)=>{const d=dirTo(p,x,z);out.mx=d[0]*sp;out.mz=d[1]*sp;p.fx=d[0];p.fz=d[1];return out};
@@ -5187,8 +5237,33 @@ Object.assign(GW,{
 const HEALS={banana:{name:'Banana bunch',heal:15,t:1.4,max:5,cap:75},coco:{name:'Coconut milk',heal:50,t:2.8,max:3},kit:{name:'Medkit',heal:999,t:5,max:2}};
 let slotReq=-1,pkReq=false;
 function bagOf(p){if(!p.bag){const m=p.weapon&&GW[p.weapon]&&!GW[p.weapon].ranged?p.weapon:'banana';p.bag=[{k:'melee',id:m,r:GW[m].r||0},null,null,null,null,null];p.slot=0;p.healT=0;p.gunM=1}return p.bag}
-function brInit(p){p.pk=1;p.pkShip=-1;p.pkT=0;p.raft=0;p.bag=null;p.weapon='banana';bagOf(p);brEquip(p)}
-function itemName(it){return it.k==='gun'?GRAR[it.r]+' '+GW[it.id].name:it.k==='melee'?GW[it.id].name:it.k==='heal'?HEALS[it.id].name:it.k==='fruit'?(GF[it.id]||{}).name||'Devil fruit':''}
+const BLOOM={pistol:[0.035,0.3],pepper:[0.07,0.12],blunder:[0.03,0.5],musket:[0.09,1],hcannon:[0.035,0.6]};
+// How far (radians) a shot can stray from the crosshair right now.
+function brSpread(p){const W=p.s&&p.s.W,B=BLOOM[p.weapon];if(!MAP.sea||!W||!W.ranged||!B)return 0;
+ const mv=Math.hypot(p.vx||0,p.vz||0)>1.5?1.6:1,air=Math.abs(p.vy||0)>1.5?2:1,ads=p.ads?(p.weapon==='musket'?0.04:0.4):1,sp=p.sprint?1.5:1;
+ return B[0]*mv*air*ads*sp*(1+(p.blm||0)*1.6)}
+// Damage numbers float up over whoever you hit (only the shooter sees them).
+let dmgL=[];
+function dmgPop(x,y,z,amt,head,oid){const me=human();if(!me||me.id!==oid)return;const box=$('#dmgs');if(!box)return;
+ const el=document.createElement('div');el.className='dn'+(head?' hd':'');el.textContent=Math.max(1,Math.round(amt));box.appendChild(el);
+ dmgL.push({x:x+rand(-0.3,0.3),y,z:z+rand(-0.3,0.3),t:0,el});if(dmgL.length>14){const o=dmgL.shift();o.el.remove()}
+ if(NET.role==='guest'){hitA=1;sfxL('hitmark')}if(head)sfxL('crunch');xhHit=head?2:1}
+const _dnv=new T.Vector3();let xhHit=0;
+function dmgTick(dt){for(let i=dmgL.length-1;i>=0;i--){const d=dmgL[i];d.t+=dt;if(d.t>0.9){d.el.remove();dmgL.splice(i,1);continue}
+ _dnv.set(d.x,d.y+d.t*0.9,d.z).project(cam);if(_dnv.z>1){d.el.style.opacity=0;continue}
+ d.el.style.transform=`translate(${((_dnv.x+1)/2*innerWidth).toFixed(0)}px,${((1-_dnv.y)/2*innerHeight).toFixed(0)}px) translate(-50%,-50%) scale(${(d.t<0.12?0.6+d.t*4:1).toFixed(2)})`;d.el.style.opacity=d.t>0.6?((0.9-d.t)/0.3).toFixed(2):1}}
+// Crosshair: four ticks that spread with bloom, a hit marker, and a scope for the musket.
+function xhTick(me,dt){const xh=$('#xh'),sc=$('#scope');if(!xh)return;xhHit=Math.max(0,xhHit-dt*4);
+ const gun=MAP.sea&&state==='play'&&me.alive&&!me.ghost&&!me.swim&&me.helm<0&&me.s.W&&me.s.W.ranged;
+ const scoped=gun&&adsLocal(me)&&me.weapon==='musket'&&camFov<40;
+ xh.hidden=!gun||scoped;sc.hidden=!scoped;cross.style.visibility=gun?'hidden':'';if(!gun)return;
+ const px=Math.tan(brSpread(me))*innerHeight/(2*Math.tan(camFov*Math.PI/360));xh.style.setProperty('--g',(4+px).toFixed(1)+'px');
+ xh.classList.toggle('hit',xhHit>0.2);xh.classList.toggle('hd',xhHit>1.2)}
+// Aiming down sights, read straight from the mouse so the camera reacts at once (the host reads it from your input).
+const adsLocal=me=>MAP.sea&&!!me&&me.alive&&!me.swim&&me.helm<0&&!!(me.s.W&&me.s.W.ranged)&&(rDown||!!keys.KeyF)&&!(me.healT>0);
+let camFov=75;
+function brInit(p){if(p.human&&view!=='tp')setView('tp');p.fruit=null;p.ads=0;p.blm=0;p.pk=1;p.pkShip=-1;p.pkT=0;p.raft=0;p.bag=null;p.weapon='banana';bagOf(p);brEquip(p)}
+function itemName(it){if(it.k==='fruit')return(GF[it.id]||{}).en||'Devil fruit';return it.k==='gun'?GRAR[it.r]+' '+GW[it.id].name:it.k==='melee'?GW[it.id].name:it.k==='heal'?HEALS[it.id].name:it.k==='fruit'?(GF[it.id]||{}).name||'Devil fruit':''}
 function brEquip(p){const b=bagOf(p);let it=b[p.slot];if(!it){p.slot=0;it=b[0]}
  if(it.k==='gun'){p.weapon=it.id;p.gunM=RARM[it.r]||1;recompute(p);p.ammo=clamp(it.a??p.s.ammo,0,p.s.ammo)}else{p.weapon=b[0].id;p.gunM=1;recompute(p);p.ammo=p.s.ammo}
  p.healT=0;p.swT=0;p.charging=false;p.reloadT=0}
@@ -5212,16 +5287,19 @@ function lootDropAt(M,it,lid,x,z){const y=groundH(x,z);if(y<-1e8||y<WATER)return
 function seaLoot(op,a){const rec=NET.rec;NET.rec=false;try{const M=MAP;if(!M.sea)return;
  if(op==='add')for(const q of a)lootAdd(M,...q);
  else if(op==='take'){const [pid,lid,slot,lid2]=a,p=players.find(q=>q.id===pid),i=M.loot.findIndex(L=>L.lid===lid);if(!p||i<0)return;const L=M.loot[i];M.root.remove(L.g);M.loot.splice(i,1);const b=bagOf(p);
-  if(L.k==='fruit'){const old=p.fruit;p.fruit=L.id;recompute(p);p.ammo=Math.min(p.ammo,p.s.ammo);if(old&&old!==L.id)lootDropAt(M,{k:'fruit',id:old,r:3},lid2,p.x+p.fx*0.6,p.z+p.fz*0.6);if(p.human)bigToast('You ate the '+GF[L.id].name+'! E: '+GF[L.id].pw);sfx('reveal')}
-  else if(L.k==='melee'){const old=b[0];b[0]={k:'melee',id:L.id,r:L.r};if(old&&old.id!=='banana')lootDropAt(M,old,lid2,p.x+p.fx*0.6,p.z+p.fz*0.6);if(p.slot===0)brEquip(p);sfx('pick')}
-  else{if(L.k==='heal'){const st=b.find(it=>it&&it.k==='heal'&&it.id===L.id);if(st){st.n=Math.min(HEALS[L.id].max,st.n+L.n);sfx('pick');return}}
-   const old=b[slot];if(old){if(old.k==='gun'&&slot===p.slot)old.a=p.ammo;lootDropAt(M,old,lid2,p.x+p.fx*0.6,p.z+p.fz*0.6)}
-   b[slot]=L.k==='gun'?{k:'gun',id:L.id,r:L.r,a:L.n}:{k:'heal',id:L.id,n:L.n};if(slot===p.slot||old)brEquip(p);sfx('pick')}
+  if(L.k==='fruit'){const fi=b.findIndex(it=>it&&it.k==='fruit'),s2=fi>0?fi:slot,old=b[s2];
+   if(old){if(old.k==='gun'&&s2===p.slot)old.a=p.ammo;lootDropAt(M,old,lid2,p.x+p.fx*0.6,p.z+p.fz*0.6)}
+   b[s2]={k:'fruit',id:L.id,r:3};p.fruit=L.id;p.ecd=0;p.ucd=GF[L.id].gold?(GF[L.id].ucd||0)*0.5:0;brEquip(p);
+   if(p.human)bigToast(GF[L.id].en+' in slot '+(s2+1)+'! Select it and click: '+GF[L.id].pw);sfxNear('cast',p.x,p.z,5)}
+  else if(L.k==='melee'){const old=b[0];b[0]={k:'melee',id:L.id,r:L.r};if(old&&old.id!=='banana')lootDropAt(M,old,lid2,p.x+p.fx*0.6,p.z+p.fz*0.6);if(p.slot===0)brEquip(p);sfxNear('pop',p.x,p.z,5)}
+  else{if(L.k==='heal'){const st=b.find(it=>it&&it.k==='heal'&&it.id===L.id);if(st){st.n=Math.min(HEALS[L.id].max,st.n+L.n);sfxNear('pop',p.x,p.z,5);return}}
+   const old=b[slot];if(old){if(old.k==='gun'&&slot===p.slot)old.a=p.ammo;if(old.k==='fruit')p.fruit=null;lootDropAt(M,old,lid2,p.x+p.fx*0.6,p.z+p.fz*0.6)}
+   b[slot]=L.k==='gun'?{k:'gun',id:L.id,r:L.r,a:L.n}:{k:'heal',id:L.id,n:L.n};if(slot===p.slot||old)brEquip(p);sfxNear('pop',p.x,p.z,5)}
   if(p.human&&L.k!=='fruit')toast('Picked up '+(L.k==='heal'&&L.n>1?L.n+'× ':'')+itemName(L.k==='gun'?{k:'gun',id:L.id,r:L.r}:L))}
- else if(op==='heal'){const p=players.find(q=>q.id===a[0]);if(!p)return;const b=bagOf(p),it=b[a[1]];if(it&&it.k==='heal'){it.n--;if(it.n<=0){b[a[1]]=null;if(p.slot===a[1]){p.slot=0;brEquip(p)}}}p.healT=0;puff(p.x,p.y+1,p.z,0x6dff7a,14,2.5,0.15,0.6,2);sfx('pick')}
+ else if(op==='heal'){const p=players.find(q=>q.id===a[0]);if(!p)return;const b=bagOf(p),it=b[a[1]];if(it&&it.k==='heal'){it.n--;if(it.n<=0){b[a[1]]=null;if(p.slot===a[1]){p.slot=0;brEquip(p)}}}p.healT=0;puff(p.x,p.y+1,p.z,0x6dff7a,14,2.5,0.15,0.6,2);sfxNear('pop',p.x,p.z,5)}
  }finally{NET.rec=rec}}
-function lootSlot(p,L){const b=bagOf(p);if(L.k==='heal'){const st=b.findIndex(it=>it&&it.k==='heal'&&it.id===L.id);if(st>=0)return st}for(let i=1;i<6;i++)if(!b[i])return i;
- if(!p.human){let w=1,wr=9;for(let i=1;i<6;i++){const it=b[i],r=it.k==='gun'?it.r:-1;if(r<wr){wr=r;w=i}}return w}return p.slot>0?p.slot:1}
+function lootSlot(p,L){const b=bagOf(p);if(L.k==='fruit'){const f=b.findIndex(it=>it&&it.k==='fruit');if(f>0)return f}if(L.k==='heal'){const st=b.findIndex(it=>it&&it.k==='heal'&&it.id===L.id);if(st>=0)return st}for(let i=1;i<6;i++)if(!b[i])return i;
+ if(!p.human){let w=1,wr=9;for(let i=1;i<6;i++){const it=b[i],r=it.k==='gun'?it.r:it.k==='fruit'?9:-1;if(r<wr){wr=r;w=i}}return w}return p.slot>0?p.slot:1}
 function lootNear(p,r=1.7){let best=null,bd=r;for(const L of MAP.loot){const d=Math.hypot(L.x-p.x,L.z-p.z);if(d<bd&&Math.abs(L.y-p.y)<1.6){bd=d;best=L}}return best}
 // The first dry run of Voyage keeps the devil fruits to a small set that's easy to read in a fight.
 const VOYF={reg:['bara','bane','bomu','suke'],gold:['gomu','mera','goro','hie']};
@@ -5235,7 +5313,7 @@ function chestDrops(t,big,rng=Math.random){const out=[],pick=a=>a[Math.floor(rng
 function dropsFor(M,list,x,z,lid0){return list.map((q,k)=>{const a=k/list.length*6.283+0.4,r=1.2+0.3*(k%2),px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,y=groundH(px,pz);const [kd,id,rr,n]=q;return[lid0+k,kd,id,rr||0,kd==='gun'?GW[id].ammo:n||1,px,y>-1e8?y:WATER+0.4,pz]})}
 // Everything a monkey carries spills when it goes down.
 function seaSpill(p){const M=MAP;if(!M.sea||NET.role==='guest'||!p.bag)return;const b=p.bag,cur=b[p.slot];if(cur&&cur.k==='gun')cur.a=p.ammo;
- const list=b.map((it,i)=>it&&(i>0||it.id!=='banana')?[it.k,it.id,it.r||0,it.k==='gun'?it.a:it.n]:null).filter(Boolean);if(p.fruit)list.push(['fruit',p.fruit,3]);
+ const list=b.map((it,i)=>it&&(i>0||it.id!=='banana')?[it.k,it.id,it.r||0,it.k==='gun'?it.a:it.n]:null).filter(Boolean);if(p.fruit&&!b.some(it=>it&&it.k==='fruit'))list.push(['fruit',p.fruit,3]);
  if(!list.length)return;const L=dropsFor(M,list,p.x,p.z,M.lidN);M.lidN+=list.length;seaLoot('add',L.filter(q=>q[6]>WATER));p.bag=null}
 // Every frame, for every monkey in Voyage: hotbar, heals, sprint and picking things up. Returns which inputs to drop.
 function brTick(p,dt,can,att,mvHold,moving){const b=bagOf(p),it=b[p.slot],host=NET.role!=='guest';let r=0;p.pkT=Math.max(0,(p.pkT||0)-dt);if(!p.swim)p.raft=0;
@@ -5244,13 +5322,14 @@ function brTick(p,dt,can,att,mvHold,moving){const b=bagOf(p),it=b[p.slot],host=N
   if(att&&can&&!(p.healT>0)){const floor=H0.cap?Math.max(0,p.s.hpMax-H0.cap):0;if(p.pct<=floor+0.5){if(p.human)toast(H0.cap?'Bananas only heal up to '+H0.cap+' health':'You’re already at full health')}else{p.healT=0.001;p.healP=p.pct}}
   if(p.healT>0){if(!can||p.pct>p.healP+0.5||p.swim){p.healT=0;if(p.human)toast('Healing interrupted')}else{p.healT+=dt;if(p.healT>=H0.t&&host){p.pct=Math.max(H0.cap?Math.min(p.pct,Math.max(0,p.s.hpMax-H0.cap)):0,p.pct-H0.heal);seaLoot('heal',[p.id,p.slot])}}}}
  else p.healT=0;
+ if(it&&it.k==='fruit')r=2;
  return r}
 // Hotbar on screen.
 const BRICON={pistol:'M4 10h22l3-3h5v4l-3 2v3h-6l-2 6h-6l2-6H4z',pepper:'M3 9h26l2-2h5v5h-3l-1 2h-5l-2 7h-6l2-7H3z',blunder:'M2 7l8 2h22l4 3-4 3H14l-4 8H5l3-8-6-2z',musket:'M1 11h34l3-2h8v3l-8 2H18l-6 6-8-2 6-5H1z',hcannon:'M6 6h26a5 5 0 0 1 0 12H18l-3 6H9l3-6H6z',
  melee:'M4 20L28 4l4 2-24 16z',banana:'M6 18c8 2 20-2 26-12l2 1c-4 12-18 18-28 13z',coco:'M18 4a10 10 0 1 0 .1 0zM16 2l4 0 0 3-4 0z',kit:'M6 6h24v16H6zM16 9h4v4h4v4h-4v4h-4v-4h-4v-4h4z',fruit:'M18 6a9 9 0 1 0 .1 0zM18 2v5'};
-function brHud(me){const el=$('#hotbar');if(!el)return;const b=bagOf(me),sig=me.slot+'|'+b.map(it=>it?it.k+it.id+(it.r||0)+':'+(it.k==='heal'?it.n:it.k==='gun'?(b.indexOf(it)===me.slot?me.ammo:it.a):'')+'/'+(it.k==='gun'?GW[it.id].ammo:''):'-').join(',');
- if(sig!==el.dataset.s){el.dataset.s=sig;el.innerHTML=b.map((it,i)=>{if(!it)return`<div class="hs empty"><span class="hn">${i+1}</span></div>`;const ic=BRICON[it.k==='gun'?it.id:it.k==='melee'?'melee':it.k==='heal'?it.id:'fruit'],col=it.k==='heal'?'#3fbf5a':it.k==='melee'&&it.id==='banana'?'#6b7280':CHEST_C_H[it.r||0];
-  const q=it.k==='heal'?'×'+it.n:it.k==='gun'?(i===me.slot?me.ammo:it.a??GW[it.id].ammo)+'/'+GW[it.id].ammo:'';
+function brHud(me){const el=$('#hotbar');if(!el)return;const b=bagOf(me),sig=me.slot+'|'+Math.ceil(Math.max(0,me.ecd||0))+'|'+b.map(it=>it?it.k+it.id+(it.r||0)+':'+(it.k==='heal'?it.n:it.k==='gun'?(b.indexOf(it)===me.slot?me.ammo:it.a):'')+'/'+(it.k==='gun'?GW[it.id].ammo:''):'-').join(',');
+ if(sig!==el.dataset.s){el.dataset.s=sig;el.innerHTML=b.map((it,i)=>{if(!it)return`<div class="hs empty"><span class="hn">${i+1}</span></div>`;const ic=BRICON[it.k==='gun'?it.id:it.k==='melee'?'melee':it.k==='heal'?it.id:'fruit'],col=it.k==='fruit'?'#'+((GF[it.id]||{}).col||0xb07aff).toString(16).padStart(6,'0'):it.k==='heal'?'#3fbf5a':it.k==='melee'&&it.id==='banana'?'#6b7280':CHEST_C_H[it.r||0];
+  const q=it.k==='fruit'?(me.ecd>0.05?Math.ceil(me.ecd)+'s':'ready'):it.k==='heal'?'×'+it.n:it.k==='gun'?(i===me.slot?me.ammo:it.a??GW[it.id].ammo)+'/'+GW[it.id].ammo:'';
   return`<div class="hs${i===me.slot?' sel':''}" style="--rc:${col}"><span class="hn">${i+1}</span><svg viewBox="0 0 40 24"><path d="${ic}"/></svg><span class="hq">${q}</span></div>`}).join('');
   const cur=b[me.slot];$('#hotName').textContent=cur?itemName(cur):'';$('#hotName').style.color=cur&&cur.k!=='heal'&&!(cur.k==='melee'&&cur.id==='banana')?CHEST_C_H[cur.r||0]:'#fff'}
  const hb=$('#healBar');if(me.healT>0){const it=b[me.slot],t=it&&HEALS[it.id]?HEALS[it.id].t:1;hb.hidden=false;hb.firstChild.style.width=clamp(me.healT/t,0,1)*100+'%'}else hb.hidden=true;
@@ -5324,7 +5403,7 @@ function seaClear(M,x,z,yaw){const c=Math.cos(yaw),s=Math.sin(yaw);if(Math.hypot
 // Host: G was pressed.
 function seaPocket(p,aim){const M=MAP;if(!M.sea||!p.alive||p.ghost||p.helm>=0||(p.pkT||0)>0||M.balls.some(B=>B.pid===p.id))return;
  // in the water with no ship to throw: paddle a little driftwood raft instead
- if(p.swim&&(p.pk|0)!==1){p.raft=p.raft?0:1;p.pkT=0.5;if(p.raft){splash(p.x,p.z,0.8);sfx('drum');if(p.human)toast('Raft out! Paddle to a ship or the shore')}return}
+ if(p.swim&&(p.pk|0)!==1){p.raft=p.raft?0:1;p.pkT=0.5;if(p.raft){splash(p.x,p.z,0.8);sfxNear('drum',p.x,p.z,12);if(p.human)toast('Raft out! Paddle to a ship or the shore')}return}
  const full=(p.pk|0)===1;let dx=(aim?aim[0]:p.x+p.fx*12)-p.x,dz=(aim?aim[2]:p.z+p.fz*12)-p.z,d=Math.hypot(dx,dz);if(d<0.5){dx=p.fx;dz=p.fz;d=1}const ux=dx/d,uz=dz/d;
  d=clamp(d,6,28);const th=0.62,v=Math.sqrt(18*d/Math.sin(2*th));p.pkT=0.8;p.throwA=1;
  seaThrow(p.id,r2(p.x+ux*0.6),r2(p.y+1.5),r2(p.z+uz*0.6),r2(ux*v*Math.cos(th)),r2(v*Math.sin(th)),r2(uz*v*Math.cos(th)),full?1:0)}
@@ -5349,9 +5428,9 @@ function seaShip(op,bi,pid,x,z,yaw,a){const rec=NET.rec;NET.rec=false;try{const 
  if(op==='fail'){puff(x,WATER+0.6,z,0xbfe8ff,8,2.5,0.12,0.5,2);if(p){p.pkT=0.5;if(p.human)toast(['Too close to land: throw it onto open water','Missed! Throw the empty bottle at a ship','Can’t bottle a ship with enemies aboard','Every ship is already out at sea'][a]||'')}return}
  const b=M.boats[bi];if(!b)return;
  if(op==='deploy'){seaBoatOn(b,true);Object.assign(b,{x,z,yaw,tx:x,tz:z,tyaw:yaw,yawV:0,spd:0,thr:0,rud:0,anchor:true,helm:-1,inF:0,inR:0,kraken:0,tm:a|0,owner:pid,grow:0});boatPlace(b);b.g.position.set(b.x,b.P.y,b.z);b.g.rotation.set(0,-b.yaw,0,'YXZ');b.g.scale.setScalar(0.05);
-  if(p){p.pk=0;p.pkShip=bi;if(p.human)toast('Your ship is out! Swim or jump aboard, E at the wheel')}splash(x,z,2);puff(x,WATER+0.8,z,0xffffff,24,5,0.3,0.9,3);sfx('drum');shake=Math.max(shake,p&&p.human?0.4:0)}
+  if(p){p.pk=0;p.pkShip=bi;if(p.human)toast('Your ship is out! Swim or jump aboard, E at the wheel')}splash(x,z,2);puff(x,WATER+0.8,z,0xffffff,24,5,0.3,0.9,3);sfxNear('drum',x,z,35);shake=Math.max(shake,p&&p.human?0.4:0)}
  else if(op==='recall'){for(const q of players)if(q.helm===bi)seaHelm(q,-1);puff(b.x,b.P.y+1,b.z,0xbfe8ff,26,4,0.3,0.8,2);splash(b.x,b.z,1.5);seaBoatOn(b,false);for(const q of players)if(q.pkShip===bi)q.pkShip=-1;
-  if(p){p.pk=1;p.pkShip=-1;if(p.human)toast('Ship bottled! Throw it again on open water')}sfx('pick')}}finally{NET.rec=rec}}
+  if(p){p.pk=1;p.pkShip=-1;if(p.human)toast('Ship bottled! Throw it again on open water')}sfxNear('pop',b.x,b.z,20)}}finally{NET.rec=rec}}
 function seaBottleHud(me){const el=$('#bottleP');if(!el)return;const out=MAP.balls.some(B=>B.pid===me.id),k=(me.pk?'f':'e')+(out?'o':'');if(el.dataset.k===k)return;el.dataset.k=k;
  el.innerHTML=out?'<b>G</b> Bottle in the air…':me.pk?'<b>G</b> Throw your <u>ship in a bottle</u> onto open water':'<b>G</b> Throw the empty bottle at a ship to bottle it';el.className=me.pk?'full':''}
 // Bots: walk to the shore facing where they want to go and throw their ship out; bottle a free ship if theirs is gone.
@@ -5374,7 +5453,7 @@ function seaRafts(dt){for(const q of players){const on=!!(q.raft&&q.swim&&q.aliv
    const J=q.J;if(J){const k=Math.min(1,dt*10);toward(J.armL,-1.2+(mv?Math.sin(t)*0.6:0),-0.2,k);toward(J.armR,-1.2+(mv?Math.sin(t)*0.6:0),0.2,k);toward(J.legL,-1.4,0,k);toward(J.legR,-1.4,0,k)}
    if(mv&&!calm&&Math.random()<dt*8)puff(q.x-q.vx*0.15,WATER+0.2,q.z-q.vz*0.15,0xffffff,1,1,0.2,0.5,0.4)}}}
 
-const HELP_SEA='WASD move · Shift sprint · Space jump · Click shoot (hold for more) or swing · 1-6 or wheel switch slot · E pick up, open, steer · G ship in a bottle (raft in the water) · Esc pause';
+const HELP_SEA='WASD move · Shift sprint · Space jump · Click shoot · Right-click aim · 1-6 or wheel switch slot · E pick up, open, steer · G ship in a bottle (raft in the water) · Esc pause';
 const MAPS={jungle:buildJungle(),ships:buildShips(),repair:buildShips(true),voyage:buildSea(),tree:buildTree()};
 function setMap(id){mapId=id;sun.target.position.set(0,0,0);sun.target.updateMatrixWorld();document.body.classList.remove('instorm');document.body.classList.toggle('sea',!!(MAPS[id]&&MAPS[id].sea));OCEAN_U.uSail.value=0;for(const k in MAPS)MAPS[k].root.visible=k===id;MAP=MAPS[id];PL=MAP.PL;BR=MAP.BR;OBS=MAP.OBS;MAP.reset();computeNav();
  scene.fog.color.setHex(MAP.fog);scene.fog.far=MAP.fogFar||140;document.body.style.background=MAP.sky;
@@ -6040,7 +6119,9 @@ function removeProj(p){scene.remove(p.mesh);if(p.rope)scene.remove(p.rope)}
 function endStealth(p){if(p.ninjaT>0){p.ninjaT=0;p.invisT=0;puff(p.x,p.y+1,p.z,0x9a9a9a,10,3,0.3,0.5)}}
 function reveal(p){if(p.invisT>0){p.invisT=0;puff(p.x,p.y+1,p.z,0xc9a0ff,10,3,0.2,0.4)}p.cloak=false;p.ninjaT=0}
 function tryFire(p,ax,ay,az,c){if(p.cloak&&p.invisT>0){stab(p);return true}
- if(p.ammo<=0){if(p.human)sfx('empty');return false}p.ammo--;endStealth(p);doAttack(p,ax,ay,az,c);
+ if(p.ammo<=0){if(p.human)sfx('empty');return false}p.ammo--;
+ if(MAP.sea&&BLOOM[p.weapon]){const sp=brSpread(p),h=handPos(p),dx=ax-h.x,dz=az-h.z,d=Math.hypot(dx,ay-h.y,dz)||1;if(sp>0){const r=Math.tan(sp)*d*Math.sqrt(Math.random()),a=Math.random()*6.283,hl=Math.hypot(dx,dz)||1;ax+=-dz/hl*r*Math.cos(a);az+=dx/hl*r*Math.cos(a);ay+=r*Math.sin(a)}
+  p.blm=Math.min(1,(p.blm||0)+BLOOM[p.weapon][1]);p.sprint=false;if(p.human)shake=Math.min(1,shake+(p.weapon==='hcannon'||p.weapon==='musket'?0.18:0.06))}endStealth(p);doAttack(p,ax,ay,az,c);
  for(let k=1;k<=p.s.twin;k++)p.queue.push({t:0.14*k,f:()=>{if(p.alive)doAttack(p,ax,ay,az,c,true)}});return true}
 function doAttack(pl,ax,ay,az,c,extra){const s=pl.s,h=handPos(pl);let dx=ax-pl.x,dz=az-pl.z;const d=Math.hypot(dx,dz)||0.001;
  pl.throwA=1;pl.squash=Math.max(pl.squash,0.12);pl.fx=dx/d;pl.fz=dz/d;
@@ -6048,7 +6129,7 @@ function doAttack(pl,ax,ay,az,c,extra){const s=pl.s,h=handPos(pl);let dx=ax-pl.x
  for(let i=0;i<n;i++){const off=(i-(n-1)/2)*s.spread+(n>1?rand(-0.03,0.03):0),co=Math.cos(off),si=Math.sin(off),rx=dx*co+dz*si,rz=-dx*si+dz*co;let vx,vy,vz;
   if(s.boomer){const l=Math.hypot(rx,rz)||1;vx=rx/l*speed;vz=rz/l*speed;vy=0}
   else{const a=aimSolve(pl,pl.x+rx,pl.z+rz,ay,speed,g,s.scatter?speed*s.life*0.9:0);vx=a.ux*speed;vz=a.uz*speed;vy=a.vy+(n>1?rand(-0.25,0.25):0)}
-  const o={owner:pl,team:pl.team,lead:s.lead||0,splat:s.splat||0,thunder:s.thunder||0,x:h.x,y:h.y,z:h.z,vx,vy,vz,grav:s.boomer?0:s.grav,size:s.size,pct:s.pct*cf,kb:s.kb*cf,homing,bounce:s.bounce+EV.bouncy,boomer:s.boomer,split:s.split,boom:s.boom,frost:s.frost,poop:s.poop,bees:s.bees,vine:s.vine,peel:s.peel,ghost:s.ghost,life:s.life};
+  const o={br:MAP.sea&&BLOOM[pl.weapon]?1:0,owner:pl,team:pl.team,lead:s.lead||0,splat:s.splat||0,thunder:s.thunder||0,x:h.x,y:h.y,z:h.z,vx,vy,vz,grav:s.boomer?0:s.grav,size:s.size,pct:s.pct*cf,kb:s.kb*cf,homing,bounce:s.bounce+EV.bouncy,boomer:s.boomer,split:s.split,boom:s.boom,frost:s.frost,poop:s.poop,bees:s.bees,vine:s.vine,peel:s.peel,ghost:s.ghost,life:s.life};
   if(s.boomer)o.acc=speed*speed/(2*Math.max(Math.min(d,speed*0.8),4));
   spawnProj(o)}
  if(s.recoil){const fl=Math.hypot(ax-h.x,ay-h.y,az-h.z)||1,k=s.recoil*(0.5+0.5*c),up=-(ay-h.y)/fl;pl.kx-=(ax-h.x)/fl*k*1.2;pl.kz-=(az-h.z)/fl*k*1.2;pl.vy=Math.max(pl.vy,1+Math.max(0,up)*k*2.2);pl.y+=0.02}
@@ -6080,7 +6161,7 @@ function hurt(q,pct,kb,dx,dz,owner,o={}){if(NET.role==='guest'||!q.alive||q.ghos
  if(G&&pct>0&&owner&&owner!==q&&!o.melee&&fruitOn(owner)){const m=hakiGuard(q,pct,o,owner,dx,dz);if(m!==null&&m>=0){pct*=m;kb*=m*0.6;if(pct>0){q.pct+=pct;q.flash=1;q.lastDmgT=time;if(owner)q.lastHit={by:owner,x:q.x,z:q.z,t:time,knock:0}}q.kx+=dx*kb*0.75;q.kz+=dz*kb*0.75;return false}}
  if(G&&!o.nob&&q.blockT>0){const [qx,qz]=glFace(q);if(-(dx*qx+dz*qz)>0.15){pct*=0.3;kb*=0.2;sfx('clang')}}
  if(G&&pct>0)q.lastDmgT=time;
- if(pct>0){q.pct+=pct;q.flash=1;slow=Math.max(slow,0.05);sfx('hit');puff(q.x,q.y+0.9,q.z,TEAMC[q.team],10,6,0.22,0.5);if(q.human)hurtA=Math.min(1,0.4+pct/25);if(owner&&q!==owner){owner.hitN=(owner.hitN||0)+1;ultCharge(owner,q,pct);if(owner.human){hitA=1;sfx('hitmark')}}if(q.cloak)reveal(q)}
+ if(pct>0){q.pct+=pct;q.flash=1;slow=Math.max(slow,0.05);sfx('hit');puff(q.x,q.y+0.9,q.z,TEAMC[q.team],10,6,0.22,0.5);if(q.human)hurtA=Math.min(1,0.4+pct/25);if(owner&&q!==owner){owner.hitN=(owner.hitN||0)+1;ultCharge(owner,q,pct);if(owner.human){hitA=1;sfx('hitmark')}if(MAP.sea&&!q.decoy)dmgPop(q.x,q.y+1.9*(q.s.scale||1),q.z,pct,o.head?1:0,owner.id)}if(q.cloak)reveal(q)}
  const g=q.y<=groundH(q.x,q.z,q.y+0.35)+0.1,knock=G?kb*0.75*q.s.kbTake*EV.kb:kb*(1+q.pct/60)*q.s.kbTake*(g&&q.s.sticky?0.6:1)*EV.kb;
  q.kx+=dx*knock;q.kz+=dz*knock;if(knock>(G?5:0.5)){q.vy=Math.max(q.vy,2.5+knock*0.28+(o.up||0));q.y+=0.02}
  q.squash=0.3;shake=Math.min(1,shake+0.12+knock*0.012);q.hookLand=false;if(q.plank&&(pct>0||knock>4))dropPlank(q);
@@ -6130,7 +6211,7 @@ function landImpact(p){if(p.vball){addVortex(p.x,p.z,p.owner,p.y+0.6);return}
  if(p.peel&&!p.bee&&!p.frag&&onPlat(p.x,p.z))dropPeel(p.x,p.z,p.team,p.y)}
 function hitMonkey(p,q){if(p.vball){addVortex(q.x,q.z,p.owner,q.y+0.6);return}
  if(p.boom)explode(p.x,p.y,p.z,p.boom,p.pct*0.8,p.kb*1.1,p.owner,p.team,p.frost);
- else{let dx=p.vx,dz=p.vz;if(p.vine&&p.owner){dx=p.owner.x-q.x;dz=p.owner.z-q.z}if(p.frost)freeze(q,p.frost);const hh=hurt(q,p.pct*(p.frost?0.5:1),p.kb,dx,dz,p.owner);if(hh&&GL())glProjHit(p,q);if(hh&&p.poop)poison(q,p.poop,p.owner);if(hh&&p.splat){q.inkT=2.6;puff(q.x,q.y+1.4,q.z,0x1b1b2a,8,3,0.16,0.5)}puff(p.x,p.y,p.z,0xffd84a,5,4,0.15,0.4)}
+ else{let dx=p.vx,dz=p.vz;if(p.vine&&p.owner){dx=p.owner.x-q.x;dz=p.owner.z-q.z}if(p.frost)freeze(q,p.frost);const hd=p.br&&p.y>q.y+1.22*(q.s.scale||1),hh=hurt(q,p.pct*(p.frost?0.5:1)*(hd?1.5:1),p.kb,dx,dz,p.owner,hd?{head:1}:{});if(hh&&GL())glProjHit(p,q);if(hh&&p.poop)poison(q,p.poop,p.owner);if(hh&&p.splat){q.inkT=2.6;puff(q.x,q.y+1.4,q.z,0x1b1b2a,8,3,0.16,0.5)}puff(p.x,p.y,p.z,0xffd84a,5,4,0.15,0.4)}
  if(p.bees&&!p.bee&&!p.frag)spawnBees(p.owner,q.x,q.y+1.2,q.z,p.bees);
  if(p.split&&!p.frag)splitProj(p)}
 function hookHit(p,x,z,y=1e9){const ow=p.owner;if(!ow.alive)return;if(floorY(x,z,y+0.8)<-1e8){const g=nearestGround(x,z,y+0.8);x=g.x;z=g.z}
@@ -6181,7 +6262,7 @@ function stepProj(p,dt){p.age+=dt;
    hitMonkey(p,q);if(p.boomer||p.pierce)continue;return true}}
  p.mesh.position.set(p.x,p.y,p.z);p.mesh.visible=!(view==='fp'&&p.owner.human&&p.age<0.06);
  if(p.hook)p.mesh.lookAt(p.x+p.vx,p.y+p.vy,p.z+p.vz);return false}
-function updProjs(dt){for(let i=projs.length-1;i>=0;i--){const p=projs[i];if(p.slash)glSmashAt(p.x,p.z,0.9,p.vx,p.vz,p.y);if(stepProj(p,dt)){removeProj(p);projs.splice(i,1)}}}
+function updProjs(dt){for(let i=projs.length-1;i>=0;i--){const p=projs[i];sfxWho=p;if(p.slash)glSmashAt(p.x,p.z,0.9,p.vx,p.vz,p.y);if(stepProj(p,dt)){removeProj(p);projs.splice(i,1)}}sfxWho=null}
 
 /* ---------- zones: lightning, vortex, falling shells ---------- */
 function addZone(x,z,r,dur,owner,yh=1e9){const g=new T.Group(),ring=flat(ringGeo,0xfff27a,0.95),fill=flat(discGeo,0xfff27a,0.28);ring.material.color.multiplyScalar(2.4);ring.scale.setScalar(r);fill.position.y=0.01;g.add(ring,fill);const cl=new T.Group(),cm=stormMat.clone();cm.emissive=new T.Color(0x9fb4ff);cm.emissiveIntensity=0;for(let i=0;i<11;i++){const s=new T.Mesh(sphG,cm),a=i/11*6.283,rr=i?rand(0.7,2.1):0;s.scale.set(rand(1.1,1.8),rand(0.6,1),rand(1.1,1.7));s.position.set(Math.cos(a)*rr,rand(-0.2,0.45),Math.sin(a)*rr);cl.add(s)}cl.position.y=9;cl.scale.setScalar(0.01);g.add(cl);
@@ -6503,7 +6584,7 @@ function updPlayer(p,dt){if(p.ghost){updGhost(p,dt);return}
   else{const c=botThink(p,dt);mx=c.mx;mz=c.mz;wantE=c.e;wantMv=c.mv;mvHold=c.mvHold;wantBonk=c.bonk;wantJump=c.jump;jumpHold=c.jumpHold;mt=c.mt;wantItem=c.item;itemHold=c.itemHold;gAtk=!!c.atk;gHold=!!c.md;gAim=c.aim||[p.ai.ax,p.ai.ay,p.ai.az];gDir=c.dir;gGd=c.gd;wantPk=!!c.pk;pkAim=c.pkAim||null;if(c.stab)stab(p)}}
  else{p.charging=false;if(p.rushC>0&&p.cannonT<=0)p.rushC=0}
  if(MAP.sea&&GL()&&!p.decoy&&wantPk&&NET.role!=='guest')seaPocket(p,pkAim);
- if(MAP.sea&&GL()&&!p.decoy){const su=seaUse(p,dt,can,wantE,eHold||(!H(p)&&!!p.ai.useH),wantJump);if(su){wantE=false;eHold=false}if(su===2){mx=mz=0;wantJump=jumpHold=false;gAtk=gHold=itemHold=wantItem=wantMv=mvHold=wantBonk=false;p.sprint=false}else{wantMv=false;if(brTick(p,dt,can,gAtk,mvHold,Math.hypot(mx,mz)>0.1)){gAtk=gHold=false}if(p.healT>0){mx*=0.4;mz*=0.4}}}
+ if(MAP.sea&&GL()&&!p.decoy){const su=seaUse(p,dt,can,wantE,eHold||(!H(p)&&!!p.ai.useH),wantJump);if(su){wantE=false;eHold=false}if(su===2){mx=mz=0;wantJump=jumpHold=false;gAtk=gHold=itemHold=wantItem=wantMv=mvHold=wantBonk=false;p.sprint=false}else{wantMv=false;if(H(p)){wantE=false;eHold=false}const bt=brTick(p,dt,can,gAtk,mvHold,Math.hypot(mx,mz)>0.1);if(bt===1){gAtk=gHold=false}else if(bt===2){if(H(p)){wantE=gAtk;eHold=gHold;if(itemHold&&!p.fqW)wantItem=true;p.fqW=itemHold;itemHold=false}gAtk=gHold=false}if(p.healT>0){mx*=0.4;mz*=0.4}}}
  const ml=Math.hypot(mx,mz);if(ml>0){mx/=Math.max(1,ml);mz/=Math.max(1,ml);p.dx=mx/ml;p.dz=mz/ml}
  p.mcd-=dt;p.ecd-=dt;p.bonkCd-=dt;p.bonkT-=dt;p.spawnT-=dt;p.slipT-=dt;p.frozenT-=dt;p.ninjaT-=dt;
  if(GL()&&!p.decoy){p.stunT-=dt;p.stagT-=dt;p.sealT-=dt;p.inkT-=dt;glPassive(p,dt,ml,grounded);glGold(p,dt);if(wantBonk&&can&&p.hk&&!(p.hkcd>0))glHaki(p);if(p.qc>0){mx*=0.45;mz*=0.45}if(p.sq>0){mx*=0.12;mz*=0.12}
@@ -6541,7 +6622,7 @@ function updPlayer(p,dt){if(p.ghost){updGhost(p,dt);return}
  if(p.phT>0&&GL()){if(jumpHold&&can)p.vy=Math.min(p.vy+44*dt,8);if(p.vy<-2.2&&!(p.phK>0))p.vy=-2.2}
  const gliding=!grounded&&p.s.glide&&jumpHold;
  if(gliding&&p.vy<-2.2)p.vy=-2.2;
- const spd=p.s.move*(p.sprint&&MAP.sea?1.45:1)*(grounded?1:gliding?0.95:0.78)*(p.charging?0.6:1)*(p.rushC>0?0.3:1)*(p.plank?0.82:1)*(p.blockT>0?0.45:1)*(p.stagT>0?0.45:1)*(p.swT>0?0.5:1)*(p.whiffT>0?0.55:1)*(p.kiloT>0||p.grabT>0||p.sadT>0?0:1)*(p.phT>0?1.45:1)*(p.yasT>0?0.4:1)*(p.pkT>0?1.3:1)*(p.goopT>0?0.5:1),acc=grounded?(fruitOn(p)&&p.fruit==='sube'?3.5:14):(p.jetOn||gliding?7:5);p.vx+=(mx*spd-p.vx)*Math.min(1,dt*acc);p.vz+=(mz*spd-p.vz)*Math.min(1,dt*acc);
+ const spd=p.s.move*(p.sprint&&MAP.sea?1.45:1)*(p.ads&&MAP.sea?0.62:1)*(grounded?1:gliding?0.95:0.78)*(p.charging?0.6:1)*(p.rushC>0?0.3:1)*(p.plank?0.82:1)*(p.blockT>0?0.45:1)*(p.stagT>0?0.45:1)*(p.swT>0?0.5:1)*(p.whiffT>0?0.55:1)*(p.kiloT>0||p.grabT>0||p.sadT>0?0:1)*(p.phT>0?1.45:1)*(p.yasT>0?0.4:1)*(p.pkT>0?1.3:1)*(p.goopT>0?0.5:1),acc=grounded?(fruitOn(p)&&p.fruit==='sube'?3.5:14):(p.jetOn||gliding?7:5);p.vx+=(mx*spd-p.vx)*Math.min(1,dt*acc);p.vz+=(mz*spd-p.vz)*Math.min(1,dt*acc);
  let ex=p.vx,ez=p.vz;if(p.dashT>0){p.dashT-=dt;ex=p.dx*22;ez=p.dz*22}
  if(p.rollT>0){p.rollT-=dt;{let wx=mx,wz=mz;if(H(p)&&!ml){const yw=p.human?yaw:p.netIn.yaw;wx=-Math.sin(yw);wz=-Math.cos(yw)}if(wx||wz){const cur=Math.atan2(p.rdx,p.rdz),da=Math.atan2(wx,wz)-cur,na=cur+clamp(Math.atan2(Math.sin(da),Math.cos(da)),-1.6*dt,1.6*dt);p.rdx=Math.sin(na);p.rdz=Math.cos(na)}}ex=p.rdx*15;ez=p.rdz*15;p.fx=p.rdx;p.fz=p.rdz;
   for(const q of players)if(q.alive&&!q.ghost&&q.team!==p.team&&!p.rollHit.has(q)&&Math.hypot(q.x-p.x,q.z-p.z)<1.35*p.s.scale&&Math.abs(q.y-p.y)<1.5){p.rollHit.add(q);hurt(q,6,12,q.x-p.x||0.01,q.z-p.z,p);sfx('bounce')}}
@@ -6671,7 +6752,7 @@ function update(dt){
    if(alive.size<=1){state='roundEnd';endT=1.8;roundWin=alive.size?[...alive][0]:-1;const mine=roundWin===human().team;
     banner(roundWin<0?'Draw!':mine?'Round won!':teamName(roundWin)+(teamName(roundWin).includes(' & ')?' take it':' takes it'));sfx(mine?'win':'lose');if(NET.role==='host')netCtl({t:'re',w:roundWin})}}}
  if(state==='roundEnd'){endT-=dt;if(endT<=0)finishRound()}
- for(const p of players)updPlayer(p,dt);
+ for(const p of players){sfxWho=p;updPlayer(p,dt)}sfxWho=null;
  pkReq=false;atkPress=false;eReq=false;mvReq=false;bonkReq=false;jumpReq=false;itemReq=false;dropReq=false;netClearIn(dt);
  for(let i=players.length-1;i>=0;i--)if(players[i].popped){scene.remove(players[i].root);players[i].tag.remove();players.splice(i,1)}
  updPoison(dt);updProjs(dt);{const r=NET.rec;NET.rec=false;updZones(dt);NET.rec=r}updWalls(dt);updFalling(dt);if(pickups.length)updPickups(dt);
@@ -6765,8 +6846,15 @@ for(const id of['#setBack','#howBack','#shopBack'])$(id).addEventListener('click
 let shopCat='hat';
 function renderShop(){$('#shopTabs').innerHTML=Object.entries(COS).map(([k,c])=>`<button data-c="${k}" aria-pressed="${k===shopCat}">${c.label}</button>`).join('');
  $('#shopGrid').innerHTML=COS[shopCat].items.map(([id,name,price,col])=>{const own=wardrobe.owned.includes(shopCat+':'+id),eq=wardrobe.eq[shopCat]===id,r=cosRar(price);
-  const sw=shopCat==='fur'?`<span class="sw" style="background:#${col.toString(16).padStart(6,'0')}"></span>`:shopCat==='trail'?`<span class="sw" style="background:${TRAILSW[id]}"></span>`:'';
-  return`<button class="item${eq?' eq':''}" data-id="${id}" style="--rc:${RAR[r].c}" aria-pressed="${eq}">${sw}<b>${name}</b><small>${eq?'Wearing':own?'Owned · wear it':price?price.toLocaleString()+' coins':'Free'}</small></button>`}).join('')}
+  const sw=col!=null?`<span class="sw" style="background:#${col.toString(16).padStart(6,'0')}"></span>`:shopCat==='body'&&id==='team'?`<span class="sw" style="background:${TRAILSW.team}"></span>`:shopCat==='trail'?`<span class="sw" style="background:${TRAILSW[id]}"></span>`:'';
+  return`<button class="item${eq?' eq':''}" data-id="${id}" style="--rc:${RAR[r].c}" aria-pressed="${eq}">${sw}<b>${name}</b><small>${eq?'Wearing':own?'Owned · wear it':price?price.toLocaleString()+' coins':'Free'}</small></button>`}).join('')+(['body','fur','eyec'].includes(shopCat)?`<label class="item custom${cosHex(wardrobe.eq[shopCat])!==null?' eq':''}"><input type="color" id="shopCol" value="#${cosColor(shopCat,wardrobe.eq[shopCat]).toString(16).padStart(6,'0')}"><b>Any colour</b><small>${cosHex(wardrobe.eq[shopCat])!==null?'Wearing':'Pick your own'}</small></label>`:'')}
+let prevSpin=0,prevDrag=null;
+$('#shopGrid').addEventListener('input',e=>{if(e.target.id!=='shopCol')return;wardrobe.eq[shopCat]='c:'+e.target.value.slice(1).toLowerCase();saveWardrobe()});
+$('#shopGrid').addEventListener('change',e=>{if(e.target.id==='shopCol')renderShop()});
+$('#shopRand').addEventListener('click',()=>{for(const k of Object.keys(COS)){const it=pickR(COS[k].items);wardrobe.eq[k]=it[0]}if(Math.random()<0.4)wardrobe.eq.outfit='none';if(Math.random()<0.5)wardrobe.eq.back='none';wardrobe.eq.eyec=pickR(COS.eyec.items)[0];saveWardrobe();renderShop();sfx('pop')});
+addEventListener('pointerdown',e=>{if(!$('#shop').hidden&&!e.target.closest('.panel'))prevDrag=e.clientX});
+addEventListener('pointermove',e=>{if(prevDrag!==null){prevSpin+=(e.clientX-prevDrag)*0.012;prevDrag=e.clientX}});
+addEventListener('pointerup',()=>{prevDrag=null});
 $('#shopTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){shopCat=b.dataset.c;renderShop()}});
 $('#shopGrid').addEventListener('click',e=>{const b=e.target.closest('.item');if(!b)return;const id=b.dataset.id,key=shopCat+':'+id,it=cosItem(shopCat,id);
  if(!wardrobe.owned.includes(key)){if(coins<it[2])return;wardrobe.owned.push(key);sfx('pick');toast('Bought '+it[1]+'!')}else sfx('tick');
@@ -6873,7 +6961,7 @@ function renderBuild(){renderBuild0();if(GL()||human())hudKeys($('#build'))}
 function renderBuild0(){const el=$('#build'),me=human();if(!me)return;
  if(GL()){el.innerHTML=`<div id="myp"><b>100</b><span class="hpw"><u></u></span><small>Health</small><span class="stw"><u></u></span></div><div class="slot"><small>Click · hold for heavy</small><span class="wn"></span><span class="ammo"></span><i><u class="cw"></u></i></div>`+
   `<div class="slot"><small>Right-click or F</small>Block<i><u class="cb"></u></i></div><div class="slot"><small>Shift${me.weapon==='santo'?' · hold':''}</small>${me.weapon==='santo'?'Oni Giri':MOVES[me.move].name}<i><u class="cm"></u></i></div>`+
-  `<div class="slot${me.fruit?'':' dim'}"><small>E${me.fruit==='gura'||me.fruit==='gomu'?' · hold':me.fruit==='ope'?' · hold marks':''}</small>${me.fruit&&GF[me.fruit]?'<span class="pwn">'+GF[me.fruit].pw+'</span><i><u class="ce"></u></i>':'No devil fruit'}</div>`+(me.fruit&&GF[me.fruit]&&GF[me.fruit].gold?`<div class="slot"><small>Q${me.fruit==='gura'||me.fruit==='ope'?' · hold':''}</small>${GF[me.fruit].ult}<i><u class="cu"></u></i></div>`:'')+(me.hk?`<div class="slot"><small>R</small>${GHAKI[me.hk].name}<i><u class="ch"></u></i></div>`:'')+
+  `<div class="slot${me.fruit?'':' dim'}"><small>${MAP.sea?'Fruit slot · click':'E'}${me.fruit==='gura'||me.fruit==='gomu'?' · hold':me.fruit==='ope'?' · hold marks':''}</small>${me.fruit&&GF[me.fruit]?'<span class="pwn">'+GF[me.fruit].pw+'</span><i><u class="ce"></u></i>':'No devil fruit'}</div>`+(me.fruit&&GF[me.fruit]&&GF[me.fruit].gold?`<div class="slot"><small>Q${me.fruit==='gura'||me.fruit==='ope'?' · hold':''}</small>${GF[me.fruit].ult}<i><u class="cu"></u></i></div>`:'')+(me.hk?`<div class="slot"><small>R</small>${GHAKI[me.hk].name}<i><u class="ch"></u></i></div>`:'')+
   [...new Set(me.abil)].map(a=>`<span class="chip" style="--rc:#5cc84a">${abName(me,a)}</span>`).join('')+`<span class="chip st" hidden></span>`;
   hud={p:el.querySelector('#myp b'),hpw:el.querySelector('#myp .hpw u'),stw:el.querySelector('#myp .stw u'),wn:el.querySelector('.wn'),ammo:el.querySelector('.ammo'),cw:el.querySelector('.cw'),cb:el.querySelector('.cb'),cm:el.querySelector('.cm'),ce:el.querySelector('.ce'),cu:el.querySelector('.cu'),ch:el.querySelector('.ch'),pwn:el.querySelector('.pwn'),st:el.querySelector('.st'),lp:'',la:'',lw:'',ls:'',lpw:''};return}
  if(me.inv){el.innerHTML=`<div id="myp"><b>0%</b><small>Your meter</small></div><div class="slot"><small>Hold click</small><span class="wn"></span><span class="ammo"></span><i><u class="cw"></u></i></div><div class="slot"><small>Shift</small>Dash<i><u class="cm"></u></i></div><div class="islots"></div><span class="chip st" hidden></span>`;
@@ -7010,9 +7098,11 @@ function updCam(dt){const me=human();vm.visible=false;vmStaff.visible=false;if(M
  const inBarrel=me.alive&&!me.ghost&&(me.rollT>0||me.cannonT>0);
  // First person pulls back to third person only for a full stun (frozen solid) or a knockout.
  if(me.alive&&!me.ghost&&(me.frozenT>0||me.onC>0||me.oniT>0||me.cqT>0||me.sq>0||me.sqR>0))tpHold=0.5;else tpHold=Math.max(0,tpHold-dt);
- const dgn=me.alive&&me.pkT>0&&me.fruit==='uo',tgtD=view==='tp'||inBarrel||tpHold>0||(!me.alive&&!me.ghost&&state!=='draft')?(dgn?9:4.2):0;camD+=(tgtD-camD)*Math.min(1,dt*(tgtD>camD?12:7));if(Math.abs(tgtD-camD)<0.02)camD=tgtD;
+ const ads=adsLocal(me),seaTp=MAP.sea&&me.alive&&!me.ghost;
+ const dgn=me.alive&&me.pkT>0&&me.fruit==='uo',tgtD=view==='tp'||inBarrel||tpHold>0||(!me.alive&&!me.ghost&&state!=='draft')?(dgn?9:seaTp?(ads?2.1:3.4):4.2):0;
+ {const want=ads?(me.weapon==='musket'?26:52):75;if(Math.abs(camFov-want)>0.05){camFov+=(want-camFov)*Math.min(1,dt*14);cam.fov=camFov;cam.updateProjectionMatrix()}}camD+=(tgtD-camD)*Math.min(1,dt*(tgtD>camD?12:7));if(Math.abs(tgtD-camD)<0.02)camD=tgtD;
  const k=camD/4.2,cp=Math.cos(pitch),fx=-Math.sin(yaw)*cp,fy=Math.sin(pitch),fz=-Math.cos(yaw)*cp,rx=Math.cos(yaw),rz=-Math.sin(yaw);
- cam.position.set(me.x-fx*camD+rx*0.8*k,ey+(1.45+0.45*k)*sc-fy*camD,me.z-fz*camD+rz*0.8*k);
+ const sho=seaTp&&camD>0.3?(ads?1.05:0.9):0.8*k,ht=seaTp&&camD>0.3?(ads?1.95:1.85):1.45+0.45*k;cam.position.set(me.x-fx*camD+rx*sho,ey+ht*sc-fy*camD,me.z-fz*camD+rz*sho);
  vmL.visible=false;if(view==='fp'&&camD<0.3){const sk=staffKind(me);if(sk!==vmStaff.userData.k){vmStaff.userData.k=sk;buildStaff(vmStaff,sk,true)}vmStaff.visible=!!sk&&inGame()&&me.alive&&!me.ghost;vmStaff.position.set(-0.4,-0.62+me.throwA*0.06,-0.85);vmStaff.rotation.set(-0.1-me.throwA*0.6,0,0.14);
   const vid=me.cloak&&me.invisT>0?'dagger':heldId(me);if(vid!==vmId)setViewmodel(vid);const ch=me.charging?me.charge:0,bk=me.bonkT>0?me.bonkT/0.26:0;
   vm.visible=inGame()&&me.alive&&!me.ghost&&(me.ammo>0||vid==='dagger'||bk>0);if(GL())glVm(me,dt);else{vm.position.set(0.3-bk*0.25,-0.24+me.throwA*0.06+ch*0.05,-0.72+me.throwA*0.1+ch*0.15);vm.rotation.set(-0.2-me.throwA*0.5+ch*0.4,bk*1.6,bk*0.6)}}}
@@ -7040,13 +7130,13 @@ function glVm(me,dt){vm.visible=inGame()&&me.alive&&!me.ghost&&!me.swim&&!(ownAr
 const preview=new T.Group();cam.add(preview);let prevKey='';
 function updPreview(){const shop=!$('#shop').hidden,show=state==='menu'&&(shop||!$('#menu').hidden);preview.visible=show;if(!show)return;
  const k=JSON.stringify(wardrobe.eq)+mapId;if(k!==prevKey){prevKey=k;preview.clear();const M=monkeyRig(TEAMC[0],wardrobe.eq,1);M.rig.traverse(o=>o.castShadow=false);preview.add(M.rig);preview.userData.spin=M.spin;preview.userData.J=M.J}
- const off=clamp(cam.aspect*1.55,1.3,2.9);preview.position.set(shop?-off:off,-1.05,-5.6);preview.rotation.set(0.1,Math.sin(time*0.7)*0.5+(shop?0.35:-0.35),0);
+ const off=clamp(cam.aspect*1.55,1.3,2.9);preview.position.set(shop?-off*0.8:off,shop?-1.45:-1.05,shop?-4.6:-5.6);preview.scale.setScalar(shop?1.35:1);preview.rotation.set(0.1,(shop?prevSpin+(prevDrag===null?Math.sin(time*0.7)*0.15:0):Math.sin(time*0.7)*0.5)+(shop?0.35:-0.35),0);
  if(preview.userData.spin)preview.userData.spin.rotation.y+=0.2;const J=preview.userData.J;if(J){J.armR.rotation.x=-0.5+Math.sin(time*3)*0.25;J.armR.rotation.z=0.4+Math.sin(time*6)*0.25;J.head.rotation.z=Math.sin(time*1.3)*0.08;J.torso.position.y=0.4+Math.sin(time*2.2)*0.02;J.tail.forEach((g,i)=>g.rotation.z=Math.sin(time*4-i*0.9)*0.4)}}
 
 /* ---------- online play ----------
    The host's game runs the match exactly as offline, with remote players driven by their sent controls.
    Guests don't simulate: they send controls and draw the players, shots and effects the host sends back. */
-const NET_DEFAULT='';
+const NET_DEFAULT='wss://banana-slama.onrender.com';
 const r2=v=>Math.round(v*100)/100,H=p=>!!(p.human||p.remote);
 function myPid(){const me=human();return me?me.id:-1}
 // Text that reads differently for each player: V({[id]:'You ...'}, 'Everyone else ...'). Empty means "show nothing".
@@ -7078,7 +7168,7 @@ function localIn(){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowD
 const PRESS=['atk','e','mv','bonk','jump','item','drop','pk'];
 const blankIn=()=>({pk:false,sl:-1,dir:3,gd:2,f:0,r:0,yaw:0,aim:[0,1,0],md:false,mvh:false,jh:false,ih:false,atk:false,e:false,eh:false,qh:false,mv:false,bonk:false,jump:false,item:false,drop:false});
 function netClearIn(dt){for(const p of players)if(p.remote&&p.netIn){if(p.netAck!==(p.netSq||0)){p.netAck=p.netSq||0;p.netAge=0}else p.netAge=(p.netAge||0)+(dt||0);for(const k of PRESS)p.netIn[k]=false;p.netIn.sl=-1}}
-function cleanCos(c){const o={};if(c&&typeof c==='object')for(const k of Object.keys(COS)){const v=c[k];if(typeof v==='string'&&(v==='map'||COS[k].items.some(i=>i[0]===v)))o[k]=v}return o}
+function cleanCos(c){const o={};if(c&&typeof c==='object')for(const k of Object.keys(COS)){const v=c[k];if(typeof v==='string'&&(v==='map'||COS[k].items.some(i=>i[0]===v)||((k==='body'||k==='fur'||k==='eyec')&&cosHex(v)!==null)))o[k]=v}return o}
 
 /* recording what the host's game does, so guests can play the same effects */
 function netEv(...a){if(NET.role==='host'&&NET.rec)NET.ev.push(a)}
@@ -7191,12 +7281,14 @@ function wxTick(dt){const c=cam.position;
  for(const k in LM)if(LM[k].visible)for(const f of LM[k].userData.anim)f(time);
  if(WX.bolts&&inGame()){WX.boltT-=dt;if(WX.boltT<=0){WX.boltT=rand(4,9);const a=rand(0,6.283),d=rand(55,90),x=Math.cos(a)*d,z=Math.sin(a)*d;boltRaw(x,48,z,x+rand(-6,6),WATER,z+rand(-6,6),0.5,5,0.35,0xdfe8ff,3);WX.flash=1;setTimeout(()=>sfxL('thunder'),rand(250,900))}}
  if(WX.flash>0){WX.flash=Math.max(0,WX.flash-dt*4);const L=LOC&&LOOKS[LOC.look];if(L)hemi.intensity=L.hemi[2]*HK+WX.flash*1.6}}
-const sfxL=sfx;
+const sfxL=sfx;let sfxWho=null;
+// Plays a sound only if your monkey is close to where it happened (guests check against their own monkey).
+function sfxNear(k,x,z,r=30){const m=human();if(!m)return;const c=m.ghost||!m.alive?cam.position:m;if(Math.hypot(c.x-x,c.z-z)<r)sfxL(k)}
 
-boltRaw=bolt;puffRaw=puff;puff=recW('puff',puff);blast=recW('blast',blast);ringFx=recW('ringFx',ringFx);bolt=recW('bolt',bolt);splash=recW('splash',splash);sfx=recW('sfx',sfx);toast=recW('toast',toast);lightFlash=recW('lightFlash',lightFlash);
+boltRaw=bolt;puffRaw=puff;puff=recW('puff',puff);dmgPop=recW('dmgPop',dmgPop);blast=recW('blast',blast);ringFx=recW('ringFx',ringFx);bolt=recW('bolt',bolt);splash=recW('splash',splash);sfx=recW('sfx',sfx);sfxNear=recW('sfxNear',sfxNear);{const sfxAll=sfx;sfx=k=>{const w=sfxWho;if(MAP&&MAP.sea&&w&&!w.human&&!(w.owner&&w.owner.human)){sfxNear(k,w.x,w.z,30);return}sfxAll(k)}}toast=recW('toast',toast);lightFlash=recW('lightFlash',lightFlash);
 addZone=recW('addZone',addZone);addVortex=recW('addVortex',addVortex);addShell=recW('addShell',addShell);addTornado=recW('addTornado',addTornado);addFrostCloud=recW('addFrostCloud',addFrostCloud);
 dropPeel=recW('dropPeel',dropPeel);buildWall=recW('buildWall',buildWall);
-const NETCALL={puff:a=>puff(...a),blast:a=>blast(...a),ringFx:a=>ringFx(...a),bolt:a=>bolt(...a),splash:a=>splash(...a),sfx:a=>sfx(...a),toast:a=>toast(...a),lightFlash:a=>lightFlash(...a),
+const NETCALL={sfxNear:a=>sfxNear(...a),dmgPop:a=>dmgPop(...a),puff:a=>puff(...a),blast:a=>blast(...a),ringFx:a=>ringFx(...a),bolt:a=>bolt(...a),splash:a=>splash(...a),sfx:a=>sfx(...a),toast:a=>toast(...a),lightFlash:a=>lightFlash(...a),
  addZone:a=>addZone(...a),addVortex:a=>addVortex(...a),addShell:a=>addShell(...a),addTornado:a=>addTornado(...a),addFrostCloud:a=>addFrostCloud(...a),dropPeel:a=>dropPeel(...a),buildWall:a=>buildWall(...a),
  decoy:([id,o,x,z])=>{if(players.some(q=>q.id===id))return;const d=makePlayer({name:o.name,team:o.team,hat:o.hat,cos:o.cos,sx:x,sz:z,decoy:true});d.owner=o;d.cards=o.cards.filter(m=>m==='ape'||m==='tiny');d.move=o.move;recompute(d);d.id=id;d.spawnT=0;players.push(d)},
  peelOff:([x,z])=>{let bi=-1,bd=1.5;peels.forEach((pl,i)=>{const d=Math.hypot(pl.x-x,pl.z-z);if(d<bd){bd=d;bi=i}});if(bi>=0){scene.remove(peels[bi].m);peels.splice(bi,1)}}};
@@ -7204,7 +7296,7 @@ seaOpen=recW('seaOpen',seaOpen);seaThrow=recW('seaThrow',seaThrow);NETCALL.seaTh
 function netPlay(e){const f=NETCALL[e[0]];if(!f)return;const A=e.slice(1).map(a=>a&&typeof a==='object'&&'p' in a?players.find(q=>q.id===a.p)||null:a);if(A.includes(null))return;f(A)}
 
 /* snapshots: players and shots, 20 times a second */
-const PF=['x','y','z','fx','fz','vx','vz','vy','kx','kz','pct','charge','throwA','ammo','reloadT','bonkCd','bonkT','mcd','ecd','fuel','rushC','invisT','frozenT','ninjaT','spawnT','flash','squash','balloons','hitN','poisonN','swT','swDur','swW','qc','lhT','onC','oniT','oniCd','pc','hkcd','cqT','rpT','swK','swS','blockT','swD','gd','st','hsT','ripT','feintT','pressD','stunT','inkT','sealT','kiloT','noroT','sadT','grabT','waxT','ucd','g5T','formT','gatT','burnT','sq','sqR','phT','yasT','pkT','bmT','phK','pullT','hg','gk','phDive','bleedT','dkT','goopT','helm','useT','sprint','healT','slot','pk','pkT','raft'];
+const PF=['ads','blm','x','y','z','fx','fz','vx','vz','vy','kx','kz','pct','charge','throwA','ammo','reloadT','bonkCd','bonkT','mcd','ecd','fuel','rushC','invisT','frozenT','ninjaT','spawnT','flash','squash','balloons','hitN','poisonN','swT','swDur','swW','qc','lhT','onC','oniT','oniCd','pc','hkcd','cqT','rpT','swK','swS','blockT','swD','gd','st','hsT','ripT','feintT','pressD','stunT','inkT','sealT','kiloT','noroT','sadT','grabT','waxT','ucd','g5T','formT','gatT','burnT','sq','sqR','phT','yasT','pkT','bmT','phK','pullT','hg','gk','phDive','bleedT','dkT','goopT','helm','useT','sprint','healT','slot','pk','pkT','raft'];
 const FL=['alive','ghost','charging','jetOn','gnd','cloak','popped','plank','swim','downed','haki'],FLT=['rollT','cannonT','slipT','balloonT','dashT'],JF=['hook','vball','iron','bee','boom','frost','ghost','homing','boomer','grav','dropped','poop','lead','splat','fist','horo','slash','tornado','fire','thunder','pierce'];
 function pSnap(p){const a=[p.id];for(const k of PF)a.push(r2(+p[k]||0));let b=0;FL.forEach((k,i)=>{if(p[k])b|=1<<i});FLT.forEach((k,i)=>{if(p[k]>0)b|=1<<(i+12)});a.push(b,p.netAck||0,Math.round((p.netAge||0)*1000));return a}
 function jSnap(j){let k=0;JF.forEach((f,i)=>{if(j[f])k|=1<<i});return[j.nid,r2(j.x),r2(j.y),r2(j.z),r2(j.vx||0),r2(j.vy||0),r2(j.vz||0),k,j.size,j.team]}
@@ -7355,11 +7447,11 @@ function netGuestFrame(dt){if(!NET.inMatch)return;const k=Math.min(1,dt*18);
 function netMsg(t){$('#onMsg').textContent=t||''}
 function netLoad(){try{return JSON.parse(localStorage.getItem('mmNet')||'{}')||{}}catch(e){return{}}}
 function netSave(){try{localStorage.setItem('mmNet',JSON.stringify({name:$('#onName').value.trim(),srv:$('#onSrv').value.trim()}))}catch(e){}}
-function netDefaultSrv(){if(NET_DEFAULT)return NET_DEFAULT;return /^https?:$/.test(location.protocol)&&!/claude|anthropic/.test(location.hostname)?location.origin:''}
+function netDefaultSrv(){return /^https?:$/.test(location.protocol)&&!/claude|anthropic/.test(location.hostname)?location.origin:NET_DEFAULT}
 function netUrl(){let u=$('#onSrv').value.trim();if(!u)return'';if(/^https?:\/\//i.test(u))u=u.replace(/^http/i,'ws');else if(!/^wss?:\/\//i.test(u))u='wss://'+u;return u.replace(/\/+$/,'')}
-function openOnline(){const sv=netLoad();$('#onName').value=sv.name||'';$('#onSrv').value=sv.srv||netDefaultSrv();$('#onSrvBox').open=!$('#onSrv').value;
+function openOnline(){const sv=netLoad();$('#onName').value=sv.name||'';$('#onSrv').value=netDefaultSrv();
  $('#onStart').hidden=false;$('#onLobby').hidden=true;netMsg('');showPanel('#menu');$('#menu').hidden=true;$('#online').hidden=false;($('#onName').value?$('#onHost'):$('#onName')).focus({preventScroll:true})}
-function netConnect(kind){const url=netUrl();if(!url){netMsg('Enter the server address first.');$('#onSrvBox').open=true;$('#onSrv').focus();return}
+function netConnect(kind){const url=netUrl();if(!url){netMsg('Couldn’t find the game server.');return}
  const code=$('#onCode').value.trim().toUpperCase();if(kind==='join'&&!/^[A-Z]{4}$/.test(code)){netMsg('Room codes are 4 letters.');$('#onCode').focus();return}
  netSave();netClose();NET.name=($('#onName').value.trim()||'Monkey').slice(0,14);netMsg('Connecting… (a sleeping free server can take up to a minute to wake up)');
  let ws;try{ws=new WebSocket(url)}catch(e){netMsg('That server address doesn’t look right.');return}
@@ -7416,7 +7508,7 @@ canvas.addEventListener('pointerdown',e=>{audioInit();if(INTRO&&state==='intro')
 addEventListener('pointerup',e=>{if(e.button===0)mouseDown=false;if(e.button===2)rDown=false});
 addEventListener('wheel',e=>{if(inGame()&&MAP.sea){const me=human();if(!me)return;wheelAcc+=e.deltaY;if(Math.abs(wheelAcc)>=40){const b=bagOf(me),n=b.length;let i=me.slot;for(let k=0;k<n;k++){i=(i+(wheelAcc>0?1:n-1))%n;if(b[i])break}slotReq=i;wheelAcc=0}return}if(!inGame()||isBr())return;const me=human();if(!me||!me.inv)return;wheelAcc+=e.deltaY;if(Math.abs(wheelAcc)>=40){me.sel=(me.sel+(wheelAcc>0?1:2))%3;wheelAcc=0;sfx('tick')}},{passive:true});
 document.addEventListener('mousemove',e=>{if(!inGame())return;if(document.pointerLockElement!==canvas&&e.target!==canvas)return;
- flickAdd(e.movementX,e.movementY);yaw-=e.movementX*0.0024*sens;pitch=clamp(pitch-e.movementY*0.0024*sens,-1.35,1.2)});
+ flickAdd(e.movementX,e.movementY);const ak=camFov/75;yaw-=e.movementX*0.0024*sens*ak;pitch=clamp(pitch-e.movementY*0.0024*sens*ak,-1.35,1.2)});
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==canvas){if(!freeing&&inGame())pause();freeing=false}});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseDown=false;if(inGame())pause()});
