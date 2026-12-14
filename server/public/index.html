@@ -2794,7 +2794,10 @@ let MAP=null,PL=[],BR=[],OBS=[],NAV=[];
 const capD=(P,x,z)=>{if(P.ux!==undefined){const t=clamp((x-P.x)*P.ux+(z-P.z)*P.uz,-P.hl,P.hl);return Math.hypot(x-P.x-P.ux*t,z-P.z-P.uz*t)}return Math.hypot(Math.max(0,Math.abs(x-P.x)-P.hl),Math.max(0,Math.abs(z-P.z)-(P.hz||0)))};
 const capZ=(P,z)=>clamp(z,P.z-(P.hz||0),P.z+(P.hz||0));
 const capS=(P,x,z)=>{if(P.ux===undefined)return[clamp(x,P.x-P.hl,P.x+P.hl),capZ(P,z)];const t=clamp((x-P.x)*P.ux+(z-P.z)*P.uz,-P.hl,P.hl);return[P.x+P.ux*t,P.z+P.uz*t]};
-const inPlat=(P,x,z,m=0)=>P.r>0.3&&capD(P,x,z)<=P.r-m;
+const inPlat=(P,x,z,m=0)=>P.r>0.3&&capD(P,x,z)<=P.r-m&&!(P.wade&&surfY(P,x,z)<WATER-0.45);
+// How far an island's sand really reaches: walk out along 64 directions until the ground is deeper than wading depth.
+function seaShoreR(P){if(!P.hf)return;let far=P.r;for(let k=0;k<64;k++){const a=k/64*6.283,c=Math.cos(a),s=Math.sin(a);let last=0;for(let d=P.r*0.6;d<P.r*2.2;d+=0.25){if(P.y+P.hf(c*d,s*d)>WATER-0.45)last=d;else if(d>P.r)break}far=Math.max(far,last)}
+ if(far>P.r){P.wade=true;P.r=far+0.3;P.r0=P.r}}
 const surfY=(P,x,z)=>P.dyn?P.hv-(z-P.z)*P.sr+(x-P.x)*P.sp:P.hf?(P.y||0)+P.hf(x-P.x,z-P.z):(P.y||0);
 function onBridge(B,x,z){const t=(x-B.ax)*B.ux+(z-B.az)*B.uz;if(t<0||t>B.L)return-1;return Math.abs((x-B.ax)*B.uz-(z-B.az)*B.ux)<=B.w/2?t:-1}
 // Anyone who ends up inside a hull or a floor (a deck rose into them, a fast fall, lag) is put straight back on top of it.
@@ -2802,6 +2805,7 @@ function deckRescue(){for(const p of players){if(!p.alive||p.ghost||p.swim||p.po
  for(const P of PL)if(inPlat(P,p.x,p.z)){const h=surfY(P,p.x,p.z);if(h>p.y+0.02&&h-p.y<(P.th??2.6)&&h>g)g=h}
  for(const B of BR)if(!B.gone){const t=onBridge(B,p.x,p.z);if(t>=0){const h=B.ya+(B.yb-B.ya)*t/B.L;if(h>p.y+0.02&&h-p.y<(B.th??0.5)&&h>g)g=h}}
  if(g>-1e8){p.y=g;if(p.vy<0)p.vy=0}}}
+function onIsle(x,z){for(const P of PL)if(P.k==='isle'&&inPlat(P,x,z))return true;return false}
 function onPlat(x,z){for(const P of PL)if(inPlat(P,x,z))return true;for(const B of BR)if(!B.gone&&onBridge(B,x,z)>=0)return true;return false}
 function platOf(x,z){for(const P of PL)if(inPlat(P,x,z))return P.i;return-1}
 function regionOf(x,z){const p=platOf(x,z);if(p>=0)return{p};for(const B of BR)if(!B.gone&&onBridge(B,x,z)>=0)return{b:B.i};return null}
@@ -4032,7 +4036,8 @@ function glSwimStart(p){p.swim=true;p.swimT=0;p.vy=0;p.charging=false;p.blockT=0
 function glLadders(){const out=[];for(const L of MAP.ladders||[]){const P=L.P;if(L.boat!=null&&(typeof L.boat==='object'?L.boat.on===false:MAP.boats&&MAP.boats[L.boat]&&!MAP.boats[L.boat].on))continue;out.push(L.wx!=null?{x:L.wx,z:L.wz,L}:{x:P.x+L.x,z:P.z+L.side*(P.r+0.45),L})}return out}
 function glSwim(p,dt,mx,mz){p.swimT+=dt;const weak=MAP.sea&&p.fruit&&!p.raft,sp=p.raft?7:3.1*(p.s.sea?1.8:1)*(weak?0.5:1);if(p.raft)p.swimT=0;if(weak&&NET.role!=='guest'){p.pct+=8*dt;p.lastDmgT=time}p.vx+=(mx*sp-p.vx)*Math.min(1,dt*4);p.vz+=(mz*sp-p.vz)*Math.min(1,dt*4);
  p.x+=(p.vx+p.kx)*dt;p.z+=(p.vz+p.kz)*dt;p.kx*=Math.exp(-dt*3);p.kz*=Math.exp(-dt*3);p.vy=0;p.y=(p.raft?WATER+0.05:WATER-0.95)+Math.sin(time*2.4+p.ai.seed*7)*0.08;
- for(const P of PL){if(!(P.r>1.2))continue;const d=capD(P,p.x,p.z),m=P.r+0.35;if(P.shore&&d<m+0.25&&NET.role!=='guest'){const [sx,sz]=capS(P,p.x,p.z),dx=p.x-sx,dz=p.z-sz,l=Math.hypot(dx,dz)||1,k=Math.max(0,P.r-0.9);p.swim=false;p.x=sx+dx/l*k;p.z=sz+dz/l*k;p.y=surfY(P,p.x,p.z)+0.05;p.vy=4.5;p.vx=p.vz=p.kx=p.kz=0;p.spawnT=0.3;sfx('jump');return}if(d<m){const [sx,sz]=capS(P,p.x,p.z),dx=p.x-sx,dz=p.z-sz,l=Math.hypot(dx,dz)||1;p.x=sx+dx/l*m;p.z=sz+dz/l*m}}
+ for(const P of PL){if(!(P.r>1.2))continue;if(P.wade){if(capD(P,p.x,p.z)<=P.r){const gy=surfY(P,p.x,p.z);if(gy>WATER-0.43){p.swim=false;p.y=gy+0.02;p.vy=2.5;p.spawnT=0.15;return}}continue}
+  const d=capD(P,p.x,p.z),m=P.r+0.35;if(P.shore&&d<m+0.25&&NET.role!=='guest'){const [sx,sz]=capS(P,p.x,p.z),dx=p.x-sx,dz=p.z-sz,l=Math.hypot(dx,dz)||1,k=Math.max(0,P.r-0.9);p.swim=false;p.x=sx+dx/l*k;p.z=sz+dz/l*k;p.y=surfY(P,p.x,p.z)+0.05;p.vy=4.5;p.vx=p.vz=p.kx=p.kz=0;p.spawnT=0.3;sfx('jump');return}if(d<m){const [sx,sz]=capS(P,p.x,p.z),dx=p.x-sx,dz=p.z-sz,l=Math.hypot(dx,dz)||1;p.x=sx+dx/l*m;p.z=sz+dz/l*m}}
  const r=Math.hypot(p.x,p.z),RR=MAP.seaR||70;if(r>RR){p.x*=RR/r;p.z*=RR/r}
  if(Math.hypot(p.vx,p.vz)>0.5&&Math.random()<dt*6)puff(p.x-p.vx*0.1,WATER+0.1,p.z-p.vz*0.1,0xffffff,1,1,0.18,0.5,0.3);
  if(NET.role!=='guest'&&p.swimT>15){p.pct+=5*dt;p.lastDmgT=time}
@@ -4995,7 +5000,7 @@ let pickMode='1v1',mode='1v1',mapId='ships',practice=false,dummies=false,kos=0,v
 let slow=0,shake=0,time=0,mouseDown=false,atkPress=false,eReq=false,mvReq=false,bonkReq=false,jumpReq=false,yaw=0,pitch=-0.08,hurtA=0,hitA=0,wasFull=false,sens=1,pauseAt=0,freeing=false;
 const keys={};
 const NET={role:null,ws:null,name:'',myId:0,code:'',seats:[],mode:'solos',map:'gvoyage',inMatch:false,paused:false,silent:false,rec:false,ev:[],snapT:0,inT:0,sq:0,hist:[],pred:false,lastIn:null,corr:[0,0,0],clock:0,pr:{},pseq:0,dseq:0,gp:new Map()};
-const NET_VER=22;
+const NET_VER=23;
 let botLvl=1,game='brawl',brawlMap='ships',endMsg='',pickups=[],itemReq=false,dropReq=false,rDown=false,wheelAcc=0,mh={};
 /* ---------- Voyage: the open sea. Every monkey gets a boat. Walk to the wheel and press E to steer (bird's-eye view):
    W/S raise and lower the sails, A/D turn, Space drops or raises the anchor, E lets go. Biome islands hide glowing chests
@@ -5160,7 +5165,7 @@ function seaIslesOld(M){for(const I of M.isles){M.root.remove(I.g);for(const o o
  const bs=bi.slice();for(let j=bs.length-1;j>0;j--){const q=Math.floor(rng()*(j+1));[bs[j],bs[q]]=[bs[q],bs[j]]}spots.forEach(([x,z,R,tr],k)=>{const biome=bs[k%bs.length];
   const I={i:k,x,z,R,biome,treasure:tr,seed:rng()*10,g:new T.Group(),chests:[],obs:[],name:(tr?'Treasure ':BIOME[biome].n+' ')+ISLE_N2[Math.floor(rng()*ISLE_N2.length)]};I.g.position.set(x,WATER+0.3,z);M.root.add(I.g);
   seaIsleArt(M,I,rng);
-  const P={i:M.PL.length,x,z,r:I.R,r0:I.R,hl:0,k:'isle',y:WATER+0.3,th:6,shore:true,hf:I.h,mc:'#e7cf8f',isle:I};I.P=P;M.PL.push(P);
+  const P={i:M.PL.length,x,z,r:I.R,r0:I.R,hl:0,k:'isle',y:WATER+0.3,th:6,shore:true,hf:I.h,mc:'#e7cf8f',isle:I};seaShoreR(P);I.P=P;M.PL.push(P);
   const spotsI=[],ok=(x,z,d)=>Math.hypot(x,z)<I.R-2.2&&(!I.h||I.h(x,z)>0.3)&&spotsI.every(s=>Math.hypot(s[0]-x,s[1]-z)>=d+s[2]),put=d=>{for(let j=0;j<80;j++){const a=rng()*6.283,r=Math.sqrt(rng())*(I.R-2.2),px=Math.cos(a)*r,pz=Math.sin(a)*r;if(ok(px,pz,d)){spotsI.push([px,pz,d]);return[px,pz]}}return null};
   const addC=(t,lx,lz,big)=>{let c;if(window.ISL&&ISL.chest){try{c=ISL.chest(t,{T,mat,texify,rng},!!big)}catch(e){c=null}}if(!c||!c.g)c=mkChest(t);const y=surfY(P,x+lx,z+lz);c.g.position.set(lx,y-P.y,lz);c.g.rotation.y=Math.atan2(-lx,-lz);if(big&&!(window.ISL&&ISL.chest))c.g.scale.setScalar(1.7);I.g.add(c.g);I.chests.push(Object.assign(c,{t,lx,lz,y,open:false,big:!!big}))};
   const A=I.art;if(A){for(const q of A.obs||[])spotsI.push([q.lx,q.lz,(q.r||0.8)+0.3]);for(const c of A.chests||[])spotsI.push([c.lx,c.lz,1.2]);if(A.treasure)spotsI.push([A.treasure.lx,A.treasure.lz,1.8]);I.haz=(A.hazards||[]).map(h=>({x:x+h.lx,z:z+h.lz,r:h.r}))}
@@ -5414,7 +5419,7 @@ function seaIsles(M){for(const I of M.isles){M.root.remove(I.g);for(const o of I
  M.isles=[];M.bars=[];M.PL.forEach((P,i)=>P.i=i);M.lid0=0;
  ARCH.forEach((L,li)=>{const parts=[];for(const [biome,x,z,seed] of L.parts){const tr=!!L.tr,I={i:M.isles.length,x,z,R:13,biome,treasure:tr,seed,land:li,g:new T.Group(),chests:[],obs:[],name:L.n};
    I.g.position.set(x,WATER+0.3,z);M.root.add(I.g);seaIsleArt(M,I,srng(seed*7919+11));
-   const P={i:M.PL.length,x,z,r:I.R,r0:I.R,hl:0,k:'isle',y:WATER+0.3,th:6,shore:true,hf:I.h,mc:'#e7cf8f',isle:I};I.P=P;M.PL.push(P);M.isles.push(I);parts.push(I)}
+   const P={i:M.PL.length,x,z,r:I.R,r0:I.R,hl:0,k:'isle',y:WATER+0.3,th:6,shore:true,hf:I.h,mc:'#e7cf8f',isle:I};seaShoreR(P);I.P=P;M.PL.push(P);M.isles.push(I);parts.push(I)}
   for(const [a,b] of L.bars||[])seaBar(M,parts[a],parts[b]);if(L.spit)seaBar(M,parts[0],{x:L.spit[0],z:L.spit[1],R:0})});
  // Chests, loot and props. Chest rarities change every match; the islands themselves don't.
  const rng=srng(round*7919+4243),gold=Math.min(0.25,0.06+round*0.02);
@@ -6677,7 +6682,7 @@ function updPlayer(p,dt){if(p.ghost){updGhost(p,dt);return}
  if(grounded&&!p.s.sticky&&!p.s.sea&&p.frozenT<=0){const P=PL[platOf(p.x,p.z)];if(P&&P.dyn){p.kx+=-P.sp*GR*0.8*dt;p.kz+=P.sr*GR*0.8*dt}}
  if(EV.wind[0]||EV.wind[1]){const w=grounded?(p.s.sticky?0.3:0.8):1.4;p.kx+=EV.wind[0]*w*dt;p.kz+=EV.wind[1]*w*dt}
  const px=p.x,pz=p.z;p.x+=(ex+p.kx)*dt;p.z+=(ez+p.kz)*dt;const kd=Math.exp(-dt*(grounded?(p.slipT>0||p.frozenT>0?0.7:4.5):1.2));p.kx*=kd;p.kz*=kd;
- if(MAP.rails&&grounded&&p.frozenT<=0&&p.cannonT<=0&&Math.hypot(p.kx,p.kz)<5&&!onPlat(p.x,p.z)&&onPlat(px,pz)){if(onPlat(px,p.z))p.x=px;else if(onPlat(p.x,pz))p.z=pz;else{p.x=px;p.z=pz}}
+ if(MAP.rails&&grounded&&p.frozenT<=0&&p.cannonT<=0&&Math.hypot(p.kx,p.kz)<5&&!onPlat(p.x,p.z)&&onPlat(px,pz)&&!(MAP.sea&&onIsle(px,pz))){if(onPlat(px,p.z))p.x=px;else if(onPlat(p.x,pz))p.z=pz;else{p.x=px;p.z=pz}}
  p.vy-=GR*(p.cannonT>0?1:EV.grav)*(p.phT>0?0.35:1)*(p.pkT>0?0:1)*dt;const py0=p.y;p.y+=p.vy*dt;const gh=groundH(p.x,p.z,py0+0.35);
  if(p.y<=gh+0.15&&p.vy<=0){const bvy=p.vy;if(p.vy<-8)p.squash=0.35;p.y=gh;p.vy=0;if(fruitOn(p)&&p.fruit==='bane'&&bvy<-9&&!p.pound){p.vy=-bvy*0.5;p.y+=0.03;sfx('boing')}{const bo=bounceAt(p.x,p.z,gh);if(bo&&p.cannonT<=0){p.vy=bo.bounce;p.y+=0.03;p.hookLand=false;bo.sq=0.35;sfx('boing');puff(p.x,gh+0.2,p.z,0xffffff,6,3,0.2,0.3,1)}}if(p.hookLand){p.hookLand=false;p.kx*=0.15;p.kz*=0.15}if(p.pound){p.pound=false;p.kx*=0.2;p.kz*=0.2;if(p.bigPound){p.bigPound=false;shockwave(p,4,16,15*(p.s.dmg||1));blast(p.x,p.y+0.3,p.z,2.2,p.fruit==='kilo'?0x8a8f99:0x6fd0ff)}else shockwave(p,3.2,12,8);sfx('boom')}if(p.cannonT>0)landCannon(p)}
  const pr=0.5*p.s.scale;if(MAP.walls)wallPush(p,pr);
@@ -7463,7 +7468,7 @@ function netPredict(p,dt){const I=inGame()&&!NET.paused?localIn():blankIn();
  if(gr&&!p.s.sticky&&p.frozenT<=0){const P=PL[platOf(p.x,p.z)];if(P&&P.dyn){p.kx+=-P.sp*GR*0.8*dt;p.kz+=P.sr*GR*0.8*dt}}
  if(EV.wind[0]||EV.wind[1]){const w=gr?(p.s.sticky?0.3:0.8):1.4;p.kx+=EV.wind[0]*w*dt;p.kz+=EV.wind[1]*w*dt}
  const C=NET.corr,px=p.x,pz=p.z;p.x+=(p.vx+p.kx)*dt+C[0];p.z+=(p.vz+p.kz)*dt+C[2];const kd=Math.exp(-dt*(gr?(p.slipT>0||p.frozenT>0?0.7:4.5):1.2));p.kx*=kd;p.kz*=kd;
- if(MAP.rails&&gr&&p.frozenT<=0&&Math.hypot(p.kx,p.kz)<5&&!onPlat(p.x,p.z)&&onPlat(px,pz)){if(onPlat(px,p.z))p.x=px;else if(onPlat(p.x,pz))p.z=pz;else{p.x=px;p.z=pz}}
+ if(MAP.rails&&gr&&p.frozenT<=0&&Math.hypot(p.kx,p.kz)<5&&!onPlat(p.x,p.z)&&onPlat(px,pz)&&!(MAP.sea&&onIsle(px,pz))){if(onPlat(px,p.z))p.x=px;else if(onPlat(p.x,pz))p.z=pz;else{p.x=px;p.z=pz}}
  p.vy-=GR*EV.grav*dt;const py0=p.y;p.y+=p.vy*dt+(gr?Math.max(0,C[1]):C[1]);NET.corr=[0,0,0];const gh=groundH(p.x,p.z,py0+0.35);
  if(p.y<=gh+0.15&&p.vy<=0){p.y=gh;p.vy=0;const bo=bounceAt(p.x,p.z,gh);if(bo){p.vy=bo.bounce;p.y+=0.03}}
  const pr=0.5*p.s.scale;for(const o of OBS){if(o.dead)continue;const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||1,m=o.r+pr,b=obsBase(o);if(d<m&&p.y<b+o.h-0.05&&p.y>b-1.5){if(o.full&&p.y>=b+o.h-0.7&&p.vy<=0.5&&d<o.r){p.y=b+o.h;p.vy=0;continue}const nx=dx/d,nz=dz/d;p.x=o.x+nx*m;p.z=o.z+nz*m;const dot=p.kx*nx+p.kz*nz;if(dot<0){p.kx-=dot*nx*1.6;p.kz-=dot*nz*1.6}}}
