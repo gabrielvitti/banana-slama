@@ -1071,7 +1071,7 @@ body.setmenu #pause .panel{width:min(640px,100%)}
   <div class="seg" id="maps" role="group" aria-label="Map">
     <button data-map="ships" aria-pressed="true">Pirate ships</button>
     <button data-map="jungle" aria-pressed="false">Jungle islands</button>
-    <button data-map="voyage" aria-pressed="false">Voyage</button>
+    <button data-map="voyage" aria-pressed="false">Pirate Fortnite</button>
   </div></div>
   <div class="lbl">Bots</div>
   <div class="seg" id="diffs" role="group" aria-label="Bot difficulty">
@@ -1188,7 +1188,7 @@ body.setmenu #pause .panel{width:min(640px,100%)}
       <div class="lbl">Mode</div>
       <div class="seg" id="onModes" role="group" aria-label="Mode"><button data-m="1v1">1v1</button><button data-m="2v2">2v2</button><button data-m="ffa">Free-for-all</button><button data-m="solos" hidden>Solos · 8</button><button data-m="duos" hidden>Duos · 8</button></div>
       <div class="lbl">Map</div>
-      <div class="seg" id="onMaps" role="group" aria-label="Map"><button data-map="ships">Pirate ships</button><button data-map="jungle">Jungle islands</button><button data-map="grand">Ship Battles</button><button data-map="voyage">Voyage</button><button data-map="gvoyage">Ship Battles voyage</button></div>
+      <div class="seg" id="onMaps" role="group" aria-label="Map"><button data-map="gvoyage">Pirate Fortnite</button><button data-map="ships">Pirate ships</button><button data-map="jungle">Jungle islands</button><button data-map="grand">Ship Battles</button></div>
       <div class="row"><button class="go" id="onGo">Start</button></div>
     </div>
   </div>
@@ -4993,6 +4993,7 @@ let pickMode='1v1',mode='1v1',mapId='ships',practice=false,dummies=false,kos=0,v
 let slow=0,shake=0,time=0,mouseDown=false,atkPress=false,eReq=false,mvReq=false,bonkReq=false,jumpReq=false,yaw=0,pitch=-0.08,hurtA=0,hitA=0,wasFull=false,sens=1,pauseAt=0,freeing=false;
 const keys={};
 const NET={role:null,ws:null,name:'',myId:0,code:'',seats:[],mode:'1v1',map:'ships',inMatch:false,paused:false,silent:false,rec:false,ev:[],snapT:0,inT:0,sq:0,hist:[],pred:false,lastIn:null,corr:[0,0,0],clock:0,pr:{},pseq:0,dseq:0,gp:new Map()};
+const NET_VER=21;
 let botLvl=1,game='brawl',brawlMap='ships',endMsg='',pickups=[],itemReq=false,dropReq=false,rDown=false,wheelAcc=0,mh={};
 /* ---------- Voyage: the open sea. Every monkey gets a boat. Walk to the wheel and press E to steer (bird's-eye view):
    W/S raise and lower the sails, A/D turn, Space drops or raises the anchor, E lets go. Biome islands hide glowing chests
@@ -5096,7 +5097,7 @@ function seaIsleArt(M,I,rng){const R=I.R,B=BIOME[I.biome]||BIOME.tropical,H=I.tr
  for(let k=0;k<p.count;k++){const x=p.getX(k),z=p.getZ(k),d=Math.hypot(x,z);let y;if(d<R)y=hf(x,z);else y=-(d-R)*0.9;y=Math.max(y,-3.2);p.setY(k,y);
   const u=d<R?clamp((y-0.35)/0.6,0,1):0;cc.copy(cS).lerp(cT,u);if(d>R)cc.lerp(cW,clamp((d-R)/2.5,0,0.6));cols.push(cc.r,cc.g,cc.b)}
  g2.setAttribute('color',new T.Float32BufferAttribute(cols,3));g2.computeVertexNormals();const m=new T.Mesh(g2,mat(0xffffff,{vertexColors:true,flatShading:true}));m.receiveShadow=true;m.castShadow=true;I.g.add(m)}
-function buildSea(){const M={id:'voyage',name:'Voyage',sea:true,water:true,rails:true,killY:WATER-0.5,orbit:[95,42],fog:0xc4e6f4,fogFar:320,sky:'linear-gradient(#5aaee8,#bfe6f7 60%,#e8f6fb)',pirate:true,
+function buildSea(){const M={id:'voyage',name:'Pirate Fortnite',sea:true,water:true,rails:true,killY:WATER-0.5,orbit:[95,42],fog:0xc4e6f4,fogFar:320,sky:'linear-gradient(#5aaee8,#bfe6f7 60%,#e8f6fb)',pirate:true,
   root:new T.Group(),PL:[],BR:[],OBS:[],ladders:[],loot:[],lidN:10000,phase:0,amp:0.04,t:0,shellT:0,miniW:150,ghostR:[70,120],seaR:SEAC.R,boats:[],isles:[],whirls:[],ev:[],nb:0,bars:[],balls:[]};scene.add(M.root);
  M.hullM=mat(0x6b3e20,{flatShading:true});M.bandM=mat(0x2a1d12);M.deckM=mat(0xc8955a);try{texify(M.deckM,'planks');texify(M.hullM,'oldwood')}catch(e){}
  M.root.add(mkOcean());
@@ -5348,7 +5349,8 @@ function chestDrops(t,big,rng=Math.random){const out=[],pick=a=>a[Math.floor(rng
  if(big){out.push(gun(4),['fruit',pick(VOYF.gold),3],['heal','kit',0,1],['heal','coco',0,2]);return out}
  out.push(gun(t));out.push(t>=2?(rng()<0.5?['heal','kit',0,1]:['heal','coco',0,2]):['heal','banana',0,3]);
  if(t>=1&&rng()<0.22)out.push(['melee',pick(BRMELEE),2]);
- if(t>=3&&rng()<0.35)out.push(['fruit',pick(t===4&&rng()<0.5?VOYF.gold:VOYF.reg),3]);
+ if(t>=2&&rng()<(t>=4?0.8:t===3?0.5:0.25))out.push(['fruit',pick(t===4&&rng()<0.6?VOYF.gold:VOYF.reg),3]);
+ else if(t<2&&rng()<0.06)out.push(['fruit',pick(VOYF.reg),3]);
  return out}
 function dropsFor(M,list,x,z,lid0){return list.map((q,k)=>{const a=k/list.length*6.283+0.4,r=1.2+0.3*(k%2),px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,y=groundH(px,pz);const [kd,id,rr,n]=q;return[lid0+k,kd,id,rr||0,kd==='gun'?GW[id].ammo:n||1,px,y>-1e8?y:WATER+0.4,pz]})}
 // Everything a monkey carries spills when it goes down.
@@ -6070,7 +6072,7 @@ const glFin=(b,q)=>{if((b.ai.iq||0)<3)return 1;const tw=q.stunT>0.3||q.frozenT>0
 // Knock out a rival holding a legendary fruit and that fruit is yours to pick after the round.
 function glClaim(p,fk){if(!GF[fk]||!GF[fk].gold)return;const lh=p.lastHit&&time-p.lastHit.t<6?p.lastHit.by:null;if(!lh||lh===p||lh.team===p.team||lh.decoy)return;(lh.claim||(lh.claim=[])).push({f:fk,from:p.name});if(lh.human)toast('You’ll be offered the '+GF[fk].name+' after this round')}
 function glClaimOffers(){if(!draft)return;for(const r of draft.rows)for(const c of r.p.claim||[]){const card=GCLAIM.find(x=>x.id===c.f);if(card&&r.p.fruit!==c.f&&!r.offers.includes(card)){r.offers.push(card);r.labels.push('Legendary fruit · taken from '+c.from)}}for(const p of players)p.claim=null}
-function startMatch(m){if(m==='practice')game=pracGame;if(BIG(m)&&!(game==='grand'&&brawlMap==='voyage'))m='ffa';if(game==='race')m='ffa';if(game==='repair'&&m==='ffa')m='2v2';
+function startMatch(m){if(m==='practice')game=pracGame;if(game==='brawl'&&brawlMap==='voyage')game='grand';if(BIG(m)&&!(game==='grand'&&brawlMap==='voyage'))m='ffa';if(game==='race')m='ffa';if(game==='repair'&&m==='ffa')m='2v2';
  mode=m;practice=m==='practice';kos=0;clearWorld();removePlayers();setMap(game==='brawl'?(brawlMap==='voyage'?'ships':brawlMap):game==='grand'?(campFight&&camp&&CL()[camp.stage]&&CL()[camp.stage].arena?arenaMap(CL()[camp.stage].arena):!campFight&&brawlMap==='voyage'?'voyage':'ships'):game==='repair'?'repair':'tree');applyPlace(null);players=roster(m).map(makePlayer);players.forEach((p,i)=>{p.id=i;if(p.remote)p.netIn=blankIn()});
  {const D=BOTD[botLvl];for(const p of players)if(!p.human){const a=p.ai;a.err*=D.err;a.block=Math.min(0.95,a.block*D.block);a.lead*=D.lead;a.slow=D.react;a.react=0.6*D.react}}
  if(campFight)campSetup();
@@ -6085,7 +6087,7 @@ function startRound(){round++;glRevealReset();clearWorld();MAP.reset();restoreSm
  players.forEach(p=>resetPlayer(p,p.sx,p.sz));if(MAP.sea)players.forEach(brInit);const me=human();yaw=faceYaw(me.x,me.z);pitch=-0.08;for(const p of players){p.fx=-p.x;p.fz=-p.z}
  state='countdown';freezeT=1.6;
  if(!isBr())setupPickups();
- if(practice)banner('Practice','B opens the loadout');else if(game==='race')banner('Race to the top!','Grab ? boxes for items');else if(game==='repair')banner('Patch your ship!','Grab planks from the raft in the middle');else if(campFight){const C=CL()[camp.stage];banner(C.name,(camp.g?'Fight '+(camp.stage+1)+' of 10':'Island '+(camp.stage+1))+' · '+C.isle+(C.tw?' · Twist: '+C.tw.n:' · '+placeCap(LOC)))}else if(MAP.sea)banner('Voyage',(mode==='2v2'||mode==='duos'?'Last crew standing wins':'Last monkey standing wins')+' · G throws your ship in a bottle onto the water');else if(GL()&&LOC)banner(LOC.name,(round===1?'First to '+WIN+' wins':'Round '+round)+' · '+placeCap(LOC)+(EV.name?' · Surprise: '+EV.name+'!':''));else banner('Round '+round,EV.name?'Surprise: '+EV.name+'!':round===1?'First to '+WIN+' wins':scoreLine());
+ if(practice)banner('Practice','B opens the loadout');else if(game==='race')banner('Race to the top!','Grab ? boxes for items');else if(game==='repair')banner('Patch your ship!','Grab planks from the raft in the middle');else if(campFight){const C=CL()[camp.stage];banner(C.name,(camp.g?'Fight '+(camp.stage+1)+' of 10':'Island '+(camp.stage+1))+' · '+C.isle+(C.tw?' · Twist: '+C.tw.n:' · '+placeCap(LOC)))}else if(MAP.sea)banner('Pirate Fortnite',(mode==='2v2'||mode==='duos'?'Last crew standing wins':'Last monkey standing wins')+' · G throws your ship in a bottle onto the water');else if(GL()&&LOC)banner(LOC.name,(round===1?'First to '+WIN+' wins':'Round '+round)+' · '+placeCap(LOC)+(EV.name?' · Surprise: '+EV.name+'!':''));else banner('Round '+round,EV.name?'Surprise: '+EV.name+'!':round===1?'First to '+WIN+' wins':scoreLine());
  if(campFight&&!practice&&!NET.role&&camp&&(camp.start||camp.stage>0)&&camp.introAt!==camp.stage&&introStart())$('#banner').classList.remove('show');
  if(NET.role==='host')netRoundMsg();renderScore();renderBuild()}
 
@@ -7364,7 +7366,7 @@ function netRoster(m,pos){const slots=m==='1v1'?[0,1]:m==='2v2'?[0,0,1,1]:m==='s
  humans.forEach((h,k)=>Object.assign(out[order[k]],h));let b=0;for(const o of out)if(!o.name){o.name=bots[b++]||'Bot';o.cos=botCos()}return out}
 function netTeamName(t){const n=players.filter(p=>p.team===t&&!p.decoy).map(p=>p.name);return n.join(' & ')||'?'}
 function netStartMsg(){NET.inMatch=true;netSend({t:'open',open:false});
- netCtl({t:'start',mode,map:GL()?(brawlMap==='voyage'?'gvoyage':'grand'):brawlMap,P:players.map(p=>({id:p.id,name:p.name,hat:p.hat,team:p.team,cos:p.cos,sx:p.sx,sz:p.sz,netId:p.netId||0,h:H(p)?1:0}))})}
+ netCtl({t:'start',mode,mid:mapId,ver:NET_VER,map:GL()?(brawlMap==='voyage'?'gvoyage':'grand'):brawlMap,P:players.map(p=>({id:p.id,name:p.name,hat:p.hat,team:p.team,cos:p.cos,sx:p.sx,sz:p.sz,netId:p.netId||0,h:H(p)?1:0}))})}
 function netRoundMsg(){netCtl({t:'rs',round,sc:scores,ev:EV,loc:LOC?[LOC.name,LOC.look,LOC.note||'']:null,B:fighters().map(p=>[p.id,p.cards,p.trick,p.move,r2(p.x),r2(p.z),r2(p.fx),r2(p.fz),p.abil,p.weapon,p.fruit,p.haki?1:0,p.hk||'',p.su||[]])})}
 function netDraftMsg(){netCtl({t:'draft',next:draft.next,dT:$('#dT').textContent,dS:$('#dS').textContent,R:draft.rows.map(r=>({id:r.p.id,cb:r.cb,o:r.offers.map(c=>c.type+':'+c.id)}))})}
 function netPick(r){if(NET.role==='host')netCtl({t:'dpick',id:r.p.id,i:r.choice,g:r.offers[r.choice]&&r.offers[r.choice].type==='Gold'?r.p.lastGold:undefined})}
@@ -7372,23 +7374,23 @@ function netOnHost(m){
  if(m.t==='gjoin'){if(!NET.seats.some(s=>s.netId===m.id))NET.seats.push({netId:m.id,name:m.name,cos:{}});netLobby();return}
  if(m.t==='gleave'){NET.seats=NET.seats.filter(s=>s.netId!==m.id);const q=players.find(q=>q.remote&&q.netId===m.id);if(q){q.remote=false;q.netIn=null;toast(q.name+' left. A bot takes over.')}netLobby();return}
  const s=NET.seats.find(s=>s.netId===m.from);if(!s)return;
- if(m.t==='hello'){s.cos=cleanCos(m.cos);return}
+ if(m.t==='hello'){s.cos=cleanCos(m.cos);s.ver=+m.ver||0;netLobby();return}
  const p=players.find(q=>q.remote&&q.netId===m.from);
  if(m.t==='in'&&p){const I=p.netIn||(p.netIn=blankIn());I.f=clamp(+m.f||0,-1,1);I.r=clamp(+m.r||0,-1,1);I.yaw=Number.isFinite(+m.yaw)?+m.yaw:I.yaw;
   if(Array.isArray(m.aim)&&m.aim.length===3&&m.aim.every(v=>Number.isFinite(v)&&Math.abs(v)<1e4))I.aim=m.aim;I.md=!!m.md;I.mvh=!!m.mvh;I.jh=!!m.jh;I.ih=!!m.ih;I.eh=!!m.eh;I.qh=!!m.qh;I.dir=clamp(m.dir|0,0,3);I.gd=clamp(m.gd|0,0,2);for(const k of PRESS)if(m[k])I[k]=true;if(m.sl!==undefined)I.sl=clamp(m.sl|0,0,5);if((m.sq|0)>(p.netSq||0))p.netSq=m.sq|0;return}
  if(m.t==='pick'&&p&&draft){const r=draft.rows.find(r=>r.p===p),i=m.i|0;if(!r||r.choice>=0||!r.offers[i])return;r.choice=i;pickApply(p,r,i);sfx('tick');netPick(r);dMark(r);renderDraft()}}
-function netLobby(){if(NET.role!=='host')return;const names=[NET.name+' (host)',...NET.seats.map(s=>s.name)],slots=NET.mode==='1v1'?2:BIG(NET.mode)?8:4;{const v=NET.map==='gvoyage';document.querySelectorAll('#onModes [data-m="solos"],#onModes [data-m="duos"]').forEach(b=>b.hidden=!v);if(!v&&BIG(NET.mode))NET.mode='ffa'}
- netSend({t:'lobby',P:names,mode:NET.mode,map:NET.map});if(NET.inMatch)return;
+function netLobby(){if(NET.role!=='host')return;const old=NET.seats.filter(s=>s.ver!==NET_VER),names=[NET.name+' (host)',...NET.seats.map(s=>s.name+(s.ver!==NET_VER?' (old version, needs to update)':''))],slots=NET.mode==='1v1'?2:BIG(NET.mode)?8:4;{const v=NET.map==='gvoyage';document.querySelectorAll('#onModes [data-m="solos"],#onModes [data-m="duos"]').forEach(b=>b.hidden=!v);if(!v&&BIG(NET.mode))NET.mode='ffa'}
+ netSend({t:'lobby',P:names,mode:NET.mode,map:NET.map,ver:NET_VER});if(NET.inMatch)return;
  $('#onPlayers').innerHTML='';names.forEach(n=>{const li=document.createElement('li');li.textContent=n;$('#onPlayers').append(li)});
  for(let i=names.length;i<slots;i++){const li=document.createElement('li');li.textContent='Open seat: a bot plays if nobody joins';li.style.opacity=0.6;$('#onPlayers').append(li)}
  document.querySelectorAll('#onModes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===NET.mode));document.querySelectorAll('#onMaps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.map===NET.map));
- const over=names.length>slots;$('#onGo').disabled=over;netMsg(over?(NET.mode==='1v1'?'Too many players for 1v1. Pick 2v2 or Free-for-all.':'Too many players for this mode. Pick Voyage with Solos or Duos for up to 8.'):'')}
+ const over=names.length>slots;$('#onGo').disabled=over||old.length>0;if(old.length&&!over){netMsg(old.map(s=>s.name).join(' and ')+(old.length>1?' have':' has')+' an older version of the game. Close the game and open it again so it updates (or refresh the website), then join again.');return}netMsg(over?(NET.mode==='1v1'?'Too many players for 1v1. Pick 2v2 or Free-for-all.':'Too many players for this mode. Pick Voyage with Solos or Duos for up to 8.'):'')}
 
 /* guest side */
 function netClearProj(){for(const g of NET.gp.values())removeProj(g);NET.gp.clear()}
 function netOnGuest(m){switch(m.t){
- case'lobby':if(NET.inMatch)return;$('#onPlayers').innerHTML='';for(const n of m.P){const li=document.createElement('li');li.textContent=n;$('#onPlayers').append(li)}
-  $('#onInfo').textContent='Waiting for the host to start: '+({'1v1':'1v1','2v2':'2v2',ffa:'Free-for-all'}[m.mode]||m.mode)+' on '+({jungle:'Jungle islands',grand:'Ship Battles',voyage:'Voyage',gvoyage:'Ship Battles voyage'}[m.map]||'Pirate ships')+'.';break;
+ case'lobby':if(NET.inMatch)return;if(m.ver&&m.ver!==NET_VER)netMsg(m.ver>NET_VER?'The host has a newer version of the game. Close the game and open it again so it updates (or refresh the website).':'The host has an older version of the game. They need to close and reopen it so it updates.');$('#onPlayers').innerHTML='';for(const n of m.P){const li=document.createElement('li');li.textContent=n;$('#onPlayers').append(li)}
+  $('#onInfo').textContent='Waiting for the host to start: '+({'1v1':'1v1','2v2':'2v2',ffa:'Free-for-all'}[m.mode]||m.mode)+' on '+({jungle:'Jungle islands',grand:'Ship Battles',voyage:'Pirate Fortnite',gvoyage:'Pirate Fortnite'}[m.map]||'Pirate ships')+'.';break;
  case'start':netGuestStart(m);break;
  case'rs':netGuestRound(m);break;
  case's':netSnap(m);break;
@@ -7398,7 +7400,7 @@ function netOnGuest(m){switch(m.t){
  case'over':if(!NET.inMatch)return;scores=m.sc;renderScore();$('#draft').hidden=true;draft=null;showOver(m.w);break;
  case'hostgone':netEnd('The host left the game.');break}}
 const netGame=m=>m==='grand'||m==='gvoyage'?'grand':'brawl',netBMap=m=>m==='jungle'?'jungle':m==='voyage'||m==='gvoyage'?'voyage':'ships';
-function netGuestStart(m){NET.inMatch=true;game=netGame(m.map);mode=m.mode;practice=false;kos=0;clearWorld();netClearProj();removePlayers();brawlMap=netBMap(m.map);setMap(brawlMap);
+function netGuestStart(m){NET.inMatch=true;game=netGame(m.map);mode=m.mode;practice=false;kos=0;clearWorld();netClearProj();removePlayers();brawlMap=netBMap(m.map);setMap(m.mid&&MAPS[m.mid]?m.mid:brawlMap);
  players=m.P.map(c=>{const p=makePlayer({name:String(c.name).slice(0,14),hat:c.hat|0,team:c.team|0,cos:cleanCos(c.cos),sx:+c.sx||0,sz:+c.sz||0,human:c.h&&c.netId===NET.myId?1:0});p.id=c.id;p.netId=c.netId;if(c.h&&!p.human)p.remote=true;return p});
  nTeams=mode==='solos'?8:mode==='duos'||mode==='ffa'?4:2;scores=Array(nTeams).fill(0);round=0;draft=null;document.body.dataset.game=game;document.body.classList.remove('inmenu');$('#help').textContent=GL()?HELP_GRAND:HELP_BRAWL;
  for(const id of['#menu','#setup','#howto','#shop','#over','#draft','#loadout','#catalog','#pause','#online'])$(id).hidden=true;NET.paused=false;state='countdown'}
@@ -7503,7 +7505,7 @@ function netConnect(kind){const url=netUrl();if(!url){netMsg('Couldn’t find th
 function netRecv(m){
  if(m.t==='hosted'){NET.role='host';NET.code=m.code;NET.seats=[];NET.inMatch=false;$('#onStart').hidden=true;$('#onLobby').hidden=false;$('#onHostOpts').hidden=false;
   $('#onInfo').textContent='Your room code. Friends pick Play online, type it, then Join. Empty seats get bots.';$('#onCodeShow').textContent=m.code;netLobby();$('#onGo').focus({preventScroll:true});return}
- if(m.t==='joined'){NET.role='guest';NET.myId=m.id;NET.code=m.code;netSend({t:'hello',cos:wardrobe.eq});$('#onStart').hidden=true;$('#onLobby').hidden=false;$('#onHostOpts').hidden=true;
+ if(m.t==='joined'){NET.role='guest';NET.myId=m.id;NET.code=m.code;netSend({t:'hello',cos:wardrobe.eq,ver:NET_VER});$('#onStart').hidden=true;$('#onLobby').hidden=false;$('#onHostOpts').hidden=true;
   $('#onCodeShow').textContent=m.code;$('#onInfo').textContent='Joined '+m.host+'’s game. Waiting for the host to start.';netMsg('');return}
  if(m.t==='err'){netMsg(m.msg);if(!NET.role)netClose();return}
  if(NET.role==='host')netOnHost(m);else if(NET.role==='guest')netOnGuest(m)}
